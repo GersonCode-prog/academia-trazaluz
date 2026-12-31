@@ -1,5 +1,7 @@
 // Guarda el progreso. Hoy usa localStorage; cuando el juego sea app, solo hay
 // que cambiar "almacen" por el almacenamiento del teléfono (Capacitor Preferences).
+import { PERSONAJES, PERSONAJE_INICIAL } from '../datos/personajes.js';
+
 const CLAVE = 'trazaluz.v1';
 
 const almacen = {
@@ -14,6 +16,7 @@ const almacen = {
 const inicial = () => ({
   version: 1,
   nombre: '',
+  personaje: null,
   companero: null,
   practica: false,
   pisos: {}, // { biblioteca: { nota, rango, precision, tiempo } }
@@ -22,11 +25,17 @@ const inicial = () => ({
 
 export const partida = inicial();
 
+// Completa lo que les falta a las partidas guardadas por versiones anteriores.
+export function ponerAlDia(p) {
+  if (!Object.hasOwn(PERSONAJES, p.personaje)) p.personaje = p.nombre ? PERSONAJE_INICIAL : null;
+  return p;
+}
+
 export async function cargarPartida() {
   try {
     const leido = JSON.parse(await almacen.leer());
     if (leido && leido.version === 1) {
-      Object.assign(partida, leido, { ajustes: { ...partida.ajustes, ...leido.ajustes } });
+      ponerAlDia(Object.assign(partida, leido, { ajustes: { ...partida.ajustes, ...leido.ajustes } }));
     }
   } catch { /* datos dañados: se empieza de cero */ }
   return partida;

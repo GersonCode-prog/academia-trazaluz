@@ -35,6 +35,26 @@
 .acciones { display: flex; gap: calc(var(--u) * 18); }
 .acciones .boton { flex: 1; }
 
+/* ---------- Elegir hechicero ---------- */
+.hechicero { align-content: stretch; background: linear-gradient(rgb(11 42 46 / .62), var(--tinta) 58%); }
+.hechicero form { height: 100%; min-height: 0; padding-top: calc(var(--arriba) + var(--u) * 40); grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 20); }
+.hechicero header { text-align: center; }
+.hechicero header p { color: var(--crema-2); }
+.vitrina { position: relative; min-height: 0; }
+.arco { position: absolute; left: 50%; bottom: 0; height: 94%; max-width: 100%; aspect-ratio: .8; transform: translateX(-50%); border-radius: 50% 50% calc(var(--u) * 26) calc(var(--u) * 26) / 40% 40% calc(var(--u) * 26) calc(var(--u) * 26); background: radial-gradient(circle at 19% 60%, #fffbe6 0 8%, rgb(255 240 192 / .55) 9%, transparent 32%), linear-gradient(#c93f3a, #ee6a43 30%, #f9a76c 66%, #ffe0b0); box-shadow: inset 0 0 0 calc(var(--u) * 8) #d9962f, inset 0 0 0 calc(var(--u) * 13) #7a1f2c; }
+.figurin { position: absolute; left: 50%; bottom: 3%; height: 97%; aspect-ratio: 300 / 440; translate: -50% 0; }
+.figurin img { position: relative; display: block; width: 100%; height: 100%; }
+/* La luz que lleva en la mano. */
+.figurin i { position: absolute; left: 81%; top: 43%; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fffef0 0 9%, rgb(255 243 163 / .85) 18%, rgb(255 228 92 / 0) 66%); }
+.hechicero .ficha { min-height: calc(var(--u) * 122); }
+.hechicero .poder { text-wrap: balance; }
+.hechicero .ventanas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 14); }
+#capa .hechicero .ventana { padding: calc(var(--u) * 16) calc(var(--u) * 6) calc(var(--u) * 14); }
+.hechicero .ventana b { font-size: calc(var(--u) * 28); }
+/* Recorte de cabeza y hombros del dibujo de frente (300 x 440). */
+.busto { position: relative; display: block; overflow: hidden; width: 90%; aspect-ratio: 1; border-radius: 50%; }
+.busto img, #capa .amigo .busto img { position: absolute; left: -18%; top: 0; width: 136%; height: auto; aspect-ratio: 300 / 440; }
+
 /* ---------- Mapa del faro ---------- */
 .mapa header { position: absolute; left: calc(var(--u) * 32); right: calc(var(--u) * 140); top: calc(var(--arriba) + var(--u) * 28); color: #fffaf0; }
 .mapa h2 { font-size: calc(var(--u) * 54); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -51,9 +71,11 @@
 .piso.cerrado span { color: #b7d8cd; }
 .piso i { position: absolute; right: calc(var(--u) * 24); top: 50%; width: calc(var(--u) * 34); transform: translateY(-54%); }
 .piso i svg { display: block; fill: #7fb7a6; }
-#capa .amigo { position: absolute; left: calc(var(--u) * 26); bottom: calc(var(--abajo) + var(--u) * 26); display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 6) calc(var(--u) * 34) calc(var(--u) * 6) calc(var(--u) * 10); min-height: calc(var(--u) * 116); color: #3a1a14; background: #fffaf0; border-radius: calc(var(--u) * 60); box-shadow: 0 calc(var(--u) * 6) 0 rgb(168 90 60 / .4); }
+.equipo { position: absolute; left: calc(var(--u) * 26); bottom: calc(var(--abajo) + var(--u) * 26); display: flex; gap: calc(var(--u) * 16); }
+#capa .amigo { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 6) calc(var(--u) * 34) calc(var(--u) * 6) calc(var(--u) * 10); min-height: calc(var(--u) * 116); color: #3a1a14; background: #fffaf0; border-radius: calc(var(--u) * 60); box-shadow: 0 calc(var(--u) * 6) 0 rgb(168 90 60 / .4); }
 .amigo img { width: calc(var(--u) * 104); height: calc(var(--u) * 104); }
-.amigo span { display: grid; text-align: left; line-height: 1.15; }
+.amigo .busto { width: calc(var(--u) * 104); background: linear-gradient(#ee6a43, #ffc588); }
+.amigo span:not(.busto) { display: grid; text-align: left; line-height: 1.15; }
 .amigo b { font: 400 calc(var(--u) * 31)/1.15 var(--titulo); }
 .amigo small { font-size: calc(var(--u) * 26); color: #a8332d; }
 

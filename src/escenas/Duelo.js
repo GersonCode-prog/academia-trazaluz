@@ -122,10 +122,12 @@ export class Duelo extends Base {
     this.rival.caja.setScale(ESCALA_RIVAL).setDepth(10);
 
     this.heroe = this.add.container(0, 0).setDepth(24);
-    this.brazo = this.pieza(38, -206, 'estudiante-brazo', 26 / 140, 160 / 190).setRotation(0.62);
-    const cuerpo = this.pieza(0, 0, 'estudiante-cuerpo', 0.5, 336 / 350);
-    this.heroe.add([this.brazo, cuerpo]);
-    this.cuerpoHeroe = cuerpo;
+    // El brazo gira desde el hombro y lleva una luz en la mano.
+    this.manga = this.pieza(0, 0, 'heroe-brazo', 26 / 140, 160 / 190);
+    this.luzMano = this.brillo(72, -122, 46, COLOR.limon, 0.95);
+    this.brazo = this.add.container(38, -206, [this.manga, this.luzMano]).setRotation(0.62);
+    this.cuerpoHeroe = this.pieza(0, 0, 'heroe-espalda', 0.5, 336 / 350);
+    this.heroe.add([this.brazo, this.cuerpoHeroe]);
 
     this.amigo = this.pieza(0, 0, this.companero.id, 0.5, 0.92).setDepth(23);
     this.luzAmigo = this.brillo(0, 0, 110, this.companero.color, 0).setDepth(22);
@@ -268,6 +270,7 @@ export class Duelo extends Base {
     this.tweens.add({ targets: this.oscuridad, alpha: 1, duration: 700 });
     this.tweens.add({ targets: this.cuerpoHeroe, scaleY: 0.9, duration: 300 });
     this.tweens.add({ targets: this.brazo, rotation: 2.3, duration: 420, ease: 'Bounce.easeOut' });
+    this.tweens.add({ targets: this.luzMano, alpha: 0, duration: 420 });
     this.time.delayedCall(1300, () => pantallaBoletin({
       r, piso: this.piso,
       alRepetir: () => this.irA('Duelo', { piso: this.piso.id, directo: true }),
@@ -450,8 +453,8 @@ export class Duelo extends Base {
     this.sacudir(0.013, 230);
     this.polvillo.explode(16, p.x, p.y);
     this.tweens.add({ targets: this.heroe, x: this.heroeX - 22, duration: 70, yoyo: true, ease: 'Quad.easeOut' });
-    [this.cuerpoHeroe, this.brazo].forEach((s) => s.setTint(0xff9a7a));
-    this.time.delayedCall(150, () => [this.cuerpoHeroe, this.brazo].forEach((s) => s.active && s.clearTint()));
+    [this.cuerpoHeroe, this.manga].forEach((s) => s.setTint(0xff9a7a));
+    this.time.delayedCall(150, () => [this.cuerpoHeroe, this.manga].forEach((s) => s.active && s.clearTint()));
   }
 
   descansarPose() { if (this.combate.estado.rival.fase !== 'mareado') this.rival.posar('calma'); }

@@ -1,7 +1,8 @@
-import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO } from './Base.js';
+import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO, NITIDEZ } from './Base.js';
 import { crearPolilla } from './polilla.js';
+import { cargarPersonaje } from '../arte/cargar.js';
 import { conversar, quitar } from '../interfaz/capa.js';
-import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaTitulo } from '../interfaz/inicio.js';
+import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaPersonaje, pantallaTitulo } from '../interfaz/inicio.js';
 import { partida } from '../nucleo/guardado.js';
 import { ponerMusica, suena } from '../nucleo/sonido.js';
 
@@ -115,8 +116,15 @@ export class Faro extends Base {
     });
   }
 
-  primerDia() {
+  // Primero el hechicero y después el nombre y el compañero.
+  primerDia(nombre = '') {
+    pantallaPersonaje({ alListo: async () => { await this.vestir(); this.primerCompanero(nombre); } });
+  }
+
+  primerCompanero(nombre) {
     pantallaCompanero({
+      nombre,
+      alCancelar: (escrito) => this.primerDia(escrito),
       alListo: async () => {
         await conversar([
           ['ocre', `${partida.nombre}, qué bueno que llegaste. El faro se está apagando piso por piso.`],
@@ -126,6 +134,11 @@ export class Faro extends Base {
         if (this.scene.isActive()) this.irA('Salon', { primera: true });
       },
     });
+  }
+
+  // Deja listo para el duelo el dibujo del hechicero elegido.
+  async vestir() {
+    try { await cargarPersonaje(this.textures, NITIDEZ, partida.personaje); } catch (error) { console.error(error); }
   }
 
   verMapa(yaEsta = false) {
@@ -138,6 +151,10 @@ export class Faro extends Base {
       alCompanero: () => {
         quitar(this.mapa.raiz);
         pantallaCompanero({ alListo: () => this.verMapa(true), alCancelar: () => this.verMapa(true) });
+      },
+      alPersonaje: () => {
+        quitar(this.mapa.raiz);
+        pantallaPersonaje({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
       },
       alAjustar: () => pantallaAjustes({ alBorrar: () => this.scene.restart({}) }),
     });

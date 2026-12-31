@@ -1,6 +1,7 @@
 import { alTocar, ICONO, montar, quitar } from './capa.js';
 import { imagenSvg } from '../arte/cargar.js';
 import { COMPANEROS, ORDEN_COMPANEROS } from '../datos/companeros.js';
+import { ORDEN_PERSONAJES, PERSONAJE_INICIAL, PERSONAJES } from '../datos/personajes.js';
 import { PISOS } from '../datos/pisos.js';
 import { borrarPartida, guardarPartida, partida, RITMOS } from '../nucleo/guardado.js';
 import { aplicarAjustes, suena, vibrar } from '../nucleo/sonido.js';
@@ -24,8 +25,56 @@ export function pantallaTitulo({ conPartida, alJugar, alAjustar }) {
   return raiz;
 }
 
+// Hechicero, visto de frente. Se usa al empezar y también para cambiarlo desde el mapa.
+export function pantallaPersonaje({ alListo, alCancelar }) {
+  let elegido = partida.personaje || PERSONAJE_INICIAL;
+  let hecho = false;
+  const raiz = montar('eleccion hechicero', `
+    <form>
+      <header><h2>¿Quién vas a ser?</h2><p>Solo cambia cómo te ves</p></header>
+      <div class="vitrina"><div class="arco"></div><div class="figurin"><i></i><img alt=""></div></div>
+      <div class="ficha" aria-live="polite"><h3></h3><p class="especie"></p><p class="poder"></p></div>
+      <div class="ventanas" role="group" aria-label="Hechiceros">${ORDEN_PERSONAJES.map((id) => `
+        <button type="button" class="ventana" data-id="${id}" aria-pressed="false">
+          <span class="busto"><img src="${imagenSvg(PERSONAJES[id].frente)}" alt=""></span><b>${PERSONAJES[id].nombre}</b>
+        </button>`).join('')}
+      </div>
+      <div class="acciones">
+        ${alCancelar ? '<button class="boton segundo" type="button" id="cancelar">Volver</button>' : ''}
+        <button class="boton" type="submit" id="listo">${alCancelar ? 'Listo' : 'Seguir'}</button>
+      </div>
+    </form>`);
+  const figurin = raiz.querySelector('.figurin');
+  const pintar = () => {
+    const p = PERSONAJES[elegido];
+    raiz.querySelectorAll('.ventana').forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.id === elegido)));
+    figurin.querySelector('img').src = imagenSvg(p.frente);
+    raiz.querySelector('.ficha h3').textContent = p.nombre;
+    raiz.querySelector('.especie').textContent = p.oficio;
+    raiz.querySelector('.poder').textContent = p.detalle;
+  };
+  raiz.querySelectorAll('.ventana').forEach((v) => alTocar(v, () => {
+    if (elegido === v.dataset.id) return;
+    elegido = v.dataset.id;
+    pintar();
+    figurin.animate?.([{ transform: 'translateY(5%) scale(.94)', opacity: 0 }, { transform: 'translateY(-1.5%) scale(1.01)', opacity: 1, offset: 0.6 }, { transform: 'none' }], { duration: 280, easing: 'ease-out' });
+  }, 'pasa'));
+  if (alCancelar) alTocar(raiz.querySelector('#cancelar'), () => { if (hecho) return; hecho = true; quitar(raiz); alCancelar(); });
+  raiz.querySelector('form').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    if (hecho) return;
+    hecho = true;
+    suena.boton();
+    guardarPartida({ personaje: elegido });
+    quitar(raiz);
+    alListo();
+  });
+  pintar();
+  return raiz;
+}
+
 // Nombre y compañero. Se usa al empezar y también para cambiar de compañero.
-export function pantallaCompanero({ alListo, alCancelar }) {
+export function pantallaCompanero({ nombre = partida.nombre, alListo, alCancelar }) {
   let elegido = partida.companero || 'tizne';
   const cambio = Boolean(partida.nombre);
   const raiz = montar('eleccion', `
@@ -44,12 +93,12 @@ export function pantallaCompanero({ alListo, alCancelar }) {
       </fieldset>
       <div class="ficha" aria-live="polite"><h3></h3><p class="especie"></p><p class="poder"></p></div>
       <div class="acciones">
-        ${cambio ? '<button class="boton segundo" type="button" id="cancelar">Volver</button>' : ''}
+        <button class="boton segundo" type="button" id="cancelar">Volver</button>
         <button class="boton" type="submit" id="listo">Listo</button>
       </div>
     </form>`);
   const campo = raiz.querySelector('#nombre');
-  campo.value = partida.nombre;
+  campo.value = nombre;
   const pintar = () => {
     const c = COMPANEROS[elegido];
     raiz.querySelectorAll('.ventana').forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.id === elegido)));
@@ -58,12 +107,12 @@ export function pantallaCompanero({ alListo, alCancelar }) {
     raiz.querySelector('.poder').textContent = `${c.poder}: ${c.detalle.charAt(0).toLowerCase()}${c.detalle.slice(1)}`;
   };
   raiz.querySelectorAll('.ventana').forEach((v) => alTocar(v, () => { elegido = v.dataset.id; pintar(); }, 'pasa'));
-  if (cambio) alTocar(raiz.querySelector('#cancelar'), () => { quitar(raiz); alCancelar(); });
+  alTocar(raiz.querySelector('#cancelar'), () => { quitar(raiz); alCancelar(campo.value); });
   raiz.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     suena.boton();
     campo.blur();
-    guardarPartida({ nombre: campo.value.trim() || 'Nova', companero: elegido });
+    guardarPartida({ nombre: campo.value.trim() || PERSONAJES[partida.personaje].nombre, companero: elegido });
     quitar(raiz);
     alListo();
   });
@@ -72,8 +121,9 @@ export function pantallaCompanero({ alListo, alCancelar }) {
 }
 
 // Lista de pisos junto al faro. "alturas" dice a qué altura va cada uno.
-export function pantallaFaro({ alPiso, alCompanero, alAjustar }) {
+export function pantallaFaro({ alPiso, alPersonaje, alCompanero, alAjustar }) {
   const c = COMPANEROS[partida.companero];
+  const h = PERSONAJES[partida.personaje];
   const raiz = montar('mapa', `
     <header><h2></h2><p>Elige un piso</p></header>
     <button class="redondo esquina" id="ajustes-mapa" type="button" aria-label="Ajustes">${ICONO.ajustes}</button>
@@ -84,7 +134,10 @@ export function pantallaFaro({ alPiso, alCompanero, alAjustar }) {
     return `<li data-id="${p.id}"><button type="button" class="piso${abierto ? '' : ' cerrado'}${abierto && !nota && !(p.tipo === 'practica' && partida.practica) ? ' nuevo' : ''}">
       <b>${p.nombre}</b><span>${detalle}</span>${abierto ? '' : `<i>${ICONO.candado}</i>`}</button></li>`;
   }).join('')}</ol>
-    <button class="amigo" id="amigo" type="button"><img src="${imagenSvg(c.id)}" alt=""><span><b>${c.nombre}</b><small>Cambiar</small></span></button>`);
+    <div class="equipo">
+      <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenSvg(h.frente)}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
+      <button class="amigo" id="amigo" type="button"><img src="${imagenSvg(c.id)}" alt=""><span><b>${c.nombre}</b><small>Cambiar</small></span></button>
+    </div>`);
   raiz.querySelector('h2').textContent = partida.nombre;
   raiz.querySelectorAll('.piso').forEach((b, i) => {
     const p = PISOS[i];
@@ -98,6 +151,7 @@ export function pantallaFaro({ alPiso, alCompanero, alAjustar }) {
       alPiso(p);
     });
   });
+  alTocar(raiz.querySelector('#hechicero'), alPersonaje);
   alTocar(raiz.querySelector('#amigo'), alCompanero);
   alTocar(raiz.querySelector('#ajustes-mapa'), alAjustar);
   return {

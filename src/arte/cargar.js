@@ -1,8 +1,13 @@
 // Convierte los SVG de esta carpeta en texturas del juego y en imágenes para los menús.
-const crudos = import.meta.glob('./*.svg', { query: '?raw', import: 'default', eager: true });
+import { PERSONAJES } from '../datos/personajes.js';
+
+const crudos = import.meta.glob(['./*.svg', './personajes/*.svg'], { query: '?raw', import: 'default', eager: true });
 const SVG = Object.fromEntries(
   Object.entries(crudos).map(([ruta, texto]) => [ruta.slice(2, -4), texto]),
 );
+
+// Los hechiceros no se vuelven textura al abrir el juego: solo el elegido (ver cargarPersonaje).
+const DE_PERSONAJES = new Set(Object.values(PERSONAJES).flatMap((p) => [p.frente, p.espalda, p.brazo]));
 
 export const imagenSvg = (clave) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SVG[clave])}`;
 
@@ -23,19 +28,32 @@ function agregar(texturas, clave, canvas, nitidez) {
   texturas.addCanvas(clave, canvas).source[0].resolution = nitidez;
 }
 
+async function pintarSvg(clave, nitidez) {
+  const img = new Image();
+  img.src = imagenSvg(clave);
+  await img.decode();
+  const w = medida(SVG[clave], 'width');
+  const h = medida(SVG[clave], 'height');
+  return lienzo(w * nitidez, h * nitidez, (g, cw, ch) => g.drawImage(img, 0, 0, cw, ch));
+}
+
 export async function cargarArte(texturas, nitidez, avance = () => {}) {
-  const claves = Object.keys(SVG);
+  const claves = Object.keys(SVG).filter((clave) => !DE_PERSONAJES.has(clave));
   let listas = 0;
   await Promise.all(claves.map(async (clave) => {
-    const img = new Image();
-    img.src = imagenSvg(clave);
-    await img.decode();
-    const w = medida(SVG[clave], 'width');
-    const h = medida(SVG[clave], 'height');
-    agregar(texturas, clave, lienzo(w * nitidez, h * nitidez, (g, cw, ch) => g.drawImage(img, 0, 0, cw, ch)), nitidez);
+    agregar(texturas, clave, await pintarSvg(clave, nitidez), nitidez);
     avance(++listas / claves.length);
   }));
   efectos(texturas);
+}
+
+// Prepara las texturas de un hechicero para el duelo. Siempre usan las mismas claves:
+// al cambiar de hechicero, las nuevas toman el lugar de las anteriores.
+export async function cargarPersonaje(texturas, nitidez, id) {
+  const { espalda, brazo } = PERSONAJES[id];
+  const [e, b] = await Promise.all([pintarSvg(espalda, nitidez), pintarSvg(brazo, nitidez)]);
+  agregar(texturas, 'heroe-espalda', e, nitidez);
+  agregar(texturas, 'heroe-brazo', b, nitidez);
 }
 
 // Texturas pequeñas hechas por código: brillos, polvo, estrellas y cielos.

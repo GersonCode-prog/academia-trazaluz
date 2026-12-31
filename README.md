@@ -18,7 +18,7 @@ Abre la dirección que aparece en la terminal. Para probarlo en tu celular, con�
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Abre el juego y se actualiza al guardar cambios |
-| `npm test` | Prueba los trazos, el combate y la calificación |
+| `npm test` | Prueba los trazos, el combate, la calificación y los hechiceros |
 | `npm run build` | Crea la versión final en `dist/` |
 | `npm run preview` | Abre la versión final |
 
@@ -47,7 +47,7 @@ Desde el celular, "Agregar a pantalla de inicio" lo instala como app y funciona 
 ```
 src/
   nucleo/      reglas sin dibujos: trazos, combate, calificación, guardado, sonido
-  datos/       hechizos, compañeros, pisos, enemigos y música
+  datos/       hechizos, hechiceros, compañeros, pisos, enemigos y música
   escenas/     pantallas del juego (Phaser): Faro, Salon, Duelo
   interfaz/    menús y textos (HTML)
   estilos/     CSS de los menús
