@@ -4,7 +4,7 @@ Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qu�
 
 ## Versión 0.2.0: duelo de magos, varitas y mercado (31 de diciembre de 2026, de día)
 
-Turnos 4, 6 y 7, el mercado (7b) y Prisma. Lo hizo Claude de una vez, en la conversación con Gerson.
+Turnos 4, 6 y 7, el mercado (7b) y Prisma, todo de una vez y fuera de las rondas, porque Gerson lo pidió así.
 
 **Hecho**
 - **Duelo de magos** contra bots, en la azotea. Botón "Duelo de magos" en el mapa. Tres rivales (fácil, normal y difícil) y uno sorpresa, con su ropa, varita, accesorio y animal. Pagan 40, 70 y 110 monedas, y 5 más por cada victoria seguida, hasta 25.

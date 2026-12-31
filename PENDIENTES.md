@@ -2,15 +2,15 @@
 
 ## Ronda actual
 
-- Fecha y ronda: 31 de diciembre de 2026, de día. Fuera de las rondas: Claude lo hizo todo de una vez en la conversación con Gerson, porque él lo pidió así.
+- Fecha y ronda: 31 de diciembre de 2026, de día. Fuera de las rondas: se hizo todo de una vez porque Gerson lo pidió así.
 - Programador: listo. Turnos 4, 6 y 7 de `PLAN.md`, el mercado (7b) y Prisma. También los cuatro errores y las dos mejoras que había en la lista. El detalle está en `ESTADO.md`.
-- QA: no pasó por el agente de QA. Lleva 44 pruebas automáticas nuevas y las 111 pasan.
-- Probador: aprobado por Claude, jugando en un navegador con medidas de celular (ver `ESTADO.md`). No se probó en un teléfono real.
+- QA: no la revisó el agente de QA (ver "Para la próxima ronda"). Lleva 44 pruebas automáticas nuevas y las 111 pasan.
+- Probador: aprobado. La jugó quien la programó, en un navegador con medidas de celular (ver `ESTADO.md`). No se probó en un teléfono real.
 - Publicado en main: sí, 31 de diciembre de 2026
 
 ## Para la próxima ronda
 
-- [ ] **QA y Probador: revisar también lo del 31 de diciembre de día.** Es un cambio grande y lo revisó quien lo hizo. Lo que más conviene mirar: duelos de magos completos con cada nivel, con trazos de verdad; el último choque a los 90 segundos; los seis animales y las cinco varitas en los dos tipos de duelo; comprar, dejar metas y dobles toques en las cuatro tiendas; y partidas guardadas de la 0.1.0 y de los turnos 2 y 3. Al terminar, borrar esta sección.
+- [ ] **QA y Probador: revisar también lo del 31 de diciembre de día.** Es un cambio grande y solo lo revisó quien lo hizo. Ya está en `main`, así que no sale al comparar las ramas: se ve completo con `git diff 81fbdf2 fa294af`. Lo que más conviene mirar: duelos de magos completos con cada nivel, con trazos de verdad; el último choque a los 90 segundos; los seis animales y las cinco varitas en los dos tipos de duelo; comprar, dejar metas y dobles toques en las cuatro tiendas; y partidas guardadas de la 0.1.0 y de los turnos 2 y 3. Al terminar, borrar esta sección.
 
 ## Errores para el programador
 
