@@ -68,16 +68,30 @@
 .piso.nuevo::before { background: var(--limon); }
 #capa .piso.cerrado { color: var(--crema); background: var(--teal); box-shadow: inset 0 calc(var(--u) * -7) 0 #0a2f33, 0 calc(var(--u) * 6) 0 rgb(90 20 36 / .3); padding-right: calc(var(--u) * 72); }
 .piso.cerrado::before { background: var(--teal); }
-.piso.cerrado span { color: #b7d8cd; }
+.piso.cerrado span { color: #b7d8cd; white-space: nowrap; }
 .piso i { position: absolute; right: calc(var(--u) * 24); top: 50%; width: calc(var(--u) * 34); transform: translateY(-54%); }
 .piso i svg { display: block; fill: #7fb7a6; }
-.equipo { position: absolute; left: calc(var(--u) * 26); bottom: calc(var(--abajo) + var(--u) * 26); display: flex; gap: calc(var(--u) * 16); }
-#capa .amigo { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 6) calc(var(--u) * 34) calc(var(--u) * 6) calc(var(--u) * 10); min-height: calc(var(--u) * 116); color: #3a1a14; background: #fffaf0; border-radius: calc(var(--u) * 60); box-shadow: 0 calc(var(--u) * 6) 0 rgb(168 90 60 / .4); }
-.amigo img { width: calc(var(--u) * 104); height: calc(var(--u) * 104); }
-.amigo .busto { width: calc(var(--u) * 104); background: linear-gradient(#ee6a43, #ffc588); }
+.equipo { position: absolute; left: calc(var(--u) * 26); bottom: calc(var(--abajo) + var(--u) * 26); display: flex; gap: calc(var(--u) * 14); }
+#capa .amigo { display: flex; align-items: center; gap: calc(var(--u) * 10); padding: calc(var(--u) * 6) calc(var(--u) * 24) calc(var(--u) * 6) calc(var(--u) * 9); min-height: calc(var(--u) * 116); color: #3a1a14; background: #fffaf0; border-radius: calc(var(--u) * 60); box-shadow: 0 calc(var(--u) * 6) 0 rgb(168 90 60 / .4); }
+.amigo img { width: calc(var(--u) * 98); height: calc(var(--u) * 98); }
+.amigo .busto { width: calc(var(--u) * 98); background: linear-gradient(#ee6a43, #ffc588); }
 .amigo span:not(.busto) { display: grid; text-align: left; line-height: 1.15; }
 .amigo b { font: 400 calc(var(--u) * 31)/1.15 var(--titulo); }
 .amigo small { font-size: calc(var(--u) * 26); color: #a8332d; }
+#capa .percha { flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); width: calc(var(--u) * 116); padding: 0; line-height: 1; }
+.percha svg { width: calc(var(--u) * 52); height: calc(var(--u) * 52); fill: #3a1a14; }
+
+/* ---------- Guardarropa (usa la misma vitrina que los hechiceros) ---------- */
+.hechicero.guardarropa form { grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 18); padding-top: calc(var(--arriba) + var(--u) * 32); }
+.guardarropa h2 { text-align: center; }
+.guardarropa .ficha { display: block; min-height: 0; text-align: center; }
+.ranuras { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: calc(var(--u) * 8); padding: calc(var(--u) * 8); background: #06191c; border-radius: calc(var(--u) * 28); }
+#capa .ranuras button { min-height: calc(var(--u) * 90); border-radius: calc(var(--u) * 21); color: var(--crema-2); }
+#capa .ranuras [aria-pressed=true] { background: var(--limon); color: #3a1a14; }
+.perchas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
+#capa .prenda { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: calc(var(--u) * 126); padding: calc(var(--u) * 10); border-radius: calc(var(--u) * 24); background: #2f8580; box-shadow: inset 0 0 0 calc(var(--u) * 4) #4da39a; }
+.prenda img { width: 100%; height: 100%; object-fit: contain; }
+#capa .prenda[aria-pressed=true] { background: linear-gradient(#ee6a43, #f9a76c); box-shadow: inset 0 0 0 calc(var(--u) * 8) var(--limon); }
 
 /* ---------- Conversación ---------- */
 .dialogo { z-index: 20; }
@@ -92,7 +106,7 @@
 
 /* ---------- Salón ---------- */
 .practica .cabeza { position: absolute; left: calc(var(--u) * 24); top: calc(var(--arriba) + var(--u) * 24); display: flex; align-items: center; gap: calc(var(--u) * 20); }
-.practica .cabeza h2 { font-size: calc(var(--u) * 38); }
+#capa .practica .cabeza h2 { font-size: calc(var(--u) * 38); padding: calc(var(--u) * 14) calc(var(--u) * 28) calc(var(--u) * 18); background: var(--tinta); border-radius: calc(var(--u) * 26); }
 .practica .indica { position: absolute; left: calc(var(--u) * 40); right: calc(var(--u) * 40); top: calc(var(--u) * var(--y)); padding: calc(var(--u) * 20) calc(var(--u) * 24) calc(var(--u) * 26); text-align: center; display: grid; justify-items: center; gap: calc(var(--u) * 6); background: var(--tinta); border-radius: calc(var(--u) * 32); }
 .practica .indica:has(h3:empty) { visibility: hidden; }
 .practica .indica h3 { font-size: calc(var(--u) * 52); color: var(--c, var(--limon)); }

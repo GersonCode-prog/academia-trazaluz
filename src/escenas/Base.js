@@ -59,9 +59,11 @@ export class Base extends Phaser.Scene {
 
   // Número o palabra que salta y se desvanece.
   letrero(x, y, texto, { color = '#fff3e1', medida = 44, sube = 90, ms = 850, borde = '#0b2a2e' } = {}) {
-    const t = this.add.text(Phaser.Math.Clamp(x, 110, ANCHO - 110), y, texto, {
+    const t = this.add.text(x, y, texto, {
       fontFamily: '"Dela Gothic One", sans-serif', fontSize: `${medida}px`, color, stroke: borde, strokeThickness: medida * 0.2,
-    }).setResolution(NITIDEZ).setOrigin(0.5).setDepth(80).setScale(0.4);
+    }).setResolution(NITIDEZ).setOrigin(0.5).setDepth(80);
+    const medio = Math.max(110, t.width / 2 + 10); // que quepa completo, por largo que sea
+    t.setX(Phaser.Math.Clamp(x, medio, ANCHO - medio)).setScale(0.4);
     this.tweens.add({ targets: t, scale: 1, duration: 170, ease: 'Back.easeOut' });
     this.tweens.add({ targets: t, y: y - sube, duration: ms, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: t, alpha: 0, delay: ms * 0.6, duration: ms * 0.4, onComplete: () => t.destroy() });

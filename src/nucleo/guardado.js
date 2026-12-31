@@ -1,6 +1,7 @@
 // Guarda el progreso. Hoy usa localStorage; cuando el juego sea app, solo hay
 // que cambiar "almacen" por el almacenamiento del teléfono (Capacitor Preferences).
 import { PERSONAJES, PERSONAJE_INICIAL } from '../datos/personajes.js';
+import { CONJUNTOS, ORDEN_RANURAS } from '../datos/ropa.js';
 
 const CLAVE = 'trazaluz.v1';
 
@@ -44,6 +45,28 @@ export async function cargarPartida() {
 export function guardarPartida(cambios = {}) {
   Object.assign(partida, cambios);
   return almacen.escribir(JSON.stringify(partida));
+}
+
+// Cambia de hechicero. Si el nombre era el del anterior, cambia con él.
+export function elegirPersonaje(id) {
+  return guardarPartida({ personaje: id, ...(partida.nombrePrestado ? { nombre: PERSONAJES[id].nombre } : {}) });
+}
+
+// Lo que lleva puesto un hechicero: una pieza por ranura. Cada quien recuerda lo suyo
+// en partida.ropa[id]; lo que falte (o ya no exista) es su propia ropa.
+export function ropaPuesta(id = partida.personaje) {
+  const suya = partida.ropa?.[id] ?? {};
+  return Object.fromEntries(ORDEN_RANURAS.map((r) => [r, Object.hasOwn(CONJUNTOS, suya[r]) ? suya[r] : id]));
+}
+
+export function ponerRopa(ropa, id = partida.personaje) {
+  return guardarPartida({ ropa: { ...partida.ropa, [id]: { ...ropa } } });
+}
+
+// Empieza la partida. Quien no escribe nombre usa el de su hechicero ("nombrePrestado").
+export function empezarPartida({ nombre, companero }) {
+  const escrito = nombre.trim();
+  return guardarPartida(escrito ? { nombre: escrito, companero } : { nombre: PERSONAJES[partida.personaje].nombre, nombrePrestado: true, companero });
 }
 
 export function guardarNota(piso, resultado) {

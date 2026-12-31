@@ -85,3 +85,23 @@ test('Con datos dañados o de otra versión se empieza de cero, sin errores', as
     assert.equal(partida.personaje, null, malo);
   }
 });
+
+test('El nombre cambia con el hechicero solo si salió de él', async () => {
+  caja.clear();
+  const juego = await abrir();
+  juego.elegirPersonaje('nima');
+  juego.empezarPartida({ nombre: '  ', companero: 'gota' });
+  assert.equal(juego.partida.nombre, 'Nima');
+  const otra = await abrir(); // también después de cerrar y abrir
+  otra.elegirPersonaje('bruno');
+  assert.equal(enCaja().nombre, 'Bruno');
+
+  caja.clear();
+  const escrito = await abrir();
+  escrito.elegirPersonaje('nima');
+  escrito.empezarPartida({ nombre: ' Luz ', companero: 'roco' });
+  escrito.elegirPersonaje('tadeo');
+  assert.equal(enCaja().nombre, 'Luz');
+  assert.equal(enCaja().personaje, 'tadeo');
+  assert.equal(enCaja().companero, 'roco');
+});

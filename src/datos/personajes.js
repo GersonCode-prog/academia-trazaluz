@@ -1,6 +1,7 @@
 // Hechiceros que puede usar quien juega. Solo cambian cómo te ves: todos trazan
-// con la misma fuerza. Los dibujos están en src/arte (ver herramientas/dibujar-personajes.mjs):
-// "frente" sale en los menús; "espalda" y "brazo", en el duelo.
+// con la misma fuerza. En el juego los arma src/arte/vestuario.js con la ropa que lleven
+// puesta; "frente", "espalda" y "brazo" son los archivos de los dibujos aprobados, con su
+// propia ropa, y las pruebas los usan de referencia.
 export const PERSONAJES = {
   nima: {
     id: 'nima',

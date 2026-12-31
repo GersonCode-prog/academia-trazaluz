@@ -32,6 +32,12 @@ export class Salon extends Base {
     this.focos = Array.from({ length: 8 }, () => this.brillo(0, 0, 66, 0xffe45c, 0.35).setDepth(1));
     this.reflejo = this.brillo(360, 0, 300, 0x8fe0c8, 0.16).setDepth(1);
     this.amigo = this.pieza(0, 0, partida.companero, 0.5, 1).setScale(0.86).setDepth(3);
+    // Quien practica mira la pizarra, con la ropa que lleva puesta.
+    this.manga = this.pieza(0, 0, 'heroe-brazo', 26 / 140, 160 / 190);
+    this.brazo = this.add.container(38, -206, [this.manga, this.brillo(72, -122, 46, COLOR.limon, 0.95)]).setRotation(0.62);
+    this.cuerpoHeroe = this.pieza(0, 0, 'heroe-espalda', 0.5, 336 / 350);
+    this.heroe = this.add.container(0, 0, [this.brazo, this.cuerpoHeroe]).setScale(0.62).setDepth(4);
+    this.banco = this.pieza(0, 0, 'banco', 0.5, 0.08).setScale(0.86).setDepth(3.9); // para alcanzar la pizarra
     this.gGuia = this.add.graphics().setDepth(20);
     this.luzGuia = this.brillo(0, 0, 42, COLOR.limon, 0.9).setDepth(21).setVisible(false);
 
@@ -61,6 +67,8 @@ export class Salon extends Base {
     this.focos.forEach((f, i) => { const x = (i + 1) * 80; f.setPosition(x, y0 + 86 + 62 * Math.sin((x / 720) * Math.PI)); });
     this.reflejo.y = this.centro;
     this.amigo.setPosition(608, y0 + 806);
+    this.heroe.setPosition(108, y0 + 872);
+    this.banco.setPosition(108, y0 + 872);
     this.ui.querySelector('.indica').style.setProperty('--y', this.centro + 366);
     if (this.guia) this.ponerGuia(this.guia.h);
   }
@@ -137,6 +145,9 @@ export class Salon extends Base {
     }
     const h = Object.values(HECHIZOS).find((x) => x.figura === r.figura);
     this.trazador.activo = false;
+    this.tweens.killTweensOf(this.brazo);
+    this.brazo.setRotation(0.05);
+    this.tweens.add({ targets: this.brazo, rotation: 0.62, delay: 170, duration: 420, ease: 'Sine.easeOut' });
     suena.hechizo(h.id, r.precision);
     vibrar(18);
     this.trazador.transformar(puntos, h, r.precision, ({ x, y, alto, g }) => {
@@ -189,6 +200,7 @@ export class Salon extends Base {
     this.t += dt;
     this.focos.forEach((f, i) => f.setAlpha(0.3 + 0.1 * Math.sin(this.t * 2.2 + i * 1.3)));
     this.amigo.setScale(0.86, 0.86 + 0.018 * Math.sin(this.t * 3));
+    this.cuerpoHeroe.scaleX = 1 + 0.008 * Math.sin(this.t * 2.6);
     if (this.guia) {
       const { p } = this.guia;
       const k = (this.t * 0.42) % 1;

@@ -2,8 +2,9 @@ import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO, NITIDEZ } from './Base.js';
 import { crearPolilla } from './polilla.js';
 import { cargarPersonaje } from '../arte/cargar.js';
 import { conversar, quitar } from '../interfaz/capa.js';
+import { pantallaGuardarropa } from '../interfaz/guardarropa.js';
 import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaPersonaje, pantallaTitulo } from '../interfaz/inicio.js';
-import { partida } from '../nucleo/guardado.js';
+import { partida, ropaPuesta } from '../nucleo/guardado.js';
 import { ponerMusica, suena } from '../nucleo/sonido.js';
 
 // Altura de cada piso dentro del dibujo del faro (faro.svg mide 520 x 1040).
@@ -117,14 +118,15 @@ export class Faro extends Base {
   }
 
   // Primero el hechicero y después el nombre y el compañero.
-  primerDia(nombre = '') {
-    pantallaPersonaje({ alListo: async () => { await this.vestir(); this.primerCompanero(nombre); } });
+  primerDia(nombre = '', companero = null) {
+    pantallaPersonaje({ alListo: async () => { await this.vestir(); this.primerCompanero(nombre, companero); } });
   }
 
-  primerCompanero(nombre) {
+  primerCompanero(nombre, companero) {
     pantallaCompanero({
       nombre,
-      alCancelar: (escrito) => this.primerDia(escrito),
+      companero,
+      alCancelar: (escrito, elegido) => this.primerDia(escrito, elegido),
       alListo: async () => {
         await conversar([
           ['ocre', `${partida.nombre}, qué bueno que llegaste. El faro se está apagando piso por piso.`],
@@ -136,9 +138,9 @@ export class Faro extends Base {
     });
   }
 
-  // Deja listo para el duelo el dibujo del hechicero elegido.
+  // Deja listo para el salón y el duelo el dibujo del hechicero elegido, con su ropa.
   async vestir() {
-    try { await cargarPersonaje(this.textures, NITIDEZ, partida.personaje); } catch (error) { console.error(error); }
+    try { await cargarPersonaje(this.textures, NITIDEZ, partida.personaje, ropaPuesta()); } catch (error) { console.error(error); }
   }
 
   verMapa(yaEsta = false) {
@@ -155,6 +157,10 @@ export class Faro extends Base {
       alPersonaje: () => {
         quitar(this.mapa.raiz);
         pantallaPersonaje({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
+      },
+      alRopa: () => {
+        quitar(this.mapa.raiz);
+        pantallaGuardarropa({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
       },
       alAjustar: () => pantallaAjustes({ alBorrar: () => this.scene.restart({}) }),
     });

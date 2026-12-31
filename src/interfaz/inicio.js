@@ -1,9 +1,9 @@
 import { alTocar, ICONO, montar, quitar } from './capa.js';
-import { imagenSvg } from '../arte/cargar.js';
+import { imagenHechicero, imagenSvg } from '../arte/cargar.js';
 import { COMPANEROS, ORDEN_COMPANEROS } from '../datos/companeros.js';
 import { ORDEN_PERSONAJES, PERSONAJE_INICIAL, PERSONAJES } from '../datos/personajes.js';
 import { PISOS } from '../datos/pisos.js';
-import { borrarPartida, guardarPartida, partida, RITMOS } from '../nucleo/guardado.js';
+import { borrarPartida, elegirPersonaje, empezarPartida, guardarPartida, partida, RITMOS, ropaPuesta } from '../nucleo/guardado.js';
 import { aplicarAjustes, suena, vibrar } from '../nucleo/sonido.js';
 
 // Las dos Z del nombre son trazos de luz, como los hechizos del juego.
@@ -29,6 +29,8 @@ export function pantallaTitulo({ conPartida, alJugar, alAjustar }) {
 export function pantallaPersonaje({ alListo, alCancelar }) {
   let elegido = partida.personaje || PERSONAJE_INICIAL;
   let hecho = false;
+  // Cada quien sale con la ropa que tiene puesta.
+  const retratos = Object.fromEntries(ORDEN_PERSONAJES.map((id) => [id, imagenHechicero(id, ropaPuesta(id))]));
   const raiz = montar('eleccion hechicero', `
     <form>
       <header><h2>¿Quién vas a ser?</h2><p>Solo cambia cómo te ves</p></header>
@@ -36,7 +38,7 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
       <div class="ficha" aria-live="polite"><h3></h3><p class="especie"></p><p class="poder"></p></div>
       <div class="ventanas" role="group" aria-label="Hechiceros">${ORDEN_PERSONAJES.map((id) => `
         <button type="button" class="ventana" data-id="${id}" aria-pressed="false">
-          <span class="busto"><img src="${imagenSvg(PERSONAJES[id].frente)}" alt=""></span><b>${PERSONAJES[id].nombre}</b>
+          <span class="busto"><img src="${retratos[id]}" alt=""></span><b>${PERSONAJES[id].nombre}</b>
         </button>`).join('')}
       </div>
       <div class="acciones">
@@ -48,7 +50,7 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
   const pintar = () => {
     const p = PERSONAJES[elegido];
     raiz.querySelectorAll('.ventana').forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.id === elegido)));
-    figurin.querySelector('img').src = imagenSvg(p.frente);
+    figurin.querySelector('img').src = retratos[elegido];
     raiz.querySelector('.ficha h3').textContent = p.nombre;
     raiz.querySelector('.especie').textContent = p.oficio;
     raiz.querySelector('.poder').textContent = p.detalle;
@@ -65,7 +67,7 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
     if (hecho) return;
     hecho = true;
     suena.boton();
-    guardarPartida({ personaje: elegido });
+    elegirPersonaje(elegido);
     quitar(raiz);
     alListo();
   });
@@ -74,8 +76,9 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
 }
 
 // Nombre y compañero. Se usa al empezar y también para cambiar de compañero.
-export function pantallaCompanero({ nombre = partida.nombre, alListo, alCancelar }) {
-  let elegido = partida.companero || 'tizne';
+// Al volver, entrega lo que se había escrito y elegido.
+export function pantallaCompanero({ nombre = partida.nombre, companero = partida.companero, alListo, alCancelar }) {
+  let elegido = companero || 'tizne';
   const cambio = Boolean(partida.nombre);
   const raiz = montar('eleccion', `
     <form autocomplete="off">
@@ -107,12 +110,13 @@ export function pantallaCompanero({ nombre = partida.nombre, alListo, alCancelar
     raiz.querySelector('.poder').textContent = `${c.poder}: ${c.detalle.charAt(0).toLowerCase()}${c.detalle.slice(1)}`;
   };
   raiz.querySelectorAll('.ventana').forEach((v) => alTocar(v, () => { elegido = v.dataset.id; pintar(); }, 'pasa'));
-  alTocar(raiz.querySelector('#cancelar'), () => { quitar(raiz); alCancelar(campo.value); });
+  alTocar(raiz.querySelector('#cancelar'), () => { quitar(raiz); alCancelar(campo.value, elegido); });
   raiz.querySelector('form').addEventListener('submit', (ev) => {
     ev.preventDefault();
     suena.boton();
     campo.blur();
-    guardarPartida({ nombre: campo.value.trim() || PERSONAJES[partida.personaje].nombre, companero: elegido });
+    if (cambio) guardarPartida({ companero: elegido });
+    else empezarPartida({ nombre: campo.value, companero: elegido });
     quitar(raiz);
     alListo();
   });
@@ -121,7 +125,7 @@ export function pantallaCompanero({ nombre = partida.nombre, alListo, alCancelar
 }
 
 // Lista de pisos junto al faro. "alturas" dice a qué altura va cada uno.
-export function pantallaFaro({ alPiso, alPersonaje, alCompanero, alAjustar }) {
+export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjustar }) {
   const c = COMPANEROS[partida.companero];
   const h = PERSONAJES[partida.personaje];
   const raiz = montar('mapa', `
@@ -135,7 +139,8 @@ export function pantallaFaro({ alPiso, alPersonaje, alCompanero, alAjustar }) {
       <b>${p.nombre}</b><span>${detalle}</span>${abierto ? '' : `<i>${ICONO.candado}</i>`}</button></li>`;
   }).join('')}</ol>
     <div class="equipo">
-      <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenSvg(h.frente)}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
+      <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenHechicero(h.id, ropaPuesta())}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
+      <button class="amigo percha" id="ropa" type="button" aria-label="Guardarropa">${ICONO.ropa}<small>Ropa</small></button>
       <button class="amigo" id="amigo" type="button"><img src="${imagenSvg(c.id)}" alt=""><span><b>${c.nombre}</b><small>Cambiar</small></span></button>
     </div>`);
   raiz.querySelector('h2').textContent = partida.nombre;
@@ -144,7 +149,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alCompanero, alAjustar }) {
     alTocar(b, () => {
       if (b.classList.contains('cerrado')) {
         const s = b.querySelector('span');
-        s.textContent = p.listo ? 'Primero pasa por el salón' : 'Todavía no se construye';
+        s.textContent = p.listo ? 'Primero el salón' : 'Todavía no abre';
         b.animate?.([{ transform: 'translateX(-2%)' }, { transform: 'translateX(2%)' }, { transform: 'none' }], { duration: 160 });
         return;
       }
@@ -152,6 +157,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alCompanero, alAjustar }) {
     });
   });
   alTocar(raiz.querySelector('#hechicero'), alPersonaje);
+  alTocar(raiz.querySelector('#ropa'), alRopa);
   alTocar(raiz.querySelector('#amigo'), alCompanero);
   alTocar(raiz.querySelector('#ajustes-mapa'), alAjustar);
   return {

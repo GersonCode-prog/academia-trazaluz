@@ -4,6 +4,7 @@ import { crearCombate, REGLAS } from '../src/nucleo/combate.js';
 import { calificar } from '../src/nucleo/calificacion.js';
 import { ENEMIGOS } from '../src/datos/pisos.js';
 import { COMPANEROS } from '../src/datos/companeros.js';
+import { RITMOS } from '../src/nucleo/guardado.js';
 
 function nuevo(extra = {}) {
   const avisos = [];
@@ -129,4 +130,37 @@ test('la nota va de 0 a 100 y perder da 0', () => {
   d.avanzar(120);
   assert.equal(d.estado.terminado, 'pierde');
   assert.equal(calificar(d.estado).nota, 0);
+});
+
+test('Halo lanzado apenas sale el aviso cubre hasta el golpe en los tres ritmos', () => {
+  for (const [nombre, { valor }] of Object.entries(RITMOS)) {
+    for (const espera of [0, 0.3, 0.9]) {
+      const c = nuevo({ ritmo: valor });
+      c.hasta('prepara');
+      c.avanzar(espera);
+      c.lanzar('halo', 1);
+      assert.ok(c.hasta('bloqueo', 6), `${nombre}, ${espera} s después del aviso`);
+      assert.equal(c.estado.jugador.vida, 100, `${nombre}, ${espera} s después del aviso`);
+    }
+  }
+});
+
+test('el ritmo se puede cambiar a medio duelo y el Halo puesto sigue cubriendo', () => {
+  const tarda = (cambios) => {
+    const c = nuevo({ ritmo: 1.2 });
+    cambios(c);
+    c.hasta('prepara');
+    return c.estado.tiempo;
+  };
+  assert.ok(tarda((c) => c.ponerRitmo(0.7)) > tarda(() => {}) * 1.5);
+
+  for (const [de, a] of [[1.2, 0.7], [0.7, 1.2]]) {
+    const c = nuevo({ ritmo: de });
+    c.hasta('prepara');
+    c.lanzar('halo', 1);
+    c.avanzar(0.5);
+    c.ponerRitmo(a);
+    assert.ok(c.hasta('bloqueo', 6), `de ${de} a ${a}`);
+    assert.equal(c.estado.jugador.vida, 100);
+  }
 });

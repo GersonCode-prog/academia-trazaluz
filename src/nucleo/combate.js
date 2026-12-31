@@ -6,7 +6,7 @@ export const REGLAS = {
   vida: 100,
   luz: 100,
   luzPorSegundo: 13,
-  halo: { dura: 2.9, base: 0.6, extra: 0.4, justo: 0.75 },
+  halo: { dura: 2.9, margen: 0.1, base: 0.6, extra: 0.4, justo: 0.75 },
   mareo: 2.8,
   golpeMareado: 1.5,
   cadenaMax: 6,
@@ -35,6 +35,10 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
   };
   let turno = 0;
   let ultimos = [];
+  // Lo que tarda en llegar, desde el aviso, el ataque más lento de los que se responden con Halo.
+  const esperaHalo = Math.max(0, ...Object.values(enemigo.ataques).filter((a) => a.respuesta === 'halo').map((a) => a.aviso + a.vuelo));
+  // Cubrirse apenas sale el aviso siempre alcanza hasta el golpe, también en los ritmos lentos.
+  const duraHalo = () => Math.max(REGLAS.halo.dura, esperaHalo / ritmo + REGLAS.halo.margen);
 
   function elegirAtaque() {
     if (turno < enemigo.apertura.length) return enemigo.apertura[turno];
@@ -150,7 +154,8 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       avisar('chispa', datos);
       herir(datos.dano, 'chispa');
     } else if (id === 'halo') {
-      j.escudo = { t: REGLAS.halo.dura, dura: REGLAS.halo.dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p, total: false };
+      const dura = duraHalo();
+      j.escudo = { t: dura, dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p, total: false };
       avisar('halo', datos);
     } else if (id === 'eco') {
       const r = e.rival;
@@ -192,6 +197,17 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     return true;
   }
 
+  // Cambia la velocidad del enemigo a medio duelo. El Halo que ya está puesto se
+  // estira o se encoge igual que el ataque, para que siga cubriendo lo mismo.
+  function ponerRitmo(nuevo) {
+    const { escudo } = e.jugador;
+    if (escudo && !escudo.total) {
+      escudo.t *= ritmo / nuevo;
+      escudo.dura *= ritmo / nuevo;
+    }
+    ritmo = nuevo;
+  }
+
   function actualizar(dt) {
     if (e.terminado) return;
     e.tiempo += dt;
@@ -228,5 +244,5 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     }
   }
 
-  return { estado: e, actualizar, lanzar, fallar, llamarCompanero };
+  return { estado: e, actualizar, lanzar, fallar, llamarCompanero, ponerRitmo };
 }

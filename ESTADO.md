@@ -2,6 +2,20 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Turno 2: ropa y guardarropa (31 de diciembre de 2026, ronda 2)
+
+**Hecho**
+- Guardarropa desde el mapa: ocho conjuntos que se mezclan por capa, túnica y botas, y les quedan a los cuatro. Conjuntos nuevos: Farero, Vitral, Tormenta y Jardín de nubes.
+- La ropa puesta se ve en los menús, en el salón y en el duelo. Cada hechicero recuerda la suya.
+- Se corrigieron los diez errores que reportaron QA y el Probador en la ronda 1.
+
+**Probado**
+- Pruebas automáticas nuevas: ropa, nombre, duración de Halo y cambio de ritmo.
+- En navegador, en las tres medidas: guardarropa, mapa y salón. En 390 x 844: partida nueva, duelo ganado y perdido, pausa y empezar de cero.
+
+**Pendiente**
+- Por ahora toda la ropa está abierta. En el turno 3 se compra con monedas: la ropa propia de cada hechicero debe seguir libre, y hay que decidir qué pasa con lo que alguien ya lleve puesto (`partida.ropa`).
+
 ## Turno 1: cuatro hechiceros (31 de diciembre de 2026, ronda 1)
 
 **Hecho**

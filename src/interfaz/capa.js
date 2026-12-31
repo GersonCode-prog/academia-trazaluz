@@ -5,10 +5,22 @@ import { suena } from '../nucleo/sonido.js';
 
 const capa = document.getElementById('capa');
 
-export function montar(clase, html) {
+// Una pantalla recién abierta no acepta toques por un momento: así el segundo
+// toque de un doble toque no aprieta el botón que apareció debajo del dedo.
+const REPOSO = 350;
+
+export function montar(clase, html, { reposo = REPOSO } = {}) {
   const raiz = document.createElement('section');
   raiz.className = `pantalla ${clase}`;
   raiz.innerHTML = html;
+  if (reposo) {
+    const lista = performance.now() + reposo;
+    raiz.addEventListener('click', (ev) => {
+      if (ev.timeStamp >= lista) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+  }
   capa.append(raiz);
   return raiz;
 }
@@ -36,6 +48,7 @@ export const ICONO = {
   pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>',
   atras: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3 6 12l9.5 9 2.5-2.7L11.4 12 18 5.7z"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h9v3H3zM18 5h3v3h-3zM13 3h4v7h-4zM3 16h3v3H3zM12 16h9v3h-9zM7 14h4v7H7z"/></svg>',
+  ropa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a3.4 3.4 0 0 1 1.5 6.45v1.05l8.6 6.1c1.5 1.1.8 3.4-1.1 3.4H3c-1.9 0-2.6-2.3-1.1-3.4l8.7-6.1V7.9c0-.7.5-1.1 1-1.3a1.1 1.1 0 1 0-.9-1.5l-2.6-.5A3.6 3.6 0 0 1 12 2.2zM12 12l-6.3 4.5h12.6z"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>',
 };
 

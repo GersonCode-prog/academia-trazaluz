@@ -27,7 +27,7 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
         </button>
       </div>
       <div class="fichas">${fichas((h) => h.efecto)}</div>
-    </div>`);
+    </div>`, { reposo: 0 }); // en el duelo se puede tocar desde el primer instante
   raiz.querySelector('.tu-nombre').textContent = nombre;
   const $ = (s) => raiz.querySelector(s);
   alTocar($('#pausa'), alPausar);
@@ -72,7 +72,8 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
         if (x.falta !== falta) { x.falta = falta; x.f.classList.toggle('falta', falta); }
       }
     },
-    avisar(titulo, texto, hechizo = null, ms = 2600) {
+    // Sin "ms", el cartel se queda hasta callar().
+    avisar(titulo, texto, hechizo = null, ms = 0) {
       clearTimeout(relojAviso);
       aviso.hidden = false;
       aviso.style.setProperty('--c', hechizo ? hechizo.css : 'var(--limon)');
@@ -82,7 +83,7 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
       $('.aviso-texto small').textContent = texto;
       aviso.getAnimations?.().forEach((a) => a.cancel());
       aviso.animate?.([{ transform: 'translateY(-40%) scale(.94)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'ease-out' });
-      relojAviso = setTimeout(() => { aviso.hidden = true; }, ms);
+      if (ms) relojAviso = setTimeout(() => { aviso.hidden = true; }, ms);
     },
     callar() { clearTimeout(relojAviso); aviso.hidden = true; },
     resaltar(id) { listaFichas.forEach(({ f }) => f.classList.toggle('usar', f.dataset.id === id)); },

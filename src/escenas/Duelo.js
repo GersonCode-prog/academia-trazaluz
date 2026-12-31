@@ -75,7 +75,7 @@ export class Duelo extends Base {
     this.combate = crearCombate({
       enemigo: this.datosRival,
       companero: this.companero,
-      ritmo: RITMOS[partida.ajustes.ritmo]?.valor ?? 1,
+      ritmo: this.ritmo,
       avisar: (tipo, d) => this[`al_${tipo}`]?.(d),
     });
 
@@ -160,6 +160,8 @@ export class Duelo extends Base {
     this.sombraRival.setPosition(this.rivalX, this.ySuelo + 74);
   }
 
+  get ritmo() { return RITMOS[partida.ajustes.ritmo]?.valor ?? 1; }
+
   get pechoHeroe() { return { x: this.heroeX + 4, y: this.pies - 132 }; }
 
   // ---------- Inicio, pausa y final ----------
@@ -195,8 +197,9 @@ export class Duelo extends Base {
       this.trazador.activo = true;
       this.tweens.resumeAll();
       this.time.paused = false;
+      this.combate.ponerRitmo(this.ritmo); // se pudo cambiar en la pausa
       const r = this.combate.estado.rival;
-      if (r.fase === 'prepara' && r.ataque.respuesta === 'eco') suena.preparaZumbido(r.t);
+      if (r.fase === 'prepara' && r.ataque.respuesta === 'eco') suena.preparaZumbido(r.t / this.ritmo);
     };
     pantallaAjustes({ enDuelo: true, alCerrar: seguir, alSalir: () => { seguir(); this.enCurso = false; this.irA('Faro', { vista: 'mapa' }); } });
   }
@@ -269,6 +272,7 @@ export class Duelo extends Base {
     this.tablero.guardar();
     this.tweens.add({ targets: this.oscuridad, alpha: 1, duration: 700 });
     this.tweens.add({ targets: this.cuerpoHeroe, scaleY: 0.9, duration: 300 });
+    this.tweens.killTweensOf(this.brazo); // por si venía de lanzar un hechizo
     this.tweens.add({ targets: this.brazo, rotation: 2.3, duration: 420, ease: 'Bounce.easeOut' });
     this.tweens.add({ targets: this.luzMano, alpha: 0, duration: 420 });
     this.time.delayedCall(1300, () => pantallaBoletin({
@@ -407,8 +411,8 @@ export class Duelo extends Base {
     const h = HECHIZOS[ataque.respuesta];
     this.vistos[ataque.clave] = (this.vistos[ataque.clave] ?? 0) + 1;
     this.rival.posar(ataque.respuesta === 'eco' ? 'zumbido' : 'polvo');
-    if (ataque.respuesta === 'eco') suena.preparaZumbido(dura); else suena.preparaPolvo();
-    this.tablero.avisar(ataque.nombre, ataque.respuesta === 'eco' ? 'Córtalo con Eco' : 'Cúbrete con Halo', h, dura * 1000);
+    if (ataque.respuesta === 'eco') suena.preparaZumbido(dura / this.ritmo); else suena.preparaPolvo();
+    this.tablero.avisar(ataque.nombre, ataque.respuesta === 'eco' ? 'Córtalo con Eco' : 'Cúbrete con Halo', h); // se queda hasta que sale el ataque
     if (this.vistos[ataque.clave] <= 3) this.tablero.resaltar(h.id);
   }
 
