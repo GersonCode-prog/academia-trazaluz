@@ -12,8 +12,8 @@
   - Partidas de antes (0.1.0 y turno 2): conservan lo que llevaban puesto como comprado y reciben 50 por cada piso ya ganado, una sola vez.
   - Coraza de Roco: dura hasta el golpe del ataque que frena, también si se llama antes del aviso. Un Halo lanzado encima ya no la quita: queda debajo y sigue cuando ella se acaba.
 - Qué revisar: ganar por primera vez, repetir y perder, y que el total del boletín coincida con el del mapa; comprar una pieza, un conjunto y un conjunto con piezas ya compradas; doble toque en "Comprar"; saldo justo y saldo que no alcanza; comprar y "Volver"; cambiar de hechicero con ropa comprada; partidas de la 0.1.0 y del turno 2; "Empezar de cero" deja 0 monedas; Roco en los tres ritmos, solo y con Halo; los letreros del duelo y el hechicero del salón en 375 x 553; doble toque en "Listo" de Ajustes.
-- QA: sin revisar
-- Commit que revisó QA: ninguno
+- QA: aprobado
+- Commit que revisó QA: eaeaf06
 - Probador: sin revisar
 
 ## Errores para el programador
@@ -37,6 +37,7 @@ Formato: `- [ ] (grave | normal | leve) Título. Cómo repetirlo. Qué pasa. Qu�
 - [x] (leve) En 375 x 553, el cartel del ataque tapa el porcentaje y parte del daño. Duelo en esa medida, dibujar Chispa grande al centro mientras está puesto "Polvo de alas". El "100%" queda detrás del cartel y del número de daño solo se ve la mitad de abajo. En 412 x 915 se leen bien. Debería verse la precisión siempre: por ejemplo, que los letreros no suban más allá del borde de abajo del cartel (`lanzar` y `al_golpe` en `src/escenas/Duelo.js`). Lo reportó el Probador.
 - [x] (leve) En la lección, mientras la Maestra Ocre presenta un hechizo, el letrero de atrás sigue hablando del anterior. Partida nueva, terminar Chispa y mirar cuando dice "Halo es un círculo": la pizarra ya muestra el círculo, pero el letrero dice "Chispa, Ataca" con sus dos puntos llenos. En 375 x 553, además, el diálogo lo tapa a la mitad. Debería estar vacío o decir ya el hechizo nuevo: por ejemplo, limpiarlo antes de `conversar` en `leccion` (`src/escenas/Salon.js`). Ya pasaba en la 0.1.0. Lo reportó el Probador.
 - [x] (leve) En el guardarropa, "Botas" también cambia los guantes y no lo dice. Mapa, "Ropa", pestaña "Botas" y elegir otras: cambia el color de los guantes, pero ni la pestaña ni el nombre ("Botas de muelle") los mencionan, y en los dibujos parecen dos bolitas flotando sobre las botas. Los de Nima casi no se ven, porque son verdes sobre fondo verde. Debería entenderse que van juntos: por ejemplo, decirlo en el texto de abajo ("Con guantes a juego") o dibujar los guantes a un lado. Es de esta ronda. Lo reportó el Probador.
+- [ ] (leve) En la tienda, si falta una sola moneda, el botón dice "Te faltan 1". Mapa con 159 monedas (o cualquier saldo a una moneda del precio), "Ropa", pestaña "Botas" y elegir "Botas de huerto", que cuestan 160. El botón dice "Te faltan 1" y el lector de pantalla lee "Te faltan 1 moneda". Debería decir "Te falta 1": elegir la palabra según `falta` en las dos líneas de `pintar` donde aparece "Te faltan" (`src/interfaz/tienda.js`, líneas 69 y 70). Es de esta ronda. Lo reportó QA.
 
 ## Mejoras para el programador
 

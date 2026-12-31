@@ -251,3 +251,31 @@ test('la Coraza dura lo de siempre si no hay ningún ataque en camino', () => {
   c.avanzar(0.2);
   assert.equal(c.estado.jugador.escudo, null);
 });
+
+test('la Coraza también cubre en la furia, en teléfonos lentos y al cambiar de ritmo en la pausa', () => {
+  const ritmos = Object.values(RITMOS).map((r) => r.valor);
+  for (const de of ritmos) {
+    for (const a of ritmos) {
+      for (const clave of ['polvo', 'zumbido']) {
+        for (const llama of [0, 0.5, 1.5]) {
+          for (const pausa of [0.2, 1, 2.5]) {
+            const cual = `de ${de} a ${a}, ${clave}, Roco a los ${llama} s y pausa ${pausa} s después`;
+            const enemigo = { ...ENEMIGOS.polilla, apertura: [clave, clave, clave] };
+            const c = nuevo({ ritmo: de, enemigo, companero: COMPANEROS.roco });
+            const lento = (s) => { for (let t = 0; t < s; t += 0.05) c.actualizar(0.05); }; // 20 cuadros por segundo
+            c.estado.rival.furioso = true;
+            c.hasta('prepara');
+            lento(llama);
+            c.estado.jugador.carga = 100;
+            assert.ok(c.llamarCompanero(), cual);
+            lento(pausa);
+            c.ponerRitmo(a);
+            for (let i = 0; i < 400 && !c.avisos.some((x) => x.tipo === 'bloqueo' || x.tipo === 'herida'); i++) c.actualizar(0.05);
+            assert.ok(c.avisos.some((x) => x.tipo === 'bloqueo'), cual);
+            assert.equal(c.estado.jugador.vida, 100, cual);
+          }
+        }
+      }
+    }
+  }
+});

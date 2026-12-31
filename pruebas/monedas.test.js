@@ -129,3 +129,30 @@ test('Con las monedas o la ropa comprada dañadas, la partida abre igual', () =>
   }
   assert.deepEqual(ponerAlDia({ nombre: 'Luz', personaje: 'nima', monedas: 5, armario: ['vitral.botas', 'vitral.botas'] }).armario, ['vitral.botas']);
 });
+
+test('En muchas partidas al azar las cuentas siempre cuadran', () => {
+  // Azar con semilla: si falla, falla siempre igual.
+  let semilla = 20261231;
+  const azar = () => { semilla = (semilla * 1103515245 + 12345) % 2147483648; return semilla / 2147483648; };
+  const uno = (lista) => lista[Math.floor(azar() * lista.length)];
+  const precio = (clave) => { const [c, r] = clave.split('.'); return CONJUNTOS[c].precios[r]; };
+  for (let vuelta = 0; vuelta < 60; vuelta++) {
+    borrarPartida();
+    Object.assign(partida, { nombre: 'Luz', personaje: 'nima' });
+    let ganado = 0;
+    for (let i = 0; i < 80; i++) {
+      if (azar() < 0.5) ganado += cobrarDuelo({ gana: azar() < 0.7, nota: Math.round(azar() * 100) }, i === 0).total;
+      else {
+        partida.personaje = uno(['nima', 'coralia', 'tadeo', 'bruno']);
+        const mezcla = Object.fromEntries(ORDEN_RANURAS.map((r) => [r, uno(ORDEN_CONJUNTOS)]));
+        const antes = structuredClone({ ...partida });
+        const compra = comprarRopa(mezcla, uno([ORDEN_RANURAS, ['prenda'], ['tunica'], ['botas']]));
+        if (!compra.ok) assert.deepEqual({ ...partida }, antes, 'una compra que no se hizo no cambia nada');
+      }
+      assert.ok(Number.isInteger(partida.monedas) && partida.monedas >= 0);
+      assert.equal(new Set(partida.armario).size, partida.armario.length, 'nada comprado dos veces');
+      assert.equal(partida.monedas, ganado - partida.armario.reduce((s, c) => s + precio(c), 0));
+      for (const r of ORDEN_RANURAS) assert.ok(esMia(ropaPuesta()[r], r), 'solo se lleva puesto lo que es suyo');
+    }
+  }
+});

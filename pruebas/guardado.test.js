@@ -153,3 +153,33 @@ test('Empezar de cero también quita la ropa puesta y el nombre prestado', async
   juego.elegirPersonaje('bruno');
   assert.equal(enCaja().nombre, 'Luz');
 });
+
+test('Las monedas y la ropa comprada siguen ahí al cerrar, abrir y cambiar de hechicero', async () => {
+  const antes = await abrir({ ...DE_LA_0_1_0, personaje: 'coralia', monedas: 500, armario: [] });
+  assert.equal(antes.comprarRopa({ prenda: 'vitral', tunica: 'coralia', botas: 'coralia' }, ['prenda']).ok, true);
+  antes.cobrarDuelo({ gana: true, nota: 80 });
+
+  const juego = await abrir();
+  assert.equal(juego.partida.monedas, 500 - 320 + 80);
+  assert.deepEqual(juego.partida.armario, ['vitral.prenda']);
+  assert.equal(juego.ropaPuesta().prenda, 'vitral');
+  juego.elegirPersonaje('bruno');
+  assert.equal(juego.esMia('vitral', 'prenda'), true);
+  assert.equal(juego.esMia('coralia', 'prenda'), false, 'la ropa propia de Coralia solo es gratis para ella');
+  assert.equal(juego.ropaPuesta().prenda, 'bruno', 'comprar no viste a los demás');
+});
+
+test('Una partida del turno 2 recibe sus monedas y su ropa una sola vez, aunque se abra muchas veces', async () => {
+  const mezcla = { prenda: 'tormenta', tunica: 'nima', botas: 'farero' };
+  caja.set(CLAVE, JSON.stringify({ ...DE_LA_0_1_0, personaje: 'nima', ropa: { nima: mezcla } }));
+  for (let i = 0; i < 3; i++) {
+    const juego = await abrir();
+    assert.equal(juego.partida.monedas, 50);
+    assert.deepEqual([...juego.partida.armario].sort(), ['farero.botas', 'tormenta.prenda']);
+    assert.deepEqual(juego.ropaPuesta(), mezcla);
+    if (i) juego.guardarPartida(); // la primera vez se cierra sin guardar nada
+  }
+  // Gastarlas no hace que vuelvan a llegar.
+  (await abrir()).guardarPartida({ monedas: 0 });
+  assert.equal((await abrir()).partida.monedas, 0);
+});
