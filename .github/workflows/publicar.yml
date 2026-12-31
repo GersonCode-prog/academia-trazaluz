@@ -1,0 +1,59 @@
+# Prueba, compila y publica el juego en GitHub Pages con cada cambio en main.
+# Para activarlo: Settings > Pages > Source: GitHub Actions.
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    outputs:
+      lista: ${{ steps.pages.outputs.lista }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Revisar si Pages está activado
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" > /dev/null 2>&1; then
+            echo "lista=si" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::El juego compila bien. Para publicarlo: Settings > Pages > Source: GitHub Actions, y vuelve a correr este flujo."
+          fi
+      - if: steps.pages.outputs.lista == 'si'
+        uses: actions/configure-pages@v6
+      - if: steps.pages.outputs.lista == 'si'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publicar:
+    needs: construir
+    if: needs.construir.outputs.lista == 'si'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

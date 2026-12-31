@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { crearCombate, REGLAS } from '../src/nucleo/combate.js';
+import { calificar } from '../src/nucleo/calificacion.js';
+import { ENEMIGOS } from '../src/datos/pisos.js';
+import { COMPANEROS } from '../src/datos/companeros.js';
+
+function nuevo(extra = {}) {
+  const avisos = [];
+  const c = crearCombate({
+    enemigo: ENEMIGOS.polilla,
+    companero: COMPANEROS.tizne,
+    azar: () => 0.5,
+    avisar: (tipo, datos) => avisos.push({ tipo, ...datos }),
+    ...extra,
+  });
+  const avanzar = (s) => { for (let i = 0; i < s * 60; i++) c.actualizar(1 / 60); };
+  const hasta = (tipo, tope = 30) => {
+    for (let i = 0; i < tope * 60; i++) {
+      if (avisos.some((a) => a.tipo === tipo)) return true;
+      c.actualizar(1 / 60);
+    }
+    return false;
+  };
+  return { ...c, avisos, avanzar, hasta };
+}
+
+test('Chispa gasta luz y daña más con mejor trazo', () => {
+  const a = nuevo();
+  const b = nuevo();
+  a.lanzar('chispa', 1);
+  b.lanzar('chispa', 0.3);
+  assert.equal(a.estado.jugador.luz, REGLAS.luz - 22);
+  assert.ok(a.estado.rival.vida < b.estado.rival.vida);
+});
+
+test('sin luz no hay hechizo', () => {
+  const c = nuevo();
+  c.estado.jugador.luz = 5;
+  assert.equal(c.lanzar('chispa', 1).ok, false);
+  assert.ok(c.avisos.some((a) => a.tipo === 'sinLuz'));
+});
+
+test('el primer ataque es polvo y duele si no te cubres', () => {
+  const c = nuevo();
+  assert.ok(c.hasta('herida'));
+  assert.equal(c.avisos.find((a) => a.tipo === 'prepara').ataque.clave, 'polvo');
+  assert.equal(c.estado.jugador.vida, 100 - ENEMIGOS.polilla.ataques.polvo.golpe);
+});
+
+test('Halo bien hecho bloquea todo el polvo', () => {
+  const c = nuevo();
+  c.hasta('prepara');
+  c.avanzar(1);
+  c.lanzar('halo', 1);
+  assert.ok(c.hasta('bloqueo'));
+  assert.equal(c.estado.jugador.vida, 100);
+});
+
+test('Eco corta el zumbido y la deja mareada', () => {
+  const c = nuevo();
+  for (let i = 0; i < 60 * 40 && c.estado.rival.ataque?.clave !== 'zumbido'; i++) c.actualizar(1 / 60);
+  assert.equal(c.estado.rival.fase, 'prepara');
+  const r = c.lanzar('eco', 0.9);
+  assert.equal(r.corta, true);
+  assert.equal(c.estado.rival.fase, 'mareado');
+  assert.ok(c.lanzar('chispa', 1).mareado);
+});
+
+test('Eco no corta el polvo', () => {
+  const c = nuevo();
+  c.hasta('prepara');
+  assert.equal(c.lanzar('eco', 1).corta, false);
+  assert.equal(c.estado.rival.fase, 'prepara');
+});
+
+test('la furia llega una sola vez y el duelo termina en victoria', () => {
+  const c = nuevo();
+  for (let i = 0; i < 90 && !c.estado.terminado; i++) {
+    c.estado.jugador.luz = 100;
+    c.lanzar('chispa', 1);
+  }
+  assert.equal(c.estado.terminado, 'gana');
+  assert.equal(c.avisos.filter((a) => a.tipo === 'furia').length, 1);
+  assert.equal(c.avisos.filter((a) => a.tipo === 'fin').length, 1);
+});
+
+test('tocar la ficha no arma cadena, dibujar sí', () => {
+  const c = nuevo();
+  c.lanzar('chispa', 0.8);
+  c.lanzar('chispa', 0.8);
+  assert.equal(c.estado.jugador.cadena, 2);
+  c.lanzar('halo', 0.3, { atajo: true });
+  assert.equal(c.estado.jugador.cadena, 0);
+});
+
+test('cada compañero hace lo suyo', () => {
+  const golpe = nuevo();
+  golpe.estado.jugador.carga = 100;
+  assert.ok(golpe.llamarCompanero());
+  assert.equal(golpe.estado.rival.vida, ENEMIGOS.polilla.vida - 34);
+  assert.equal(golpe.llamarCompanero(), false);
+
+  const cura = nuevo({ companero: COMPANEROS.gota });
+  Object.assign(cura.estado.jugador, { carga: 100, vida: 30, luz: 0 });
+  cura.llamarCompanero();
+  assert.equal(cura.estado.jugador.vida, 66);
+  assert.equal(cura.estado.jugador.luz, 100);
+
+  const coraza = nuevo({ companero: COMPANEROS.roco });
+  coraza.estado.jugador.carga = 100;
+  coraza.hasta('prepara');
+  coraza.llamarCompanero();
+  coraza.avanzar(5);
+  assert.equal(coraza.estado.jugador.vida, 100);
+});
+
+test('la nota va de 0 a 100 y perder da 0', () => {
+  const c = nuevo();
+  for (let i = 0; i < 90 && !c.estado.terminado; i++) {
+    c.estado.jugador.luz = 100;
+    c.lanzar('chispa', 1);
+  }
+  const buena = calificar(c.estado);
+  assert.equal(buena.nota, 100);
+  assert.equal(buena.rango, 'Sobresaliente');
+
+  const d = nuevo();
+  d.avanzar(120);
+  assert.equal(d.estado.terminado, 'pierde');
+  assert.equal(calificar(d.estado).nota, 0);
+});
