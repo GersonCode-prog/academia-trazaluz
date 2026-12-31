@@ -22,8 +22,8 @@ test('Con su propia ropa, cada hechicero sale igual que el dibujo aprobado', () 
   assert.deepEqual(formas(dibujoEspalda('nima', todo('nima'))), formas(archivo('estudiante-cuerpo')));
 });
 
-test('Hay ocho conjuntos con nombre, detalle y sus tres piezas dibujadas', () => {
-  assert.equal(ORDEN_CONJUNTOS.length, 8);
+test('Hay doce conjuntos con nombre, detalle y sus tres piezas dibujadas', () => {
+  assert.equal(ORDEN_CONJUNTOS.length, 12);
   for (const piezas of [CAPAS, TUNICAS, BOTAS]) assert.deepEqual(Object.keys(piezas), ORDEN_CONJUNTOS);
   for (const id of ORDEN_PERSONAJES) assert.ok(CONJUNTOS[id], `falta la ropa propia de ${id}`);
   const nombres = ORDEN_CONJUNTOS.flatMap((c) => [CONJUNTOS[c].nombre, ...ORDEN_RANURAS.map((r) => CONJUNTOS[c].piezas[r])]);
@@ -42,7 +42,7 @@ test('Cualquier mezcla le queda a los cuatro, sin piezas rotas', () => {
   for (const id of ORDEN_PERSONAJES) {
     for (const prenda of ORDEN_CONJUNTOS) {
       for (const tunica of ORDEN_CONJUNTOS) {
-        const ropa = { prenda, tunica, botas: ORDEN_CONJUNTOS[(ORDEN_CONJUNTOS.indexOf(tunica) + 3) % 8] };
+        const ropa = { prenda, tunica, botas: ORDEN_CONJUNTOS[(ORDEN_CONJUNTOS.indexOf(tunica) + 3) % ORDEN_CONJUNTOS.length] };
         const cual = `${id} con ${Object.values(ropa)}`;
         sano(dibujoFrente(id, ropa), cual);
         sano(dibujoEspalda(id, ropa), cual);

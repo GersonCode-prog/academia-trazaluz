@@ -1,0 +1,79 @@
+/* ---------- Tiendas (usan la misma vitrina que los hechiceros) ---------- */
+.moneda { flex: none; width: 1.3em; height: 1.3em; }
+.hechicero.tienda form { grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 16); padding-top: calc(var(--arriba) + var(--u) * 28); }
+.tienda header, .mercado header { display: flex; align-items: center; justify-content: space-between; }
+.tienda h2, .mercado h2 { font-size: calc(var(--u) * 54); }
+#capa .saldo { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 8) calc(var(--u) * 26) calc(var(--u) * 8) calc(var(--u) * 10); color: var(--limon-claro); background: #06191c; border-radius: calc(var(--u) * 40); }
+.saldo b { font: 400 calc(var(--u) * 38)/1.2 var(--titulo); font-variant-numeric: tabular-nums; }
+.saldo .moneda { width: calc(var(--u) * 56); height: calc(var(--u) * 56); }
+.tienda .ficha { display: block; min-height: 0; text-align: center; }
+.tienda .ficha h3 small { margin-left: .5em; font: 700 calc(var(--u) * 27)/1.2 var(--texto); color: var(--crema-2); }
+.tienda .ficha p { line-height: 1.3; text-wrap: balance; }
+.tienda .mas { color: var(--menta); }
+.tienda .menos { color: var(--coral); }
+.de-varitas .ficha .mas::before, .de-varitas .ficha .menos::before { content: ''; display: inline-block; width: .62em; height: .52em; margin-right: .42em; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.de-varitas .ficha .menos::before { transform: scaleY(-1); }
+.ranuras { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: calc(var(--u) * 8); padding: calc(var(--u) * 8); background: #06191c; border-radius: calc(var(--u) * 28); }
+.de-accesorios .ranuras { grid-template-columns: .9fr 1fr 1.1fr 1.1fr; }
+#capa .ranuras button { min-height: calc(var(--u) * 84); border-radius: calc(var(--u) * 21); color: var(--crema-2); }
+#capa .ranuras [aria-pressed=true] { background: var(--limon); color: #3a1a14; }
+.perchas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
+/* Con más de ocho artículos, la fila se desliza hacia el lado y el último asoma. */
+.perchas.larga { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: 22.4%; overflow: auto hidden; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(var(--u) * -36); padding: 0 calc(var(--u) * 36); scroll-padding: 0 calc(var(--u) * 36); }
+.perchas.larga::-webkit-scrollbar { display: none; }
+.de-animales .perchas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.de-varitas .perchas { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#capa .prenda { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; height: calc(var(--u) * 144); padding: calc(var(--u) * 10); border-radius: calc(var(--u) * 24); background: #2f8580; box-shadow: inset 0 0 0 calc(var(--u) * 4) #4da39a; }
+#capa .perchas.larga .prenda { touch-action: pan-x; }
+#capa .de-varitas .prenda { height: calc(var(--u) * 232); }
+.prenda .pieza { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* Lo que todavía no es suyo lleva su precio colgando. */
+.precio { display: none; }
+#capa .prenda.ajena { padding-bottom: calc(var(--u) * 42); background: var(--teal); box-shadow: inset 0 0 0 calc(var(--u) * 4) #2f8580; }
+.ajena .precio { position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: calc(var(--u) * 40); color: var(--limon-claro); background: #06191c; border-radius: 0 0 calc(var(--u) * 20) calc(var(--u) * 20); }
+.precio b { font: 400 calc(var(--u) * 26)/1 var(--titulo); }
+.precio .moneda { width: calc(var(--u) * 28); height: calc(var(--u) * 28); }
+#capa .prenda[aria-pressed=true] { background: linear-gradient(#ee6a43, #f9a76c); box-shadow: inset 0 0 0 calc(var(--u) * 8) var(--limon); }
+#capa .prenda.ajena[aria-pressed=true] .precio { color: #3a1a14; background: var(--limon); }
+.tienda .acciones .boton { padding-inline: calc(var(--u) * 20); }
+.tienda #listo { flex: 1.7; font-size: calc(var(--u) * 32); white-space: nowrap; }
+.tienda #listo span { display: inline-flex; align-items: center; gap: calc(var(--u) * 8); }
+#capa .tienda #listo.no-alcanza { color: var(--crema-2); background: #3d4a45; box-shadow: inset 0 calc(var(--u) * -9) 0 #26312e, 0 calc(var(--u) * 7) 0 rgb(11 42 46 / .35); }
+.es-meta { position: absolute; right: 4%; top: 8%; padding: calc(var(--u) * 6) calc(var(--u) * 20) calc(var(--u) * 9); font: 400 calc(var(--u) * 28)/1.2 var(--titulo); color: #3a1a14; background: var(--limon); border-radius: calc(var(--u) * 18); rotate: 5deg; box-shadow: 0 calc(var(--u) * 5) 0 rgb(58 18 32 / .4); }
+.es-meta[hidden], .tienda .ficha p[hidden] { display: none; }
+/* El animal se ve grande y parado en la vitrina. */
+.de-animales .figurin { height: 74%; aspect-ratio: 1; bottom: 6%; }
+.de-animales .figurin i { left: 50%; top: 55%; width: 118%; opacity: .5; }
+
+/* ---------- Mercado ---------- */
+.mercado { display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: calc(var(--u) * 24); padding: calc(var(--arriba) + var(--u) * 28) calc(var(--u) * 30) calc(var(--abajo) + var(--u) * 40); background: linear-gradient(rgb(11 42 46 / .5), rgb(11 42 46 / .86) 60%, var(--tinta)); pointer-events: auto; }
+.mercado header { padding: 0 calc(var(--u) * 6); }
+.puestos { display: grid; grid-template: repeat(2, minmax(0, calc(var(--u) * 520))) / repeat(2, minmax(0, 1fr)); align-content: center; gap: calc(var(--u) * 26) calc(var(--u) * 24); min-height: 0; }
+#capa .puesto { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0 calc(var(--u) * 12) calc(var(--u) * 12); background: #5a3426; border-radius: calc(var(--u) * 14) calc(var(--u) * 14) calc(var(--u) * 26) calc(var(--u) * 26); box-shadow: 0 calc(var(--u) * 9) 0 rgb(6 25 28 / .55); transition: transform .08s; }
+#capa .puesto:active { transform: translateY(calc(var(--u) * 5)); }
+.puesto .toldo { position: absolute; left: calc(var(--u) * -9); right: calc(var(--u) * -9); top: calc(var(--u) * -6); width: calc(100% + var(--u) * 18); filter: drop-shadow(0 calc(var(--u) * 5) 0 rgb(6 25 28 / .35)); }
+.puesto .dentro { display: flex; align-items: flex-end; justify-content: center; min-height: 0; padding: calc(var(--u) * 92) 0 calc(var(--u) * 10); background: radial-gradient(circle at 50% 66%, rgb(255 211 106 / .75), transparent 62%), var(--f); }
+.puesto .dentro img { flex: none; margin: 0 -4%; max-height: 100%; object-fit: contain; object-position: 50% 100%; }
+.letrero { display: grid; padding: calc(var(--u) * 10) 0 calc(var(--u) * 6); text-align: center; border-top: calc(var(--u) * 8) solid #d9962f; }
+.letrero b { font: 400 calc(var(--u) * 38)/1.15 var(--titulo); color: var(--limon); }
+.letrero small { font-size: calc(var(--u) * 26); line-height: 1.25; color: var(--crema-2); }
+.mercado .pista { text-align: center; text-wrap: balance; color: var(--crema-2); }
+
+/* Meta de ahorro: en el mercado y en el boletín. */
+#capa .meta { display: grid; grid-template-columns: calc(var(--u) * 92) minmax(0, 1fr); align-items: center; gap: calc(var(--u) * 8) calc(var(--u) * 20); width: 100%; padding: calc(var(--u) * 14) calc(var(--u) * 26) calc(var(--u) * 16) calc(var(--u) * 18); text-align: left; color: #3a1a14; background: var(--crema); border-radius: calc(var(--u) * 28); box-shadow: inset 0 calc(var(--u) * -7) 0 #eec08f; }
+.meta img { grid-row: 1 / 3; width: calc(var(--u) * 92); height: calc(var(--u) * 92); object-fit: contain; }
+.meta-texto { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 calc(var(--u) * 16); min-width: 0; }
+.meta-texto small { min-width: 0; font-size: calc(var(--u) * 27); line-height: 1.2; }
+.meta-texto b { flex: none; font: 400 calc(var(--u) * 27)/1.2 var(--titulo); color: #a8332d; }
+.meta-barra { height: calc(var(--u) * 22); overflow: hidden; border-radius: calc(var(--u) * 12); background: #e6c79c; }
+.meta-barra i { display: block; height: 100%; transform-origin: 0 50%; border-radius: inherit; background: linear-gradient(#ffb08a, #ee6a43 55%, #c93f3a); transition: transform .8s ease-out; }
+.boletin .meta { background: #f9e3c0; }
+
+/* ---------- Botón del duelo de magos en el mapa ---------- */
+#capa .arena { position: absolute; left: calc(var(--u) * 26); right: calc(var(--u) * 26); bottom: calc(var(--abajo) + var(--u) * 164); min-height: calc(var(--u) * 122); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 24); padding: calc(var(--u) * 10) calc(var(--u) * 30) calc(var(--u) * 18); text-align: left; color: #fff3e1; background: linear-gradient(#c2456a, #7a2a5a); border-radius: calc(var(--u) * 30); box-shadow: inset 0 calc(var(--u) * -9) 0 #521a40, inset 0 0 0 calc(var(--u) * 5) #ffd36a, 0 calc(var(--u) * 7) 0 rgb(90 20 36 / .35); }
+#capa .arena:active { transform: translateY(calc(var(--u) * 4)); }
+.arena svg { flex: none; width: calc(var(--u) * 68); height: calc(var(--u) * 68); fill: var(--limon); }
+.arena span { display: grid; line-height: 1.2; }
+.arena b { font: 400 calc(var(--u) * 39)/1.15 var(--titulo); }
+.arena small { font-size: calc(var(--u) * 26); color: #ffdfe4; }
+#capa .arena.cerrada { filter: saturate(.45) brightness(.82); }

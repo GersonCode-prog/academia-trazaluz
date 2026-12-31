@@ -2,10 +2,11 @@ import { ANCHO, Base, COLOR } from './Base.js';
 import { Trazador, pintarLuz } from './trazador.js';
 import { alTocar, conversar, ICONO, montar } from '../interfaz/capa.js';
 import { fichas } from '../interfaz/duelo.js';
-import { HECHIZOS, ORDEN_HECHIZOS } from '../datos/hechizos.js';
+import { HECHIZOS, HECHIZOS_DE_MAGO, ORDEN_HECHIZOS } from '../datos/hechizos.js';
+import { VARITAS } from '../datos/varitas.js';
 import { COMPANEROS } from '../datos/companeros.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
-import { guardarPartida, partida } from '../nucleo/guardado.js';
+import { guardarPartida, partida, varitaPuesta } from '../nucleo/guardado.js';
 import { ponerMusica, suena, vibrar } from '../nucleo/sonido.js';
 
 const RADIO = 266; // vidrio de la pizarra
@@ -34,7 +35,8 @@ export class Salon extends Base {
     this.amigo = this.pieza(0, 0, partida.companero, 0.5, 1).setScale(0.86).setDepth(3);
     // Quien practica mira la pizarra, con la ropa que lleva puesta.
     this.manga = this.pieza(0, 0, 'heroe-brazo', 26 / 140, 160 / 190);
-    this.brazo = this.add.container(38, -206, [this.manga, this.brillo(72, -122, 46, COLOR.limon, 0.95)]).setRotation(0.62);
+    this.palo = this.pieza(58, -88, 'heroe-varita', 0.5, 262 / 330).setScale(0.55).setRotation(0.28);
+    this.brazo = this.add.container(38, -206, [this.palo, this.manga, this.brillo(92, -205, 40, VARITAS[varitaPuesta()].color, 0.75)]).setRotation(0.62);
     this.cuerpoHeroe = this.pieza(0, 0, 'heroe-espalda', 0.5, 336 / 350);
     this.heroe = this.add.container(0, 0, [this.brazo, this.cuerpoHeroe]).setScale(0.56).setDepth(4);
     this.banco = this.pieza(0, 0, 'banco', 0.5, 0.08).setScale(0.86).setDepth(3.9); // para alcanzar la pizarra
@@ -42,6 +44,7 @@ export class Salon extends Base {
     this.luzGuia = this.brillo(0, 0, 42, COLOR.limon, 0.9).setDepth(21).setVisible(false);
 
     this.trazador = new Trazador(this, {
+      color: VARITAS[varitaPuesta()].color,
       zona: () => ({ arriba: 110, abajo: this.centro + RADIO + 40 }),
       alTerminar: (puntos) => this.alTrazar(puntos),
     });
@@ -181,10 +184,10 @@ export class Salon extends Base {
 
   libre() {
     this.trazador.activo = true;
-    this.indicar('Práctica libre', 'Dibuja cualquiera de los tres. Toca una ficha para ver su guía.', null);
+    this.indicar('Práctica libre', 'Dibuja cualquiera de los cuatro. Toca una ficha para ver su guía.', null);
     const pie = document.createElement('div');
-    pie.className = 'libre';
-    pie.innerHTML = `<div class="fichas">${fichas((h) => h.efecto)}</div>`;
+    pie.className = 'libre de-magos';
+    pie.innerHTML = `<div class="fichas">${fichas((h) => h.efecto, HECHIZOS_DE_MAGO)}</div>`;
     this.ui.append(pie);
     const lista = pie.querySelectorAll('.ficha-hechizo');
     lista.forEach((f) => alTocar(f, () => {

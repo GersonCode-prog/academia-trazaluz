@@ -2,6 +2,30 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Versión 0.2.0: duelo de magos, varitas y mercado (31 de diciembre de 2026, de día)
+
+Turnos 4, 6 y 7, el mercado (7b) y Prisma. Lo hizo Claude de una vez, en la conversación con Gerson.
+
+**Hecho**
+- **Duelo de magos** contra bots, en la azotea. Botón "Duelo de magos" en el mapa. Tres rivales (fácil, normal y difícil) y uno sorpresa, con su ropa, varita, accesorio y animal. Pagan 40, 70 y 110 monedas, y 5 más por cada victoria seguida, hasta 25.
+- **Choque de luz:** dos Chispas que se encuentran en el aire. Cada quien traza la figura que se le pide y la luz se va contra quien dibuja peor. A los 90 segundos hay un último choque que decide.
+- **Prisma**, un cuadrado que rompe el Halo del rival. Solo se usa entre magos; en el salón se practica en modo libre.
+- **Varitas:** Latón, Coral, Vidrio, Nube y Tormenta, con los dibujos aprobados. Se ven en la mano y pintan el trazo de su color.
+- **Mercado** con cuatro tiendas: ropa, accesorios, animales y varitas. Se abre con el contador de monedas del mapa. Tocar "Te faltan" deja lo que se prueba como **meta**, y al terminar cada duelo se ve cuánto falta.
+- **Diseños nuevos:** los conjuntos Polilla de luna, Medusa, Farol y Constelación; diez accesorios; y tres animales, Lana (oveja de nube), Lumbre (rana farol) y Vela (raya cometa).
+- **Fichas:** al tocar una en vez de dibujar, descansa cinco segundos. Contra la polilla todavía se puede ganar solo tocando y respondiendo a tiempo, pero tarda más y la nota queda debajo de 60.
+- Se corrigieron los cuatro errores que había en la lista: la polilla que no se veía después de ganar, "Te falta 1", el "+36" sobre "Marea" y el daño encima del porcentaje.
+
+**Probado**
+- 44 pruebas automáticas nuevas (111 en total): reglas entre magos, bots, varitas, mercado, meta, monedas, figuras y partidas de antes.
+- Equilibrio con duelos simulados. Quien empieza le gana al fácil 8 de cada 10 veces; quien dibuja regular le gana al normal 8 de cada 10 y al difícil 1 de cada 10; quien dibuja bien le gana al difícil 8 de cada 10. Solo tocando fichas se le gana al fácil 1 de cada 4. Ninguna varita ni animal decide el duelo.
+- En un navegador con medidas de celular (375 x 553, 393 x 671, 390 x 844 y 412 x 915): partida nueva completa, duelos ganados y perdidos, choque, último choque, pausa, salir, girar la pantalla, las cuatro tiendas con dobles toques, y partidas de la 0.1.0 y de los turnos 2 y 3. Sin errores en la consola.
+
+**Pendiente**
+- Probarlo en teléfonos reales: que el choque responda bien al dedo y que la azotea se mueva fluida. Dibuja más cosas a la vez que la biblioteca.
+- Duelos en línea (turnos 8 y 9): faltan los datos de Supabase.
+- Lazo, que era parte del turno 5.
+
 ## Turno 3: monedas y tienda (31 de diciembre de 2026, ronda 3)
 
 **Hecho**

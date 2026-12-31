@@ -3,6 +3,7 @@
 // src/arte/personajes (una prueba lo revisa).
 import { bola, envolver, g, grad, HOJA, linea, n1 } from './piezas.js';
 import { BOTAS, CAPAS, TUNICAS } from './ropa.js';
+import { accesoriosPuestos } from './accesorios.js';
 
 // ---------- Quién es quién ----------
 const GENTE = {
@@ -78,42 +79,67 @@ const PIEZAS_FRENTE = {
   guante: ({ bota }) => `<path d="M228 218C224 202 232 194 244 194C256 194 262 204 258 222Q243 229 228 218Z" fill="url(#gua)"/>${linea('M234 203h18M233 210h20', bota.guante[2], 2.8, 'opacity=".7"')}`,
 };
 
-// De frente (300 x 440). La varita se toma en (243, 212).
-export function dibujoFrente(id, ropa) {
+// La varita mide 100 x 330: su punta está en (50, 40) y se toma en (50, 262). "svg" es el
+// dibujo completo; se le cambian los nombres internos para que no choquen con los de la ropa.
+export const PUNTA_DE_FRENTE = { x: 263, y: 85 }; // dónde queda la punta en el dibujo de frente
+function varitaEnMano(svg, x, y, escala, giro) {
+  const dentro = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')
+    .replace(/id="([^"]+)"/g, 'id="vara-$1"').replace(/url\(#([^)]+)\)/g, 'url(#vara-$1)');
+  return `<g transform="translate(${x} ${y}) rotate(${giro}) scale(${escala}) translate(-50 -262)">${dentro}</g>`;
+}
+
+// De frente (300 x 440). La varita se toma en (243, 212). "extras" es opcional:
+// { varita: el dibujo de la varita, accesorios: { cabeza, hombros, espalda } }.
+export function dibujoFrente(id, ropa, extras = {}) {
   const p = GENTE[id];
   const r = vestir(ropa);
   const cuerpo = (s) => `<g transform="translate(${150 - 150 * p.ancho} 0) scale(${p.ancho} 1)">${s}</g>`;
   const cabello = PEINADO_FRENTE[id];
-  return envolver(300, 440, [luces(p, r),
+  const ac = accesoriosPuestos(extras.accesorios, 'frente');
+  const puesto = (nombre, s) => (s ? [g(nombre, s)] : []);
+  const vara = extras.varita ? varitaEnMano(extras.varita, 243, 212, 0.58, 9) : '';
+  return envolver(300, 440, [luces(p, r), ...(ac ? [ac.defs] : []),
     g('sombra', '<ellipse cx="150" cy="424" rx="86" ry="11" fill="#06191c" opacity=".32"/>'),
+    ...puesto('accesorio-detras', ac?.detras),
     g('peinado-atras', cabello.atras(p)),
     cuerpo(g('piernas', PIEZAS_FRENTE.piernas(r)) + g('brazo-abajo', PIEZAS_FRENTE.brazoAbajo(r)) + g('tunica', PIEZAS_FRENTE.tunica(r))),
     g('cuello', `<path d="M134 184h32v26q-16 14-32 0z" fill="${p.piel[1]}"/><path d="M134 194q16 14 32 2v8q-16 12-32 0z" fill="${p.piel[2]}" opacity=".7"/>`),
     cuerpo(g('prenda', r.capa.frente(r.capa))),
-    g('brazo-varita', `<path d="M196 232C206 262 224 284 240 280C258 274 260 248 256 226L230 222C231 238 230 248 226 248C220 248 214 234 210 218Z" fill="${r.manga}"/><path d="M256 226C260 248 258 274 240 280C246 264 247 244 246 224Z" fill="#06191c" opacity=".16"/>${linea('M229 226Q243 233 257 228', r.puno, 7)}${PIEZAS_FRENTE.guante(r)}`),
+    ...puesto('accesorio-espalda', ac?.espalda && cuerpo(ac.espalda)),
+    ...puesto('accesorio-hombros', ac?.hombros && cuerpo(ac.hombros)),
+    g('brazo-varita', `<path d="M196 232C206 262 224 284 240 280C258 274 260 248 256 226L230 222C231 238 230 248 226 248C220 248 214 234 210 218Z" fill="${r.manga}"/><path d="M256 226C260 248 258 274 240 280C246 264 247 244 246 224Z" fill="#06191c" opacity=".16"/>${linea('M229 226Q243 233 257 228', r.puno, 7)}${vara}${PIEZAS_FRENTE.guante(r)}`),
     g('cara', cara(p)),
     g('peinado', cabello.frente(p)),
+    ...puesto('accesorio-cabeza', ac?.cabeza),
   ].join('\n'));
 }
 
-// De espalda (250 x 350): así se ve en el duelo y en el salón.
-export function dibujoEspalda(id, ropa) {
+// De espalda (250 x 350): así se ve en el duelo y en el salón. La varita va aparte, en el brazo.
+export function dibujoEspalda(id, ropa, extras = {}) {
+  const ac = accesoriosPuestos(extras.accesorios, 'espalda');
+  const puesto = (nombre, s) => (s ? [g(nombre, s)] : []);
   const p = GENTE[id];
   const r = vestir(ropa);
   const { capa, tun, bota } = r;
+  // Con Bruno, las piezas más anchas se estiran menos: si no, se saldrían del lienzo.
+  const ancho = Math.min(p.ancho, capa.topeAncho ?? Infinity, ac?.topeAncho ?? Infinity);
   const suyas = [p, tun, capa].map((x) => x.luzEspalda ?? '').join('');
   // Si una pieza trae su propia luz de espalda, esa reemplaza a la general.
   const defs = luces(p, r).replace(/<linearGradient id="(\w+)".*?<\/linearGradient>/g, (todo, cual) => (suyas.includes(`id="${cual}"`) ? '' : todo)).replace('</defs>', `${suyas}</defs>`);
-  return envolver(250, 350, [defs,
+  return envolver(250, 350, [defs, ...(ac ? [ac.defs] : []),
     g('sombra', '<ellipse cx="124" cy="336" rx="84" ry="11" fill="#06191c" opacity=".5"/>'),
-    `<g transform="translate(${n1(124 - 124 * p.ancho)} 0) scale(${p.ancho} 1)">`
+    ...puesto('accesorio-detras', ac?.detras),
+    `<g transform="translate(${n1(124 - 124 * ancho)} 0) scale(${ancho} 1)">`
     + g('piernas', bota.espalda?.() ?? `<path d="M88 276l-4 44q-1 14 12 14h18q8 0 6-12l-2-46z" fill="${bota.bota[1]}"/><path d="M134 276l2 46q0 12 10 12h20q12-1 9-13l-9-45z" fill="${bota.bota[0]}"/>${linea('M86 304h32M137 304h32', bota.filo, 4)}`)
     + g('tunica', tun.espalda?.() ?? `<path d="M78 186C68 226 60 258 55 284C84 302 166 303 194 282C188 254 180 222 168 186Z" fill="url(#tun)"/>${tun.adornoEspalda ?? ''}${linea('M56 280C84 298 166 299 193 278', tun.cinta, 7)}`)
     + g('brazo-abajo', `<path d="M66 150C44 168 32 204 34 230C36 242 50 244 56 234C62 214 70 196 82 182Z" fill="${capa.mangas ? r.manga : tun.mangaEspalda ?? r.manga}"/>${bola(45, 237, 12, bota.guanteEspalda ?? 'url(#gua)')}`)
     + g('prenda', capa.espalda(capa))
-    + g('cuello', `${capa.cuello?.(capa) ?? `<path d="M84 130C90 112 158 110 164 128C166 144 146 152 124 152C100 152 82 146 84 130Z" fill="${capa.tela[2]}"/>${linea('M86 134C92 150 156 150 163 132', capa.filo, 4)}`}${p.nuca ?? `<path d="M104 104h42v28q-20 12-42 0z" fill="${p.piel[2]}"/>`}`) + '</g>',
+    + (ac?.espalda ? g('accesorio-espalda', ac.espalda) : '')
+    + g('cuello', `${capa.cuello?.(capa) ?? `<path d="M84 130C90 112 158 110 164 128C166 144 146 152 124 152C100 152 82 146 84 130Z" fill="${capa.tela[2]}"/>${linea('M86 134C92 150 156 150 163 132', capa.filo, 4)}`}${p.nuca ?? `<path d="M104 104h42v28q-20 12-42 0z" fill="${p.piel[2]}"/>`}`)
+    + (ac?.hombros ? g('accesorio-hombros', ac.hombros) : '') + '</g>',
     g('cabeza', p.oreja ?? `<path d="M160 72q18-4 17 13q-2 14-17 12z" fill="${p.piel[1]}"/>`),
     g('peinado', PEINADO_ESPALDA[id](p)),
+    ...puesto('accesorio-cabeza', ac?.cabeza),
   ].join('\n'));
 }
 

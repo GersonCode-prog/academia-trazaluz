@@ -30,11 +30,14 @@ export function calificar(estado) {
     tiempo: Math.round(tiempo),
     cadena: cuentas.mejorCadena,
     trazos: cuentas.trazos,
+    toques: cuentas.toques,
+    perfectos: cuentas.perfectos,
     consejo: consejo({ gana, precision, defensa, rapidez, cuentas }),
   };
 }
 
 function consejo({ gana, precision, defensa, cuentas, rapidez }) {
+  if (cuentas.toques > cuentas.trazos / 2) return 'Dibuja en vez de tocar las fichas: un trazo limpio pega casi el doble.';
   if (!gana && cuentas.bloqueos < 2) return 'Cuando el anillo se cierre sobre la polilla, dibuja Halo.';
   if (!gana && cuentas.cortes < 1) return 'Si empieza a zumbar, corta el ataque con Eco.';
   if (precision < 0.7) return 'Dibuja un poco más grande y sin apuro: el tiempo va más lento mientras trazas.';

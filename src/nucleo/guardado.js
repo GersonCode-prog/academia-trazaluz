@@ -1,8 +1,12 @@
 // Guarda el progreso. Hoy usa localStorage; cuando el juego sea app, solo hay
 // que cambiar "almacen" por el almacenamiento del teléfono (Capacitor Preferences).
+import { ACCESORIOS, ORDEN_LUGARES } from '../datos/accesorios.js';
+import { articulo, CLAVES, claveAccesorio, claveAnimal, claveVarita } from '../datos/catalogo.js';
+import { COMPANEROS } from '../datos/companeros.js';
 import { PERSONAJES, PERSONAJE_INICIAL } from '../datos/personajes.js';
-import { CLAVES_ROPA, claveRopa, CONJUNTOS, ORDEN_RANURAS } from '../datos/ropa.js';
-import { cobrar, comprar, PAGO, pagoDuelo, saldo } from './monedas.js';
+import { claveRopa, CONJUNTOS, ORDEN_RANURAS } from '../datos/ropa.js';
+import { VARITA_INICIAL, VARITAS } from '../datos/varitas.js';
+import { cobrar, comprar, PAGO, pagoDuelo, pagoMago, saldo, sumarExtras } from './monedas.js';
 
 const CLAVE = 'trazaluz.v1';
 
@@ -23,7 +27,8 @@ const inicial = () => ({
   practica: false,
   pisos: {}, // { biblioteca: { nota, rango, precision, tiempo } }
   monedas: 0,
-  armario: [], // ropa comprada, como 'vitral.prenda': le queda a cualquier hechicero
+  armario: [], // lo comprado, con las claves de datos/catalogo.js: le sirve a cualquier hechicero
+  // Además, cuando hacen falta: ropa, accesorios, varita, meta, duelos y diaGanado (ver abajo).
   ajustes: { musica: true, efectos: true, vibracion: true, ritmo: 'normal' },
 });
 
@@ -41,7 +46,9 @@ export function ponerAlDia(p) {
     p.monedas = PAGO.premio * Object.keys(p.pisos ?? {}).length;
   }
   p.monedas = saldo(p.monedas);
-  p.armario = Array.isArray(p.armario) ? CLAVES_ROPA.filter((c) => p.armario.includes(c)) : [];
+  p.armario = Array.isArray(p.armario) ? CLAVES.filter((c) => p.armario.includes(c)) : [];
+  // Un compañero desconocido, o que se vende y no se compró, vuelve a ser Tizne.
+  if (p.companero && (!Object.hasOwn(COMPANEROS, p.companero) || (COMPANEROS[p.companero].precio && !p.armario.includes(claveAnimal(p.companero))))) p.companero = 'tizne';
   return p;
 }
 
@@ -91,11 +98,94 @@ export function comprarRopa(ropa, ranuras) {
   return compra;
 }
 
+// ---------- Varitas, accesorios y animales ----------
+export const tengo = (clave) => partida.armario.includes(clave);
+export const esMiaVarita = (id) => Object.hasOwn(VARITAS, id) && (!VARITAS[id].precio || tengo(claveVarita(id)));
+export const esMio = (id) => Object.hasOwn(COMPANEROS, id) && (!COMPANEROS[id].precio || tengo(claveAnimal(id)));
+
+export const varitaPuesta = () => (esMiaVarita(partida.varita) ? partida.varita : VARITA_INICIAL);
+
+// Lo que lleva un hechicero, uno por lugar: { cabeza, hombros, espalda }. Cada quien
+// recuerda lo suyo en partida.accesorios[id]; lo que no exista o no sea suyo no se pone.
+export function accesoriosDe(id = partida.personaje) {
+  const suyos = partida.accesorios?.[id] ?? {};
+  return Object.fromEntries(ORDEN_LUGARES
+    .filter((l) => Object.hasOwn(ACCESORIOS, suyos[l]) && ACCESORIOS[suyos[l]].lugar === l && tengo(claveAccesorio(suyos[l])))
+    .map((l) => [l, suyos[l]]));
+}
+export const ponerAccesorios = (puestos, id = partida.personaje) => guardarPartida({ accesorios: { ...partida.accesorios, [id]: { ...puestos } } });
+
+// Compra artículos del catálogo y los deja puestos: todos o ninguno.
+export function comprarArticulos(claves) {
+  const lista = claves.map(articulo).filter(Boolean);
+  const compra = comprar(partida, lista);
+  if (!compra.ok) return compra;
+  const { monedas, armario } = compra.cuenta;
+  guardarPartida({ monedas, armario });
+  const puestos = accesoriosDe();
+  for (const x of lista) {
+    if (x.tipo === 'varita') partida.varita = x.id;
+    if (x.tipo === 'animal') partida.companero = x.id;
+    if (x.tipo === 'accesorio') puestos[ACCESORIOS[x.id].lugar] = x.id;
+    if (x.tipo === 'ropa') ponerRopa({ ...ropaPuesta(), [x.ranura]: x.id });
+  }
+  if (lista.some((x) => x.tipo === 'accesorio')) ponerAccesorios(puestos);
+  guardarPartida();
+  return compra;
+}
+
+// Todo lo que cambia el dibujo de un hechicero además de la ropa.
+export const extrasPuestos = (id = partida.personaje) => ({ varita: varitaPuesta(), accesorios: accesoriosDe(id) });
+
+// ---------- La meta: algo por lo que se está ahorrando ----------
+// Se guarda como lista de claves: así sirve para una pieza o para un conjunto entero.
+export function ponerMeta(claves) {
+  const lista = [...new Set(claves)].filter((c) => articulo(c) && !tengo(c));
+  return guardarPartida({ meta: lista.length ? lista : null });
+}
+// Lo que falta para la meta, o null si no hay o si ya se compró.
+export function verMeta() {
+  const claves = Array.isArray(partida.meta) ? partida.meta.filter((c) => articulo(c) && !tengo(c) && !esPropia(c)) : [];
+  if (!claves.length) return null;
+  const lista = claves.map(articulo);
+  const precio = lista.reduce((s, x) => s + x.precio, 0);
+  const deUno = lista.every((x) => x.tipo === 'ropa' && x.id === lista[0].id);
+  return {
+    claves,
+    precio,
+    falta: Math.max(0, precio - partida.monedas),
+    tipo: lista[0].tipo,
+    nombre: lista.length > 1 && deUno ? CONJUNTOS[lista[0].id].nombre : lista[0].nombre,
+    conjunto: lista.length > 1 && deUno ? lista[0].id : null,
+  };
+}
+const esPropia = (clave) => { const x = articulo(clave); return x.tipo === 'ropa' && x.id === partida.personaje; };
+
+// ---------- Monedas de cada duelo ----------
+export const hoy = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function pagar(pago, resumen, dia) {
+  const extras = Object.values(accesoriosDe()).map((id) => ACCESORIOS[id].extra).filter(Boolean);
+  const final = extras.length ? sumarExtras(pago, extras, { ...resumen, primeraDelDia: partida.diaGanado !== dia }) : pago;
+  guardarPartida({ monedas: cobrar(partida, final.total).monedas, ...(resumen.gana ? { diaGanado: dia } : {}) });
+  return final;
+}
+
 // Da las monedas de un duelo terminado y dice cuántas fueron.
-export function cobrarDuelo({ gana, nota }, primera = false) {
-  const pago = pagoDuelo({ gana, nota, primera });
-  guardarPartida({ monedas: cobrar(partida, pago.total).monedas });
-  return pago;
+export function cobrarDuelo(resumen, primera = false, dia = hoy()) {
+  return pagar(pagoDuelo({ gana: resumen.gana, nota: resumen.nota, primera }), resumen, dia);
+}
+
+export const misDuelos = () => Object.fromEntries(['jugados', 'ganados', 'racha', 'mejorRacha'].map((k) => [k, saldo(partida.duelos?.[k])]));
+
+// Duelo contra otro mago: anota la racha y paga. "pago" es lo que da ese rival.
+export function cobrarMago(resumen, { pago, sorpresa = false }, dia = hoy()) {
+  const d = misDuelos();
+  d.jugados++;
+  if (resumen.gana) { d.ganados++; d.racha++; } else d.racha = 0;
+  d.mejorRacha = Math.max(d.mejorRacha, d.racha);
+  guardarPartida({ duelos: d });
+  return pagar(pagoMago({ gana: resumen.gana, pago, racha: d.racha, sorpresa }), resumen, dia);
 }
 
 // Empieza la partida. Quien no escribe nombre usa el de su hechicero ("nombrePrestado").

@@ -41,6 +41,12 @@ export const FIGURAS = {
     aspecto: [0.85, 4.2],
     dibujo: 1.7,
   },
+  cuadro: {
+    ideal: lineas([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]),
+    variantes: [lineas([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]])],
+    aspecto: [0.62, 1.6],
+    dibujo: 1,
+  },
 };
 
 const lejos = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -175,11 +181,29 @@ function vueltas(puntos) {
   return Math.abs(giro) / (Math.PI * 2);
 }
 
+// Qué tan lejos quedan las esquinas comparadas con el medio de los lados:
+// cerca de 1 en un círculo y de 1.4 en un cuadrado.
+function esquinas(puntos) {
+  const suma = [0, 0];
+  const cuantos = [0, 0];
+  for (const [x, y] of puntos) {
+    const a = Math.abs(((Math.atan2(y, x) * 180) / Math.PI + 360) % 90 - 45); // 0 en la diagonal, 45 en los ejes
+    const cual = a < 16 ? 0 : a > 29 ? 1 : -1;
+    if (cual < 0) continue;
+    suma[cual] += Math.hypot(x, y);
+    cuantos[cual]++;
+  }
+  if (!cuantos[0] || !cuantos[1]) return 1;
+  return (suma[0] / cuantos[0]) / (suma[1] / cuantos[1]);
+}
+const ESQUINA = 1.1;
+
 // Reglas de forma: evitan que un garabato pase por hechizo.
 const parece = {
   triangulo: (t) => { const v = vueltas(t); return v > 0.72 && v < 1.35; },
   circulo: (t) => { const v = vueltas(t); return v > 0.72 && v < 1.4; },
   onda: (t) => vaivenes(t) === 3 && vueltas(t) < 0.75,
+  cuadro: (t) => { const v = vueltas(t); return v > 0.76 && v < 1.35 && esquinas(t) > ESQUINA; },
 };
 
 const plantillas = Object.entries(FIGURAS).flatMap(([figura, f]) =>
@@ -203,11 +227,14 @@ export function reconocer(puntos, permitidas = Object.keys(FIGURAS), minimo = 90
   }
   const base = repartir(puntos);
   let mejor = { figura: null, d: Infinity };
+  const hayCuadro = permitidas.includes('cuadro');
   for (const p of plantillas) {
     if (!permitidas.includes(p.figura)) continue;
     const trazo = encajar(base, p.aspecto);
     const camino = largo(trazo) / p.largo;
     if (camino < CAMINO[0] || camino > CAMINO[1] || !parece[p.figura](trazo)) continue;
+    // Si también se puede dibujar un cuadrado, lo que tiene esquinas ya no es un círculo.
+    if (hayCuadro && p.figura === 'circulo' && esquinas(trazo) > ESQUINA) continue;
     const d = distancia(trazo, p.nube);
     if (d < mejor.d) mejor = { figura: p.figura, d };
   }

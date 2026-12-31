@@ -183,3 +183,37 @@ test('Una partida del turno 2 recibe sus monedas y su ropa una sola vez, aunque 
   (await abrir()).guardarPartida({ monedas: 0 });
   assert.equal((await abrir()).partida.monedas, 0);
 });
+
+test('Una partida del turno 3 abre igual: con su varita de latón, sin accesorios ni meta', async () => {
+  const vieja = { ...DE_LA_0_1_0, personaje: 'nima', monedas: 310, armario: ['vitral.prenda', 'vitral.tunica'], ropa: { nima: { prenda: 'vitral', tunica: 'vitral', botas: 'nima' } } };
+  const juego = await abrir(vieja);
+  assert.deepEqual({ ...juego.partida }, vieja);
+  assert.deepEqual(juego.extrasPuestos(), { varita: 'laton', accesorios: {} });
+  assert.equal(juego.verMeta(), null);
+  assert.deepEqual(juego.misDuelos(), { jugados: 0, ganados: 0, racha: 0, mejorRacha: 0 });
+});
+
+test('Varita, animal, accesorios, meta y racha siguen ahí al cerrar y abrir', async () => {
+  const antes = await abrir({ ...DE_LA_0_1_0, personaje: 'tadeo', monedas: 3000, armario: [] });
+  antes.comprarArticulos(['varita.vidrio']);
+  antes.comprarArticulos(['animal.lumbre']);
+  antes.comprarArticulos(['accesorio.alas']);
+  antes.ponerMeta(['accesorio.globo']);
+  antes.cobrarMago({ gana: true }, { pago: 70 });
+  const juego = await abrir();
+  assert.deepEqual(juego.extrasPuestos(), { varita: 'vidrio', accesorios: { espalda: 'alas' } });
+  assert.equal(juego.partida.companero, 'lumbre');
+  assert.equal(juego.verMeta().nombre, 'Globo de viaje');
+  assert.equal(juego.misDuelos().racha, 1);
+  assert.equal(juego.partida.monedas, 3000 - 650 - 900 - 480 + 70);
+  // Empezar de cero no deja nada de eso.
+  juego.borrarPartida();
+  for (const k of ['varita', 'accesorios', 'meta', 'duelos', 'diaGanado', 'sabeDuelo', 'ropa']) assert.equal(k in enCaja(), false, k);
+});
+
+test('Lo que se guardó pero no es suyo no se usa: ni la varita, ni el animal, ni los accesorios', async () => {
+  const juego = await abrir({ ...DE_LA_0_1_0, personaje: 'nima', companero: 'vela', monedas: 0, armario: ['varita.coral'], varita: 'tormenta', accesorios: { nima: { cabeza: 'corona' } } });
+  assert.equal(juego.partida.companero, 'tizne');
+  assert.deepEqual(juego.extrasPuestos(), { varita: 'laton', accesorios: {} });
+  for (const varita of [null, 7, {}, 'toString', 'otra']) assert.equal((await abrir({ ...DE_LA_0_1_0, varita })).varitaPuesta(), 'laton');
+});

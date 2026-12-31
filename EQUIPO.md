@@ -6,7 +6,7 @@ Cuatro agentes trabajan cada madrugada en **tres rondas**. En cada ronda se prog
 |---|---|---|---|
 | 0:10, 2:10 y 4:10 | **Programador** | Corrige lo que le reportaron y avanza un turno de `PLAN.md` | No publica |
 | 1:05, 3:05 y 5:05 | **QA** | Revisa el código, agrega pruebas automáticas y aprueba o rechaza | No corrige el juego |
-| 1:40, 3:40 y 5:40 | **Probador** | Juega en tres medidas de celular. Si todo está bien, publica | No corrige el juego |
+| 1:40, 3:40 y 5:40 | **Probador** | Juega en las medidas de celular de `PLAN.md`. Si todo está bien, publica | No corrige el juego |
 | 6:20 | **Mejoras** | Busca qué haría mejor el juego y se lo pasa al programador | No programa |
 
 ## Ramas
@@ -16,7 +16,7 @@ Cuatro agentes trabajan cada madrugada en **tres rondas**. En cada ronda se prog
 
 ## En qué se enfoca el equipo
 
-Personajes con distintas ropas, monedas, hechizos, varitas y PvP. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿dan ganas de conseguir lo siguiente?, ¿gana quien dibuja mejor?
+Personajes con distintas ropas, monedas, hechizos, varitas y PvP, con el estilo 2D que ya tiene el juego. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿es un diseño que no se ha visto en otro juego?, ¿dan ganas de conseguir lo siguiente?, ¿gana quien dibuja mejor?
 
 ## Para que las rondas no se encimen
 

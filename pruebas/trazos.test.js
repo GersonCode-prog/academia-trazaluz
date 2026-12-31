@@ -45,6 +45,31 @@ for (const figura of Object.keys(FIGURAS)) {
   });
 }
 
+test('un cuadrado y un círculo no se confunden, se empiece donde se empiece', () => {
+  // Con pulso normal, casi nunca; con mucho temblor puede pasar alguna vez.
+  for (const [temblor, minimo] of [[0.6, 1], [1, 0.97], [1.6, 0.9]]) {
+    for (const [figura, otra] of [['cuadro', 'circulo'], ['circulo', 'cuadro']]) {
+      let mal = 0;
+      for (let i = 1; i <= 100; i++) {
+        const p = dedo(figura, { temblor, semilla: i });
+        const desde = (i * 7) % p.length;
+        if (reconocer([...p.slice(desde), ...p.slice(0, desde)]).figura === otra) mal++;
+      }
+      assert.ok(1 - mal / 100 >= minimo, `${figura} con temblor ${temblor}: ${mal} de 100 pasaron por ${otra}`);
+    }
+  }
+});
+
+test('contra la polilla, un cuadrado redondeado sigue valiendo como Halo', () => {
+  // Ahí no existe Prisma: solo se aceptan las tres figuras de siempre.
+  const redondeado = Array.from({ length: 60 }, (_, i) => {
+    const a = (i / 59) * Math.PI * 2;
+    const r = 100 / (Math.abs(Math.cos(a)) ** 3.2 + Math.abs(Math.sin(a)) ** 3.2) ** (1 / 3.2);
+    return [300 + Math.cos(a) * r, 300 + Math.sin(a) * r];
+  });
+  assert.equal(reconocer(redondeado, ['triangulo', 'circulo', 'onda']).figura, 'circulo');
+});
+
 test('más temblor da menos precisión', () => {
   const media = (temblor) => {
     let suma = 0;

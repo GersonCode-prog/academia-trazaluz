@@ -5,6 +5,9 @@ export const PAGO = {
   perder: 15, // también se gana algo al perder
   minimo: 25, // lo menos que da un duelo ganado
   premio: 50, // por ganar un piso la primera vez
+  racha: 5, // más, por cada victoria seguida contra otros magos
+  rachaTope: 5, // desde aquí la racha ya no paga más
+  sorpresa: 20, // por ganarle al rival sorpresa
 };
 export const TOPE = 99999;
 
@@ -16,6 +19,29 @@ export function pagoDuelo({ gana, nota = 0, primera = false }) {
   const duelo = gana ? Math.max(PAGO.minimo, saldo(nota)) : PAGO.perder;
   const premio = gana && primera ? PAGO.premio : 0;
   return { duelo, premio, total: duelo + premio };
+}
+
+// Duelo contra otro mago. "pago" es lo que da ese rival y "racha", las victorias seguidas
+// contando esta.
+export function pagoMago({ gana, pago = 0, racha = 0, sorpresa = false }) {
+  const duelo = gana ? saldo(pago) : PAGO.perder;
+  const premio = gana ? Math.min(PAGO.rachaTope, Math.max(0, racha - 1)) * PAGO.racha + (sorpresa ? PAGO.sorpresa : 0) : 0;
+  return { duelo, premio, total: duelo + premio };
+}
+
+// Monedas de más por los accesorios puestos ("lista" son sus "extra", ver datos/accesorios.js).
+export function sumarExtras(pago, lista, { gana, perfectos = 0, cadena = 0, choques = 0, primeraDelDia = false }) {
+  const cuanto = {
+    parte: (x) => Math.round(pago.total * x.valor),
+    ganar: (x) => (gana ? x.valor : 0),
+    perder: (x) => (gana ? 0 : x.valor),
+    perfectos: (x) => Math.min(x.tope, saldo(perfectos) * x.valor),
+    cadena: (x) => (cadena >= x.desde ? x.valor : 0),
+    choques: (x) => saldo(choques) * x.valor,
+    diaria: () => (gana && primeraDelDia ? pago.duelo : 0),
+  };
+  const extra = lista.reduce((s, x) => s + (cuanto[x?.tipo]?.(x) ?? 0), 0);
+  return { ...pago, extra, total: pago.total + extra };
 }
 
 export const cobrar = (cuenta, cuanto) => ({ ...cuenta, monedas: saldo(saldo(cuenta.monedas) + saldo(cuanto)) });

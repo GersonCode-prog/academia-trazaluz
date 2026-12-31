@@ -5,17 +5,20 @@ import { conversar } from '../interfaz/capa.js';
 import { pantallaBoletin, tableroDuelo } from '../interfaz/duelo.js';
 import { pantallaAjustes } from '../interfaz/inicio.js';
 import { ENEMIGOS, PISOS } from '../datos/pisos.js';
-import { HECHIZOS } from '../datos/hechizos.js';
+import { HECHIZOS, ORDEN_HECHIZOS } from '../datos/hechizos.js';
 import { COMPANEROS } from '../datos/companeros.js';
 import { crearCombate, REGLAS } from '../nucleo/combate.js';
 import { calificar } from '../nucleo/calificacion.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
-import { cobrarDuelo, guardarNota, partida, RITMOS } from '../nucleo/guardado.js';
+import { accesoriosDe, cobrarDuelo, guardarNota, partida, RITMOS, varitaPuesta } from '../nucleo/guardado.js';
+import { reglasDe, VARITAS } from '../datos/varitas.js';
+import { DONDE } from '../interfaz/tienda.js';
 import { ponerMusica, ponerTension, suena, vibrar } from '../nucleo/sonido.js';
 
 const LENTO = 0.55; // velocidad del mundo mientras se dibuja
 const ESCALA_RIVAL = 0.7;
 const NOCHE = 0.88; // qué tan oscura queda la sala en la furia
+const FIGURAS_DEL_DUELO = ORDEN_HECHIZOS.map((id) => HECHIZOS[id].figura);
 const ATAJO = 0.3; // precisión fija al tocar una ficha: sirve, pero dibujar rinde el doble
 
 export class Duelo extends Base {
@@ -33,6 +36,10 @@ export class Duelo extends Base {
     this.pausado = false;
     this.vistos = {};
     this.golpeado = 0;
+    this.vuelo = null; // la escena se reutiliza: que la polilla no siga yéndose por la ventana
+    this.saltando = false;
+    this.varita = VARITAS[varitaPuesta()];
+    this.accesorios = accesoriosDe();
     this.visible = { rival: 1, vida: 1 };
 
     this.armarFondo();
@@ -42,7 +49,8 @@ export class Duelo extends Base {
     this.gEscudo = this.add.graphics().setDepth(26);
     this.gOndas = this.add.graphics().setDepth(27);
     this.ondas = [];
-    this.oscuridad = this.pieza(0, 0, 'oscuridad').setScale(8.4).setAlpha(0).setDepth(40);
+    this.oscuridad = this.pieza(0, 0, 'oscuridad').setScale(this.accesorios.espalda === 'farito' ? 11.4 : 8.4) // la Mochila faro alumbra más
+      .setAlpha(0).setDepth(40);
     // Lo que brilla del enemigo a oscuras: la panza llena de luz y los ojos.
     this.lucesRival = [this.brillo(0, 0, 118, 0xffc860, 0), this.brillo(0, 0, 34, 0xffe45c, 0), this.brillo(0, 0, 34, 0xffe45c, 0)].map((b) => b.setDepth(41));
     this.sombra = this.add.rectangle(-60, -60, ANCHO + 120, 2000, COLOR.tinta).setOrigin(0).setAlpha(0).setDepth(45);
@@ -63,6 +71,7 @@ export class Duelo extends Base {
     });
 
     this.trazador = new Trazador(this, {
+      color: this.varita.color,
       zona: () => ({ arriba: 120, abajo: this.techoMando - 6 }),
       alEmpezar: () => {
         this.tweens.killTweensOf(this.sombra);
@@ -75,6 +84,7 @@ export class Duelo extends Base {
     this.combate = crearCombate({
       enemigo: this.datosRival,
       companero: this.companero,
+      varita: reglasDe(this.varita.id),
       ritmo: this.ritmo,
       avisar: (tipo, d) => this[`al_${tipo}`]?.(d),
     });
@@ -122,10 +132,11 @@ export class Duelo extends Base {
     this.rival.caja.setScale(ESCALA_RIVAL).setDepth(10);
 
     this.heroe = this.add.container(0, 0).setDepth(24);
-    // El brazo gira desde el hombro y lleva una luz en la mano.
+    // El brazo gira desde el hombro y lleva la varita.
     this.manga = this.pieza(0, 0, 'heroe-brazo', 26 / 140, 160 / 190);
-    this.luzMano = this.brillo(72, -122, 46, COLOR.limon, 0.95);
-    this.brazo = this.add.container(38, -206, [this.manga, this.luzMano]).setRotation(0.62);
+    this.palo = this.pieza(58, -88, 'heroe-varita', 0.5, 262 / 330).setScale(0.55).setRotation(0.28);
+    this.luzMano = this.brillo(92, -205, 40, this.varita.color, 0.75);
+    this.brazo = this.add.container(38, -206, [this.palo, this.manga, this.luzMano]).setRotation(0.62);
     this.cuerpoHeroe = this.pieza(0, 0, 'heroe-espalda', 0.5, 336 / 350);
     this.heroe.add([this.brazo, this.cuerpoHeroe]);
 
@@ -266,6 +277,7 @@ export class Duelo extends Base {
       r, piso: this.piso, mejora, anterior, pago, tienes: partida.monedas,
       alRepetir: () => this.irA('Duelo', { piso: this.piso.id, directo: true }),
       alFaro: () => this.irA('Faro', { vista: 'mapa', encender: anterior ? null : this.piso.id }),
+      alMeta: (meta) => this.irA('Faro', { vista: 'mapa', tienda: { seccion: DONDE[meta.tipo], probar: meta.claves } }),
     }));
   }
 
@@ -284,6 +296,7 @@ export class Duelo extends Base {
       r, piso: this.piso, pago, tienes: partida.monedas,
       alRepetir: () => this.irA('Duelo', { piso: this.piso.id, directo: true }),
       alFaro: () => this.irA('Faro', { vista: 'mapa' }),
+      alMeta: (meta) => this.irA('Faro', { vista: 'mapa', tienda: { seccion: DONDE[meta.tipo], probar: meta.claves } }),
     }));
   }
 
@@ -292,7 +305,7 @@ export class Duelo extends Base {
     this.tweens.killTweensOf(this.sombra);
     this.tweens.add({ targets: this.sombra, alpha: 0, duration: 260 });
     if (!this.enCurso) return;
-    const r = reconocer(puntos);
+    const r = reconocer(puntos, FIGURAS_DEL_DUELO);
     if (!r.figura) {
       this.trazador.deshacer(puntos);
       if (puntos.length < 5) return; // fue solo un toque
@@ -303,7 +316,7 @@ export class Duelo extends Base {
       return;
     }
     const h = Object.values(HECHIZOS).find((x) => x.figura === r.figura);
-    if (this.combate.estado.jugador.luz < h.luz) {
+    if (this.combate.estado.jugador.luz < this.combate.costo(h.id)) {
       this.trazador.deshacer(puntos);
       this.combate.lanzar(h.id, r.precision); // avisa que falta luz
       return;
@@ -314,7 +327,9 @@ export class Duelo extends Base {
   atajo(id) {
     if (!this.enCurso || this.pausado || this.trazador.dibujando) return;
     const h = HECHIZOS[id];
-    if (this.combate.estado.jugador.luz < h.luz) { this.combate.lanzar(id, ATAJO); return; }
+    // Si la ficha descansa o falta luz, el combate lo avisa y no pasa nada más.
+    const { luz, descanso } = this.combate.estado.jugador;
+    if (descanso[id] > 0 || luz < this.combate.costo(id)) { this.combate.lanzar(id, ATAJO, { atajo: true }); return; }
     const y = this.rivalY + 250;
     const g = this.add.graphics({ lineJoin: 'round' }).setDepth(61);
     pintarLuz(g, figuraIdeal(h.figura, 360, y, 150), h.color);
@@ -383,7 +398,9 @@ export class Duelo extends Base {
     const espera = { chispa: 225, companero: 420, eco: 200 }[origen] ?? 0;
     this.time.delayedCall(espera, () => {
       const c = this.rival.caja;
-      this.letrero(c.x + Phaser.Math.Between(-70, 70), Math.max(this.bajoCartel + 212, c.y - 40), String(dano), { medida: dano >= 20 ? 66 : 50, color: origen === 'chispa' ? '#ffe45c' : '#fffaf0', sube: 110 });
+      // Hacia un lado, para que no se junte con el porcentaje del trazo.
+      const lado = c.x + (Math.random() < 0.5 ? -1 : 1) * Phaser.Math.Between(120, 170);
+      this.letrero(lado, Math.max(this.bajoCartel + 212, c.y - 40), String(dano), { medida: dano >= 20 ? 66 : 50, color: origen === 'chispa' ? '#ffe45c' : '#fffaf0', sube: 110 });
       this.visible.rival = this.combate.estado.rival.vida / this.datosRival.vida;
     });
   }
@@ -404,6 +421,8 @@ export class Duelo extends Base {
     for (let i = 0; i < 3; i++) this.ondas.push({ x, y, hx: this.rival.caja.x, hy: this.rival.caja.y, t: -i * 0.09, dura: 0.34, color: HECHIZOS.eco.color, r0: 40, r1: 190 });
     if (!corta) this.time.delayedCall(200, () => this.rival.destello(HECHIZOS.eco.color, 60));
   }
+
+  al_descansa() { suena.sinLuz(); }
 
   al_sinLuz() {
     suena.sinLuz();
@@ -510,7 +529,7 @@ export class Duelo extends Base {
     this.magia.explode(22, this.amigoX, this.amigoY - 50);
     this.letrero(360, this.techoMando - 330, this.companero.poder, { medida: 66, color: '#ffe45c', sube: 40, ms: 1100 });
     this.saltando = true;
-    const destino = tipo === 'golpe' ? { x: o.x, y: o.y + 60 } : { x: p.x + 90, y: p.y + 20 };
+    const destino = tipo === 'golpe' || tipo === 'freno' ? { x: o.x, y: o.y + 60 } : { x: p.x + 90, y: p.y + 20 };
     this.tweens.chain({
       targets: this.amigo,
       tweens: [
@@ -518,8 +537,9 @@ export class Duelo extends Base {
           onUpdate: () => this.magia.emitParticleAt(this.amigo.x, this.amigo.y - 40, 1),
           onComplete: () => {
             if (tipo === 'golpe') { this.magia.explode(40, o.x, o.y); this.estallido.explode(24, o.x, o.y); suena.impacto(true); this.golpear(true); }
-            if (tipo === 'cura') { this.visible.vida = this.combate.estado.jugador.vida / REGLAS.vida; this.letrero(p.x, p.y - 130, '+36', { medida: 60, color: '#8fe0c8' }); this.magia.explode(30, p.x, p.y); }
-            if (tipo === 'coraza') this.magia.explode(34, p.x, p.y);
+            if (tipo === 'cura') { this.visible.vida = this.combate.estado.jugador.vida / REGLAS.vida; this.letrero(p.x, p.y - 60, `+${this.companero.efecto.valor}`, { medida: 60, color: '#8fe0c8', sube: 50 }); this.magia.explode(30, p.x, p.y); }
+            if (tipo === 'freno') { this.magia.explode(40, o.x, o.y); this.letrero(o.x, o.y - 130, '¡Va lenta!', { medida: 44, color: '#ffd2a8', ms: 1100 }); }
+            if (['coraza', 'suave', 'fogata'].includes(tipo)) this.magia.explode(34, p.x, p.y);
           } },
         { x: this.amigoX, y: this.amigoY, scale: 0.72, delay: 120, duration: 460, ease: 'Sine.easeInOut', onComplete: () => { this.saltando = false; } },
       ],
@@ -556,7 +576,8 @@ export class Duelo extends Base {
       const listo = j.carga >= REGLAS.cargaMax;
       this.luzAmigo.setAlpha(listo ? 0.5 + 0.25 * Math.sin(this.t * 7) : 0);
     }
-    this.tablero.pintar({ rival: this.visible.rival, vida: this.visible.vida, luz: j.luz / REGLAS.luz, carga: j.carga / REGLAS.cargaMax });
+    if (this.accesorios.espalda === 'globo') this.heroe.y = this.pies - 7 - 7 * Math.sin(this.t * 1.9);
+    this.tablero.pintar({ rival: this.visible.rival, vida: this.visible.vida, luz: j.luz / REGLAS.luz, carga: j.carga / REGLAS.cargaMax, costo: this.combate.costo, descanso: j.descanso });
   }
 
   moverRival(dt, r) {
@@ -609,8 +630,9 @@ export class Duelo extends Base {
 
   pintarEscudo(j) {
     const g = this.gEscudo.clear();
-    if (!j.escudo) return;
     const { x, y } = this.pechoHeroe;
+    this.pintarAmparo(g, j, x, y);
+    if (!j.escudo) return;
     const e = j.escudo;
     const nace = Math.min(1, e.edad / 0.22);
     const fin = Math.min(1, e.t / 0.5);
@@ -622,6 +644,22 @@ export class Duelo extends Base {
     g.lineStyle(9, color, 0.95 * fin).beginPath();
     g.arc(x, y, r + 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (e.t / e.dura), false);
     g.strokePath();
+  }
+
+  // Lo que dejan Lana y Lumbre: nubecitas que faltan por gastar, o brasas mientras dura la fogata.
+  pintarAmparo(g, j, x, y) {
+    for (let i = 0; i < j.suave; i++) {
+      const a = this.t * 1.6 + (i * Math.PI * 2) / 3;
+      const nx = x + Math.cos(a) * 112;
+      const ny = y - 20 + Math.sin(a) * 40;
+      g.fillStyle(0xffffff, 0.95).fillCircle(nx, ny, 17).fillCircle(nx - 17, ny + 6, 12).fillCircle(nx + 17, ny + 6, 12);
+    }
+    if (j.gratis > 0) {
+      for (let i = 0; i < 6; i++) {
+        const k = (this.t * 0.9 + i / 6) % 1;
+        g.fillStyle(i % 2 ? 0xffc04a : 0xff8a3d, 0.9 * (1 - k)).fillCircle(x + Math.sin(i * 2.4 + k * 5) * 90, y + 90 - k * 230, 11 * (1 - k * 0.6));
+      }
+    }
   }
 
   pintarOndas(dt) {

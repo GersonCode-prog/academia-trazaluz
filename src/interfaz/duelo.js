@@ -1,22 +1,26 @@
-import { alTocar, contar, figura, ICONO, MONEDA, monedas, montar, quitar } from './capa.js';
+import { alTocar, contar, figura, ICONO, metaHtml, MONEDA, monedas, montar, quitar } from './capa.js';
 import { imagenSvg } from '../arte/cargar.js';
 import { HECHIZOS, ORDEN_HECHIZOS } from '../datos/hechizos.js';
+import { REGLAS } from '../nucleo/combate.js';
+import { verMeta } from '../nucleo/guardado.js';
 
 // Fichas de hechizo: muestran el trazo y también sirven de atajo.
-export const fichas = (pie) => ORDEN_HECHIZOS.map((id) => {
+export const fichas = (pie, lista = ORDEN_HECHIZOS) => lista.map((id) => {
   const h = HECHIZOS[id];
   return `<button type="button" class="ficha-hechizo" data-id="${id}" style="--c:${h.css}" aria-label="${h.nombre}: ${h.efecto}">${figura(h.figura)}<b>${h.nombre}</b><small>${pie(h)}</small></button>`;
 }).join('');
 
-// Barras y botones del duelo.
-export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, alAtajo }) {
-  const raiz = montar('tablero', `
-    <div class="rival"><b>${rival.nombre}</b><div class="barra vida-rival"><i class="rastro"></i><i class="llena"></i></div></div>
+// Barras y botones del duelo. "retratos" ({ rival, yo }) son las caras de los dos magos:
+// solo hacen falta en la azotea.
+export function tableroDuelo({ rival, companero, nombre, hechizos = ORDEN_HECHIZOS, retratos = null, alPausar, alCompanero, alAtajo }) {
+  const cara = (src) => (src ? `<span class="busto"><img src="${src}" alt=""></span>` : '');
+  const raiz = montar(`tablero${retratos ? ' de-magos' : ''}`, `
+    <div class="rival">${cara(retratos?.rival)}<b>${rival.nombre}</b><div class="barra vida-rival"><i class="rastro"></i><i class="llena"></i></div></div>
     <button class="redondo esquina" id="pausa" type="button" aria-label="Pausa">${ICONO.pausa}</button>
     <div class="aviso" aria-live="polite" hidden><span class="aviso-figura"></span><span class="aviso-texto"><b></b><small></small></span></div>
     <div class="mando">
       <div class="estado">
-        <div class="tu"><b class="tu-nombre"></b>
+        ${cara(retratos?.yo)}<div class="tu"><b class="tu-nombre"></b>
           <div class="barra vida"><i class="rastro"></i><i class="llena"></i></div>
           <div class="barra luz"><i class="llena"></i></div>
         </div>
@@ -25,7 +29,7 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
           <img src="${imagenSvg(companero.id)}" alt="">
         </button>
       </div>
-      <div class="fichas">${fichas((h) => h.efecto)}</div>
+      <div class="fichas">${fichas((h) => h.efecto, hechizos)}</div>
     </div>`, { reposo: 0 }); // en el duelo se puede tocar desde el primer instante
   raiz.querySelector('.tu-nombre').textContent = nombre;
   const $ = (s) => raiz.querySelector(s);
@@ -46,14 +50,16 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
   };
   const carga = $('.carga');
   const medallon = $('#companero');
-  const listaFichas = [...raiz.querySelectorAll('.ficha-hechizo')].map((f) => ({ f, luz: HECHIZOS[f.dataset.id].luz, falta: false }));
+  const listaFichas = [...raiz.querySelectorAll('.ficha-hechizo')].map((f) => ({ f, id: f.dataset.id, trazo: f.querySelector('path'), falta: false, queda: 0 }));
   const aviso = $('.aviso');
   let relojAviso = null;
 
   return {
     raiz,
     mando: $('.mando'),
-    pintar({ rival: r, vida, luz, carga: c }) {
+    // "costo(id)" es lo que gasta cada hechizo ahora mismo y "descanso", los segundos que
+    // le faltan a cada ficha tocada: mientras tanto, su figura se vuelve a trazar sola.
+    pintar({ rival: r, vida, luz, carga: c, costo = (id) => HECHIZOS[id].luz, descanso = {} }) {
       poner('rival', barras.rival, r); poner('rivalRastro', barras.rivalRastro, r);
       poner('vida', barras.vida, vida); poner('vidaRastro', barras.vidaRastro, vida);
       poner('luz', barras.luz, luz);
@@ -67,8 +73,14 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
         medallon.classList.toggle('listo', q >= 100);
       }
       for (const x of listaFichas) {
-        const falta = luz * 100 < x.luz;
+        const falta = luz * 100 < costo(x.id);
         if (x.falta !== falta) { x.falta = falta; x.f.classList.toggle('falta', falta); }
+        const queda = Math.round(((descanso[x.id] ?? 0) / REGLAS.descanso) * 100);
+        if (x.queda !== queda) {
+          x.queda = queda;
+          x.f.classList.toggle('descansa', queda > 0);
+          x.trazo.style.strokeDasharray = queda ? `${100 - queda} 100` : '';
+        }
       }
     },
     // Sin "ms", el cartel se queda hasta callar().
@@ -91,9 +103,25 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
   };
 }
 
+// Renglón de monedas y, si hay una meta de ahorro, su barra que avanza con ellas.
+export function gananciaHtml(pago, tienes, conPremio) {
+  const de = pago.extra ? `Con ${pago.extra} de tus accesorios` : pago.premio ? conPremio(pago.premio) : `Tienes ${tienes}`;
+  const meta = verMeta();
+  return `<p class="ganancia" aria-label="Ganaste ${monedas(pago.total)}. Tienes ${tienes}.">${MONEDA()}<b>+0</b><span>${de}</span></p>
+      ${meta ? `<button type="button" class="meta">${metaHtml(meta, Math.max(0, tienes - pago.total))}</button>` : ''}`;
+}
+export function moverGanancia(raiz, pago, tienes, { espera, alMeta }) {
+  contar(raiz.querySelector('.ganancia b'), 0, pago.total, { espera, dura: 800, cada: 5, antes: '+' });
+  const boton = raiz.querySelector('.meta');
+  if (!boton) return;
+  const meta = verMeta();
+  setTimeout(() => { boton.querySelector('.meta-barra i').style.transform = `scaleX(${Math.min(1, tienes / meta.precio)})`; }, espera);
+  alTocar(boton, () => { quitar(raiz); alMeta(meta); });
+}
+
 // Boletín con la calificación y las monedas al terminar. "pago" es lo que dio el duelo y
 // "tienes", el total después de cobrarlo.
-export function pantallaBoletin({ r, piso, mejora, anterior, pago, tienes, alRepetir, alFaro }) {
+export function pantallaBoletin({ r, piso, mejora, anterior, pago, tienes, alRepetir, alFaro, alMeta }) {
   const minutos = `${Math.floor(r.tiempo / 60)}:${String(r.tiempo % 60).padStart(2, '0')}`;
   const raiz = montar(`velo boletin ${r.gana ? 'gana' : 'pierde'}`, `
     <div class="panel" role="dialog" aria-label="Calificación">
@@ -106,7 +134,7 @@ export function pantallaBoletin({ r, piso, mejora, anterior, pago, tienes, alRep
         <div><dt>Tiempo</dt><dd>${minutos}</dd></div>
         <div><dt>Mejor cadena</dt><dd>${r.cadena}</dd></div>
       </dl>
-      <p class="ganancia" aria-label="Ganaste ${monedas(pago.total)}. Tienes ${tienes}.">${MONEDA()}<b>+0</b><span>${pago.premio ? `Con ${pago.premio} de premio por ganar este piso` : `Tienes ${tienes}`}</span></p>
+      ${gananciaHtml(pago, tienes, (n) => `Con ${n} de premio por ganar este piso`)}
       ${r.gana && mejora && anterior ? `<p class="record">Superaste tu ${anterior.nota}</p>` : ''}
       <p class="consejo"></p>
       <div class="acciones">
@@ -120,6 +148,6 @@ export function pantallaBoletin({ r, piso, mejora, anterior, pago, tienes, alRep
   // Primero corre la nota y después las monedas.
   const nota = raiz.querySelector('.nota b');
   if (nota) contar(nota, 0, r.nota, { espera: 300 });
-  contar(raiz.querySelector('.ganancia b'), 0, pago.total, { espera: nota ? 1250 : 300, dura: 800, cada: 5, antes: '+' });
+  moverGanancia(raiz, pago, tienes, { espera: nota ? 1250 : 300, alMeta });
   return raiz;
 }

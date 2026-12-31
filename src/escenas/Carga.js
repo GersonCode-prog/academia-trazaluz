@@ -1,6 +1,6 @@
 import { Base, NITIDEZ } from './Base.js';
 import { cargarArte, cargarPersonaje } from '../arte/cargar.js';
-import { partida, ropaPuesta } from '../nucleo/guardado.js';
+import { extrasPuestos, partida, ropaPuesta } from '../nucleo/guardado.js';
 
 // Prepara dibujos y letras antes de abrir el faro.
 export class Carga extends Base {
@@ -11,7 +11,7 @@ export class Carga extends Base {
     try {
       await Promise.all([
         cargarArte(this.textures, NITIDEZ, (v) => { if (aviso) aviso.textContent = `Encendiendo el faro ${Math.round(v * 100)}%`; }),
-        partida.personaje && cargarPersonaje(this.textures, NITIDEZ, partida.personaje, ropaPuesta()),
+        partida.personaje && cargarPersonaje(this.textures, NITIDEZ, partida.personaje, ropaPuesta(), extrasPuestos()),
         // Si una letra no carga, se usa la de respaldo.
         Promise.race([
           Promise.all([document.fonts.load('40px "Dela Gothic One"', 'Áé'), document.fonts.load('700 28px "Zen Maru Gothic"', 'Áé')]),

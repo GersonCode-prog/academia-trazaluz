@@ -1,6 +1,6 @@
 {
   "name": "academia-trazaluz",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Juego de magia para celular: dibuja trazos de luz y defiende el faro.",

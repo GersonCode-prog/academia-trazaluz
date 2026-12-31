@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cobrar, comprar, PAGO, pagoDuelo, saldo, TOPE } from '../src/nucleo/monedas.js';
+import { cobrar, comprar, PAGO, pagoDuelo, pagoMago, saldo, sumarExtras, TOPE } from '../src/nucleo/monedas.js';
 import { CLAVES_ROPA, CONJUNTOS, ORDEN_CONJUNTOS, ORDEN_RANURAS } from '../src/datos/ropa.js';
 import { borrarPartida, cobrarDuelo, comprarRopa, esMia, partida, ponerAlDia, ropaPuesta } from '../src/nucleo/guardado.js';
 
@@ -26,9 +26,33 @@ test('La primera compra se alcanza en dos o tres duelos, no en uno', () => {
 });
 
 test('Todas las piezas tienen precio entero y mayor que cero', () => {
-  assert.equal(precios.length, 24);
+  assert.equal(precios.length, ORDEN_CONJUNTOS.length * 3);
   for (const p of precios) assert.ok(Number.isInteger(p) && p > 0);
-  assert.equal(new Set(CLAVES_ROPA).size, 24);
+  assert.equal(new Set(CLAVES_ROPA).size, precios.length);
+});
+
+test('Un duelo de magos paga según el rival, la racha y la sorpresa', () => {
+  assert.deepEqual(pagoMago({ gana: true, pago: 70, racha: 1 }), { duelo: 70, premio: 0, total: 70 });
+  assert.equal(pagoMago({ gana: true, pago: 70, racha: 3 }).premio, 2 * PAGO.racha);
+  assert.equal(pagoMago({ gana: true, pago: 70, racha: 500 }).premio, PAGO.rachaTope * PAGO.racha, 'la racha tiene tope');
+  assert.equal(pagoMago({ gana: true, pago: 40, racha: 2, sorpresa: true }).total, 40 + PAGO.racha + PAGO.sorpresa);
+  // Perder da lo mismo contra cualquiera, y siempre menos que ganar.
+  assert.deepEqual(pagoMago({ gana: false, pago: 110, racha: 0, sorpresa: true }), { duelo: PAGO.perder, premio: 0, total: PAGO.perder });
+});
+
+test('Los accesorios suman unas monedas, cada uno a su manera', () => {
+  const pago = { duelo: 70, premio: 0, total: 70 };
+  const con = (extra, resumen) => sumarExtras(pago, [extra], resumen).extra;
+  assert.equal(con({ tipo: 'parte', valor: 0.1 }, { gana: true }), 7);
+  assert.deepEqual([con({ tipo: 'ganar', valor: 15 }, { gana: true }), con({ tipo: 'ganar', valor: 15 }, { gana: false })], [15, 0]);
+  assert.deepEqual([con({ tipo: 'perder', valor: 15 }, { gana: true }), con({ tipo: 'perder', valor: 15 }, { gana: false })], [0, 15]);
+  assert.deepEqual([4, 40].map((perfectos) => con({ tipo: 'perfectos', valor: 1, tope: 15 }, { gana: true, perfectos })), [4, 15]);
+  assert.deepEqual([4, 5].map((cadena) => con({ tipo: 'cadena', valor: 10, desde: 5 }, { gana: true, cadena })), [0, 10]);
+  assert.equal(con({ tipo: 'choques', valor: 8 }, { gana: false, choques: 2 }), 16);
+  assert.deepEqual([true, false].map((primeraDelDia) => con({ tipo: 'diaria' }, { gana: true, primeraDelDia })), [70, 0]);
+  assert.equal(con({ tipo: 'diaria' }, { gana: false, primeraDelDia: true }), 0);
+  // Se suman entre sí, y lo desconocido no rompe la cuenta.
+  assert.deepEqual(sumarExtras(pago, [{ tipo: 'ganar', valor: 15 }, { tipo: 'otra' }, undefined], { gana: true }), { duelo: 70, premio: 0, extra: 15, total: 85 });
 });
 
 test('El saldo nunca es negativo, con decimales ni pasa del tope', () => {

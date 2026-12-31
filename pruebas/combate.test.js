@@ -4,6 +4,7 @@ import { crearCombate, REGLAS } from '../src/nucleo/combate.js';
 import { calificar } from '../src/nucleo/calificacion.js';
 import { ENEMIGOS } from '../src/datos/pisos.js';
 import { COMPANEROS } from '../src/datos/companeros.js';
+import { reglasDe } from '../src/datos/varitas.js';
 import { RITMOS } from '../src/nucleo/guardado.js';
 
 function nuevo(extra = {}) {
@@ -277,5 +278,76 @@ test('la Coraza también cubre en la furia, en teléfonos lentos y al cambiar de
         }
       }
     }
+  }
+});
+
+test('una ficha tocada descansa cinco segundos; dibujar ese hechizo no espera', () => {
+  const c = nuevo();
+  assert.equal(c.lanzar('chispa', 0.3, { atajo: true }).ok, true);
+  assert.equal(c.lanzar('chispa', 0.3, { atajo: true }).motivo, 'descansa');
+  assert.ok(c.avisos.some((a) => a.tipo === 'descansa'));
+  assert.equal(c.estado.jugador.luz, REGLAS.luz - 22, 'intentarlo no gasta luz');
+  assert.equal(c.lanzar('halo', 0.3, { atajo: true }).ok, true, 'las otras fichas siguen listas');
+  assert.equal(c.lanzar('chispa', 0.9).ok, true);
+  c.avanzar(REGLAS.descanso + 0.1);
+  assert.equal(c.lanzar('chispa', 0.3, { atajo: true }).ok, true);
+});
+
+test('tocar solo la ficha de Chispa ya no gana, y dibujar respondiendo sí', () => {
+  const jugar = (turno) => {
+    let ganados = 0;
+    for (let i = 0; i < 40; i++) {
+      let s = 31 * (i + 1);
+      const azar = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      const c = nuevo({ azar, ritmo: RITMOS.normal.valor });
+      for (let k = 0; k < 60 * 240 && !c.estado.terminado; k++) { c.actualizar(1 / 60); if (k % 54 === 0) turno(c); }
+      if (c.estado.terminado === 'gana') ganados++;
+    }
+    return ganados / 40;
+  };
+  const responde = (c) => (c.estado.rival.fase === 'prepara' && !c.estado.jugador.escudo ? c.estado.rival.ataque.respuesta : 'chispa');
+  assert.ok(jugar((c) => c.lanzar('chispa', 0.3, { atajo: true })) < 0.2, 'solo Chispa a toques');
+  assert.ok(jugar((c) => c.lanzar(responde(c), 0.8)) > 0.9, 'dibujando y respondiendo');
+});
+
+test('los compañeros del mercado hacen lo suyo contra la polilla', () => {
+  const lana = nuevo({ companero: COMPANEROS.lana });
+  lana.estado.jugador.carga = 100;
+  assert.ok(lana.llamarCompanero());
+  assert.ok(lana.hasta('herida'));
+  const { golpe } = ENEMIGOS.polilla.ataques.polvo;
+  assert.equal(lana.estado.jugador.vida, 100 - Math.round(golpe * REGLAS.suave));
+  assert.equal(lana.estado.jugador.suave, COMPANEROS.lana.efecto.valor - 1);
+
+  const lumbre = nuevo({ companero: COMPANEROS.lumbre });
+  Object.assign(lumbre.estado.jugador, { carga: 100, luz: 0 });
+  lumbre.llamarCompanero();
+  assert.equal(lumbre.estado.jugador.luz, REGLAS.luz);
+  assert.equal(lumbre.costo('chispa'), 0);
+  const con = lumbre.lanzar('chispa', 0.8).dano;
+  assert.equal(lumbre.estado.jugador.luz, REGLAS.luz, 'no gasta luz');
+  assert.ok(Math.abs(con / nuevo().lanzar('chispa', 0.8).dano - REGLAS.fogata) < 1e-9);
+  lumbre.avanzar(COMPANEROS.lumbre.efecto.valor + 0.1);
+  assert.equal(lumbre.costo('chispa'), 22, 'la Fogata se apaga');
+
+  const llega = (companero) => { const c = nuevo({ companero }); c.estado.jugador.carga = 100; c.llamarCompanero(); c.hasta('herida'); return c.estado.tiempo; };
+  assert.ok(llega(COMPANEROS.vela) > llega(COMPANEROS.gota) + 1.5, 'Vela atrasa el ataque');
+});
+
+test('cada varita cambia lo que dice también contra la polilla', () => {
+  const con = (id) => nuevo({ varita: reglasDe(id) });
+  const base = con('laton').lanzar('chispa', 0.7).dano;
+  assert.ok(con('coral').lanzar('chispa', 0.7).dano > base);
+  assert.ok(con('nube').lanzar('chispa', 0.7).dano < base);
+  assert.ok(con('vidrio').lanzar('chispa', 0.9).dano > con('laton').lanzar('chispa', 0.9).dano);
+  assert.ok(con('vidrio').lanzar('chispa', 0.5).dano < con('laton').lanzar('chispa', 0.5).dano);
+  assert.ok(con('tormenta').costo('eco') > con('laton').costo('eco'));
+  // Con Coral, un Halo perfecto deja pasar un poco; con las demás, nada.
+  for (const [id, entra] of [['laton', false], ['coral', true], ['nube', false]]) {
+    const c = con(id);
+    c.hasta('prepara');
+    c.lanzar('halo', 1);
+    c.hasta('bloqueo');
+    assert.equal(c.estado.jugador.vida < 100, entra, id);
   }
 });

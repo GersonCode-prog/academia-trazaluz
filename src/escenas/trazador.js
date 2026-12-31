@@ -5,8 +5,10 @@ import { suena } from '../nucleo/sonido.js';
 
 // Sigue el dedo, pinta el trazo de luz y entrega los puntos al soltar.
 export class Trazador {
-  constructor(escena, { zona, alEmpezar = () => {}, alTerminar, hondo = 60 }) {
+  // "color" es el de la luz de la varita.
+  constructor(escena, { zona, alEmpezar = () => {}, alTerminar, hondo = 60, color = COLOR.limon }) {
     this.escena = escena;
+    this.color = color;
     this.zona = zona; // () => ({ arriba, abajo })
     this.alEmpezar = alEmpezar;
     this.alTerminar = alTerminar;
@@ -14,10 +16,10 @@ export class Trazador {
     this.puntos = null;
     this.dedo = null;
     this.g = escena.add.graphics({ lineJoin: 'round' }).setDepth(hondo);
-    this.punta = escena.brillo(0, 0, 74, COLOR.limon, 0.95).setDepth(hondo + 1).setVisible(false);
+    this.punta = escena.brillo(0, 0, 74, color, 0.95).setDepth(hondo + 1).setVisible(false);
     this.chispas = escena.add.particles(0, 0, 'mota', {
       emitting: false, lifespan: { min: 260, max: 620 }, speed: { min: 20, max: 110 },
-      scale: { start: 0.62, end: 0 }, rotate: { min: 0, max: 180 }, tint: [0xfff3a3, 0xffe45c, 0xffffff], blendMode: 'ADD',
+      scale: { start: 0.62, end: 0 }, rotate: { min: 0, max: 180 }, tint: [color, 0xfff3a3, 0xffffff], blendMode: 'ADD',
     }).setDepth(hondo + 1);
     const { input } = escena;
     input.on(Phaser.Input.Events.POINTER_DOWN, this.baja, this);
@@ -85,7 +87,7 @@ export class Trazador {
 
   pintar() {
     this.g.clear();
-    pintarLuz(this.g, this.puntos, COLOR.limon);
+    pintarLuz(this.g, this.puntos, this.color);
   }
 
   // El trazo se acomoda en la figura limpia y luego llama a "despues".

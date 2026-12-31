@@ -143,11 +143,12 @@ export const suena = {
     v.a.stop(t + 0.4); v.b.stop(t + 0.4);
   },
   hechizo(id, p) {
-    const acordes = { chispa: [76, 81, 88], halo: [64, 71, 76], eco: [62, 69, 74] };
+    const acordes = { chispa: [76, 81, 88], halo: [64, 71, 76], eco: [62, 69, 74], prisma: [73, 80, 85] };
     acordes[id].forEach((m, i) => tono(nota(m), { t: i * 0.035, dura: 0.38, tipo: 'triangle', vol: 0.1 + p * 0.07, sala: 0.5 }));
     if (p > 0.88) tono(nota(100), { t: 0.12, dura: 0.5, vol: 0.06, sala: 0.8 });
     if (id === 'chispa') soplo({ dura: 0.22, vol: 0.16, de: 900, a: 5200, q: 1.4 });
     if (id === 'halo') tono(nota(52), { dura: 0.7, vol: 0.18, hasta: nota(59), sala: 0.4 });
+    if (id === 'prisma') [0, 0.06, 0.12, 0.18].forEach((t, i) => tono(nota(85 + [0, 4, 7, 12][i]), { t, dura: 0.22, tipo: 'square', vol: 0.03, filtro: 3600, sala: 0.6 }));
     if (id === 'eco') [0, 0.08, 0.16].forEach((t) => tono(nota(57), { t, dura: 0.3, tipo: 'sawtooth', vol: 0.05, hasta: nota(69), filtro: 1500 }));
   },
   falla() { tono(nota(52), { dura: 0.16, tipo: 'triangle', vol: 0.16, hasta: nota(47) }); soplo({ dura: 0.18, vol: 0.07, de: 600, a: 200 }); },
@@ -178,12 +179,46 @@ export const suena = {
   mareo() { [84, 79, 76, 71, 67].forEach((m, i) => tono(nota(m), { t: i * 0.06, dura: 0.16, tipo: 'square', vol: 0.05, filtro: 2600 })); tono(nota(40), { dura: 0.8, vol: 0.24, sala: 0.5 }); },
   furia() { tono(60, { dura: 1.5, tipo: 'sawtooth', vol: 0.2, hasta: 32, filtro: 500 }); soplo({ dura: 1.4, vol: 0.24, de: 4200, a: 80, q: 0.5 }); [59, 56, 53, 50].forEach((m, i) => tono(nota(m), { t: 0.1 + i * 0.16, dura: 0.6, tipo: 'triangle', vol: 0.1, sala: 0.6 })); },
   listo() { [79, 84, 88, 91].forEach((m, i) => tono(nota(m), { t: i * 0.05, dura: 0.3, tipo: 'triangle', vol: 0.09, sala: 0.6 })); },
+  // ---------- Duelo de magos ----------
+  versus() { tono(nota(33), { dura: 0.9, tipo: 'sawtooth', vol: 0.2, filtro: 700 }); soplo({ dura: 0.7, vol: 0.2, de: 300, a: 5200, q: 0.7 }); [45, 52, 57, 64].forEach((m) => tono(nota(m), { t: 0.42, dura: 1, tipo: 'sawtooth', vol: 0.075, filtro: 2400, sala: 0.5 })); tono(120, { t: 0.42, dura: 0.4, vol: 0.4, hasta: 40 }); },
+  trazaRival(dura) { [67, 70, 74].forEach((m, i) => tono(nota(m), { t: (dura * i) / 3, dura: 0.24, vol: 0.05, sala: 0.5 })); },
+  lanzaRival(id) { const m = { chispa: 72, eco: 60, prisma: 78 }[id] ?? 72; tono(nota(m), { dura: 0.3, tipo: 'triangle', vol: 0.12, hasta: nota(m - 7), sala: 0.4 }); soplo({ dura: 0.3, vol: 0.1, de: 2600, a: 700 }); },
+  rompe() { [96, 91, 99, 88, 94].forEach((m, i) => tono(nota(m), { t: i * 0.028, dura: 0.22, tipo: 'square', vol: 0.045, filtro: 6000, sala: 0.6 })); soplo({ dura: 0.3, vol: 0.24, de: 7000, a: 2200, tipo: 'highpass' }); },
+  // Zumbido que sube mientras dura el choque.
+  choque(dura) {
+    this.cortaChoque();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(); const o2 = ctx.createOscillator(); const m = ctx.createOscillator(); const mg = ctx.createGain(); const g = ctx.createGain(); const f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'triangle';
+    o.frequency.setValueAtTime(110, t); o.frequency.linearRampToValueAtTime(220, t + dura);
+    o2.frequency.setValueAtTime(331, t); o2.frequency.linearRampToValueAtTime(660, t + dura);
+    m.frequency.value = 13; mg.gain.value = 9; m.connect(mg).connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(2200, t + dura);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09, t + 0.2); g.gain.linearRampToValueAtTime(0.13, t + dura);
+    o.connect(f); o2.connect(f); f.connect(g).connect(busEfectos);
+    for (const x of [o, o2, m]) { x.start(t); x.stop(t + dura + 0.4); }
+    zumbaChoque = { g };
+    tono(150, { dura: 0.35, vol: 0.34, hasta: 50 }); soplo({ dura: 0.3, vol: 0.24, de: 4200, a: 700, q: 0.7 });
+  },
+  cortaChoque() {
+    if (!zumbaChoque) return;
+    const t = ctx.currentTime;
+    zumbaChoque.g.gain.cancelScheduledValues(t);
+    zumbaChoque.g.gain.setTargetAtTime(0.0001, t, 0.04);
+    zumbaChoque = null;
+  },
+  empuja(p, mio) { const m = mio ? 76 : 64; tono(nota(m), { dura: 0.18, tipo: 'triangle', vol: 0.12 + p * 0.06, hasta: nota(m + (mio ? 7 : -5)), sala: 0.4 }); soplo({ dura: 0.12, vol: 0.1 + p * 0.08, de: 1800, a: mio ? 5200 : 600 }); },
+  finChoque(gana) { tono(180, { dura: 0.6, vol: 0.42, hasta: 34 }); soplo({ dura: 0.7, vol: 0.34, de: 5200, a: 160, q: 0.5 }); (gana ? [76, 81, 88, 93] : [64, 60, 55]).forEach((m, i) => tono(nota(m), { t: 0.05 + i * 0.06, dura: 0.6, tipo: 'triangle', vol: 0.13, sala: 0.7 })); },
+
+  compra() { [72, 76, 79, 84, 88].forEach((m, i) => tono(nota(m), { t: i * 0.045, dura: 0.26, tipo: 'triangle', vol: 0.12, sala: 0.5 })); [96, 100].forEach((m, i) => tono(nota(m), { t: 0.26 + i * 0.07, dura: 0.4, vol: 0.05, sala: 0.8 })); },
   companero() { [64, 71, 76, 83, 88].forEach((m, i) => tono(nota(m), { t: i * 0.055, dura: 0.5, tipo: 'triangle', vol: 0.13, sala: 0.7 })); soplo({ dura: 0.5, vol: 0.18, de: 500, a: 6000, q: 0.8 }); },
   gana() { [[69, 0], [72, 0.14], [76, 0.28], [81, 0.42], [79, 0.7], [84, 0.84], [88, 1.02]].forEach(([m, t]) => { tono(nota(m), { t, dura: 0.7, tipo: 'triangle', vol: 0.15, sala: 0.7 }); tono(nota(m - 12), { t, dura: 0.6, vol: 0.09 }); }); },
   pierde() { [[64, 0], [62, 0.22], [59, 0.46], [52, 0.78]].forEach(([m, t]) => tono(nota(m), { t, dura: 0.9, tipo: 'triangle', vol: 0.13, sala: 0.6 })); },
   cuenta() { tono(nota(88), { dura: 0.04, tipo: 'square', vol: 0.03, filtro: 4000 }); },
 };
 let zumbido = null;
+let zumbaChoque = null;
 
 // ---------- Música ----------
 let pista = null; // <audio> si el usuario puso su canción
@@ -214,6 +249,18 @@ const TEMAS = {
       [16, 77], [19, 81], [22, 84], [26, 88], [28, 86],
       [32, 83], [35, 79], [38, 86], [40, 84], [43, 83], [46, 79],
       [48, 80], [51, 83], [54, 86], [56, 88], [60, 80],
+    ],
+  },
+  // Duelo de magos: re menor, con aire de reto.
+  arena: {
+    bpm: 132,
+    acordes: [[62, 65, 69, 74], [58, 62, 65, 70], [60, 64, 67, 72], [57, 61, 64, 69]],
+    bajo: [38, 34, 36, 33],
+    melodia: [
+      [0, 74], [3, 77], [6, 81], [10, 79], [12, 77],
+      [16, 74], [19, 77], [22, 82], [26, 81], [28, 77],
+      [32, 79], [35, 76], [38, 84], [42, 82], [44, 79],
+      [48, 81], [51, 85], [54, 88], [58, 85], [60, 81], [62, 76],
     ],
   },
 };

@@ -1,6 +1,7 @@
 // Reglas del duelo. Aquí no hay dibujos ni sonido: la escena llama a
 // actualizar(dt) y a lanzar(...), y escucha lo que pasa con "avisar".
 import { HECHIZOS } from '../datos/hechizos.js';
+import { fuerzaVarita } from '../datos/varitas.js';
 
 export const REGLAS = {
   vida: 100,
@@ -13,16 +14,22 @@ export const REGLAS = {
   cadenaMax: 6,
   porCadena: 0.08,
   cargaMax: 100,
+  descanso: 5, // segundos que una ficha tocada tarda en volver a servir
+  suave: 0.5, // lo que pasa de cada golpe con el Colchón de Lana
+  fogata: 1.5, // lo que crece el daño mientras arde la Fogata de Lumbre
 };
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 
-export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random, avisar = () => {} }) {
+// "varita" son sus reglas (ver datos/varitas.js); vacío es una varita sin cambios.
+export function crearCombate({ enemigo, companero, varita = {}, ritmo = 1, azar = Math.random, avisar = () => {} }) {
   const e = {
     tiempo: 0,
     terminado: null, // 'gana' | 'pierde'
     // "escudo" es lo que cubre ahora; "reserva", un Halo que espera debajo de la Coraza.
-    jugador: { vida: REGLAS.vida, luz: REGLAS.luz, escudo: null, reserva: null, carga: 0, cadena: 0 },
+    // "suave" son los golpes que todavía amortigua Lana; "gratis", lo que le queda a la Fogata
+    // de Lumbre, y "descanso", lo que le falta a cada ficha tocada.
+    jugador: { vida: REGLAS.vida, luz: REGLAS.luz, escudo: null, reserva: null, carga: 0, cadena: 0, suave: 0, gratis: 0, descanso: {} },
     rival: {
       vida: enemigo.vida,
       vidaMax: enemigo.vida,
@@ -33,7 +40,7 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       furioso: false,
       freno: 0,
     },
-    cuentas: { trazos: 0, fallados: 0, precision: 0, danoRecibido: 0, bloqueos: 0, cortes: 0, mejorCadena: 0 },
+    cuentas: { trazos: 0, toques: 0, perfectos: 0, fallados: 0, precision: 0, danoRecibido: 0, bloqueos: 0, cortes: 0, mejorCadena: 0 },
   };
   let turno = 0;
   let ultimos = [];
@@ -126,7 +133,11 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       justo = !j.escudo.total && !ataque.atraviesa && j.escudo.edad < REGLAS.halo.justo;
       if (!j.escudo.total) j.escudo = null;
     }
-    const dano = Math.round(ataque.golpe * paso);
+    let dano = Math.round(ataque.golpe * paso);
+    if (dano > 0 && j.suave > 0) {
+      dano = Math.round(dano * REGLAS.suave);
+      j.suave--;
+    }
     if (paso <= 0.45) {
       e.cuentas.bloqueos++;
       cargar(justo ? 22 : 10);
@@ -152,17 +163,28 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     if (antes < REGLAS.cargaMax && e.jugador.carga >= REGLAS.cargaMax) avisar('listo', {});
   }
 
-  // "atajo" es tocar la ficha en vez de dibujar: funciona, pero no arma cadena.
+  // Lo que gasta un hechizo con esta varita; nada mientras arde la Fogata de Lumbre.
+  const costo = (id) => (e.jugador.gratis > 0 ? 0 : HECHIZOS[id].luz * (varita.gasto ?? 1));
+
+  // "atajo" es tocar la ficha en vez de dibujar: funciona, pero no arma cadena y esa
+  // ficha descansa unos segundos.
   function lanzar(id, precision, { atajo = false } = {}) {
     const h = HECHIZOS[id];
     const j = e.jugador;
     if (e.terminado) return { ok: false, motivo: 'fin' };
-    if (j.luz < h.luz) {
+    if (atajo && j.descanso[id] > 0) {
+      avisar('descansa', { hechizo: h });
+      return { ok: false, motivo: 'descansa' };
+    }
+    if (j.luz < costo(id)) {
       avisar('sinLuz', { hechizo: h });
       return { ok: false, motivo: 'luz' };
     }
-    j.luz -= h.luz;
+    j.luz -= costo(id);
     const p = limitar(precision, 0, 1);
+    const fuerza = fuerzaVarita(varita, id, p) * (j.gratis > 0 ? REGLAS.fogata : 1);
+    if (atajo) { j.descanso[id] = REGLAS.descanso; e.cuentas.toques++; }
+    else if (p >= 0.9) e.cuentas.perfectos++;
     e.cuentas.trazos++;
     e.cuentas.precision += p;
     j.cadena = atajo ? 0 : j.cadena + 1;
@@ -173,13 +195,13 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
 
     if (id === 'chispa') {
       const mareado = e.rival.fase === 'mareado' ? REGLAS.golpeMareado : 1;
-      datos.dano = (6 + 13 * p) * impulso * mareado;
+      datos.dano = (6 + 13 * p) * impulso * mareado * fuerza;
       datos.mareado = mareado > 1;
       avisar('chispa', datos);
       herir(datos.dano, 'chispa');
     } else if (id === 'halo') {
       const dura = duraHalo();
-      const halo = { t: dura, dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p, total: false };
+      const halo = { t: dura, dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p + (varita.halo ?? 0), total: false };
       if (j.escudo?.total) j.reserva = halo; // la Coraza cubre más: el Halo queda debajo
       else j.escudo = halo;
       avisar('halo', datos);
@@ -190,11 +212,11 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       if (datos.corta) {
         e.cuentas.cortes++;
         cargar(12);
-        pasarA('mareado', REGLAS.mareo * (0.75 + 0.4 * p));
+        pasarA('mareado', REGLAS.mareo * (0.75 + 0.4 * p) * (varita.eco ?? 1));
         avisar('mareo', { dura: r.dura });
-        herir(5 + 5 * p, 'eco');
+        herir((5 + 5 * p) * fuerza, 'eco');
       } else {
-        herir(3 + 3 * p, 'eco');
+        herir((3 + 3 * p) * fuerza, 'eco');
       }
     }
     return { ok: true, ...datos };
@@ -222,6 +244,12 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       e.rival.freno = valor;
       estirarCoraza();
     }
+    if (tipo === 'suave') j.suave = valor;
+    if (tipo === 'fogata') {
+      j.gratis = valor;
+      j.luz = REGLAS.luz;
+    }
+    if (tipo === 'freno') e.rival.freno = Math.max(e.rival.freno, valor);
     return true;
   }
 
@@ -242,7 +270,9 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     e.tiempo += dt;
     const j = e.jugador;
     const r = e.rival;
-    j.luz = Math.min(REGLAS.luz, j.luz + REGLAS.luzPorSegundo * dt);
+    j.luz = Math.min(REGLAS.luz, j.luz + REGLAS.luzPorSegundo * (varita.luz ?? 1) * dt);
+    j.gratis = Math.max(0, j.gratis - dt);
+    for (const id of Object.keys(j.descanso)) j.descanso[id] = Math.max(0, j.descanso[id] - dt);
     for (const x of [j.escudo, j.reserva]) {
       if (!x) continue;
       x.t -= dt;
@@ -276,5 +306,5 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     }
   }
 
-  return { estado: e, actualizar, lanzar, fallar, llamarCompanero, ponerRitmo };
+  return { estado: e, actualizar, lanzar, costo, fallar, llamarCompanero, ponerRitmo };
 }

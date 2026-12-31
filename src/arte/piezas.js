@@ -11,6 +11,10 @@ export const HOJA = (x, y, a, c) => `<g transform="translate(${x} ${y}) rotate($
 export const LENTE = (x, y, r) => `${bola(x, y, r, '#d9962f')}${bola(x, y, r * 0.66, '#7cc7b8')}<path d="M${x - r * 0.3} ${y - r * 0.05}q${r * 0.15} -${r * 0.35} ${r * 0.5} -${r * 0.35}" fill="none" stroke="#fff" stroke-width="${Math.max(1.6, r * 0.18)}" stroke-linecap="round"/>`;
 export const FLOR = (x, y, r, c) => [0, 1, 2, 3, 4].map((i) => { const a = (i * 2 * Math.PI) / 5 - Math.PI / 2; return bola(n1(x + Math.cos(a) * r * 0.62), n1(y + Math.sin(a) * r * 0.62), n1(r * 0.52), c); }).join('') + bola(x, y, n1(r * 0.4), '#ffe45c');
 
+// Estrella de cuatro puntas y ojo de ala de polilla.
+export const ESTRELLA = (x, y, r, c) => `<path d="M${x} ${n1(y - r)}Q${n1(x + r * 0.16)} ${n1(y - r * 0.16)} ${n1(x + r)} ${y}Q${n1(x + r * 0.16)} ${n1(y + r * 0.16)} ${x} ${n1(y + r)}Q${n1(x - r * 0.16)} ${n1(y + r * 0.16)} ${n1(x - r)} ${y}Q${n1(x - r * 0.16)} ${n1(y - r * 0.16)} ${x} ${n1(y - r)}Z" fill="${c}"/>`;
+export const OCELO = (x, y, r) => `${bola(x, y, r, '#ffe45c')}${bola(x, y, n1(r * 0.74), '#3a2252')}${bola(x, y, n1(r * 0.42), '#ff8f8a')}${bola(n1(x - r * 0.26), n1(y - r * 0.3), n1(r * 0.2), '#fff')}`;
+
 // ---------- Vitral: vidrios de colores unidos con plomo ----------
 const PLOMO = '#2c2a3a';
 const VIDRIOS = ['#7fd4cb', '#ff9a7a', '#ffe45c', '#b9506a', '#8fe0c8', '#ee6a43', '#46a39a', '#ffd36a'];

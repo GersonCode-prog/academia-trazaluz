@@ -1,0 +1,322 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COMPANEROS, ORDEN_COMPANEROS } from '../src/datos/companeros.js';
+import { HECHIZOS, HECHIZOS_DE_MAGO } from '../src/datos/hechizos.js';
+import { ORDEN_PERSONAJES } from '../src/datos/personajes.js';
+import { RIVALES, rivalesPara, rivalSorpresa } from '../src/datos/rivales.js';
+import { CONJUNTOS, ORDEN_RANURAS } from '../src/datos/ropa.js';
+import { ACCESORIOS } from '../src/datos/accesorios.js';
+import { ORDEN_VARITAS, reglasDe, VARITAS } from '../src/datos/varitas.js';
+import { crearBot, NIVELES, ORDEN_NIVELES } from '../src/nucleo/bot.js';
+import { calificarDuelo, crearDuelo, otro, PVP } from '../src/nucleo/pvp.js';
+
+const LADOS = ['yo', 'rival'];
+const conSemilla = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+
+function nuevo({ yo = {}, rival = {}, ...extra } = {}) {
+  const avisos = [];
+  const d = crearDuelo({
+    yo: { companero: COMPANEROS.tizne, ...yo },
+    rival: { companero: COMPANEROS.tizne, ...rival },
+    azar: () => 0,
+    avisar: (tipo, datos) => avisos.push({ tipo, ...datos }),
+    ...extra,
+  });
+  for (const m of Object.values(d.estado.lados)) m.luz = 100;
+  const avanzar = (s) => { for (let i = 0; i < Math.round(s * 60); i++) d.actualizar(1 / 60); };
+  return { ...d, avisos, avanzar, hubo: (tipo) => avisos.some((a) => a.tipo === tipo) };
+}
+// Un choque ya empezado.
+const chocando = (extra) => { const d = nuevo(extra); d.lanzar('rival', 'chispa', 0.8); d.avanzar(0.3); d.lanzar('yo', 'chispa', 0.8); return d; };
+
+// ---------- Reglas ----------
+test('Las reglas son las mismas para los dos lados', () => {
+  for (const id of HECHIZOS_DE_MAGO) {
+    const [a, b] = LADOS.map((lado) => {
+      const d = nuevo();
+      d.lanzar(lado, id, 0.9);
+      d.avanzar(2);
+      const { [lado]: mio, [otro(lado)]: suyo } = d.estado.lados;
+      return [mio.vida, mio.luz, mio.carga, suyo.vida, suyo.luz];
+    });
+    assert.deepEqual(a, b, id);
+  }
+});
+
+test('Chispa pega más con mejor trazo y con cadena', () => {
+  const dano = (precisiones) => {
+    const d = nuevo();
+    for (const p of precisiones) { d.estado.lados.yo.luz = 100; d.lanzar('yo', 'chispa', p); }
+    d.avanzar(2);
+    return PVP.vida - d.estado.lados.rival.vida;
+  };
+  assert.ok(dano([1]) > dano([0.5]) && dano([0.5]) > dano([0.2]));
+  assert.ok(dano([1, 1, 1]) > dano([1]) * 3);
+});
+
+test('Halo para una Chispa entera, y a tiempo la devuelve', () => {
+  const d = nuevo();
+  d.lanzar('rival', 'chispa', 1);
+  d.avanzar(0.8);
+  d.lanzar('yo', 'halo', 1);
+  d.avanzar(1);
+  assert.equal(d.estado.lados.yo.vida, PVP.vida);
+  assert.equal(d.avisos.find((a) => a.tipo === 'bloqueo').justo, true);
+  assert.equal(d.estado.lados.rival.vida, PVP.vida - PVP.halo.reflejo);
+  assert.equal(d.estado.lados.yo.escudo, null, 'un Halo para un solo golpe');
+});
+
+test('Eco corta lo que el otro está dibujando y lo deja mareado', () => {
+  const d = nuevo();
+  assert.equal(d.trazar('rival', 'chispa', 1.2), true);
+  d.avanzar(0.4);
+  const r = d.lanzar('yo', 'eco', 0.9);
+  assert.equal(r.corta, true);
+  const { rival } = d.estado.lados;
+  assert.ok(rival.mareo > 1 && rival.trazo === null);
+  assert.equal(d.lanzar('rival', 'chispa', 1).motivo, 'mareo');
+  d.avanzar(3);
+  assert.equal(rival.mareo, 0);
+  assert.equal(d.lanzar('rival', 'chispa', 1).ok, true);
+});
+
+test('Eco sin nada que cortar viaja y le quita luz, salvo que haya un Halo', () => {
+  const d = nuevo();
+  assert.equal(d.lanzar('yo', 'eco', 1).corta, false);
+  const antes = d.estado.lados.rival.luz;
+  d.avanzar(0.6);
+  assert.ok(d.hubo('apaga') && d.estado.lados.rival.luz < antes);
+  const c = nuevo();
+  c.lanzar('rival', 'halo', 1);
+  c.lanzar('yo', 'eco', 1);
+  c.avanzar(0.6);
+  assert.equal(c.hubo('apaga'), false);
+  assert.equal(c.estado.lados.rival.vida, PVP.vida);
+});
+
+test('Prisma rompe el Halo; sin Halo apenas pega', () => {
+  const con = nuevo();
+  con.lanzar('rival', 'halo', 1);
+  con.lanzar('yo', 'prisma', 1);
+  con.avanzar(1.05);
+  assert.ok(con.hubo('rompe'));
+  assert.equal(con.estado.lados.rival.escudo, null);
+  assert.ok(con.estado.lados.rival.mareo > 0);
+  const sin = nuevo();
+  sin.lanzar('yo', 'prisma', 1);
+  sin.avanzar(1.2);
+  const chispa = nuevo();
+  chispa.lanzar('yo', 'chispa', 1);
+  chispa.avanzar(1.4);
+  assert.ok(sin.estado.lados.rival.vida > chispa.estado.lados.rival.vida);
+  assert.ok(con.estado.lados.rival.vida < chispa.estado.lados.rival.vida);
+});
+
+test('Sin luz no sale nada, y tocar una ficha la deja descansando', () => {
+  const d = nuevo();
+  d.estado.lados.yo.luz = 5;
+  assert.equal(d.lanzar('yo', 'chispa', 1).motivo, 'luz');
+  d.estado.lados.yo.luz = 100;
+  assert.equal(d.lanzar('yo', 'chispa', 0.3, { atajo: true }).cadena, 0);
+  assert.equal(d.lanzar('yo', 'chispa', 0.3, { atajo: true }).motivo, 'descansa');
+  assert.equal(d.lanzar('yo', 'halo', 0.3, { atajo: true }).ok, true, 'cada ficha descansa por su lado');
+  assert.equal(d.lanzar('yo', 'chispa', 0.9).ok, true, 'dibujar no espera a la ficha');
+  d.avanzar(PVP.descanso + 0.1);
+  assert.equal(d.lanzar('yo', 'chispa', 0.3, { atajo: true }).ok, true);
+});
+
+// ---------- Choque de luz ----------
+test('Dos Chispas en el aire chocan, y todo lo demás espera', () => {
+  const d = chocando();
+  const { choque } = d.estado;
+  assert.ok(choque && !choque.final);
+  assert.deepEqual(d.estado.enCamino, []);
+  assert.deepEqual(choque.pide, { yo: 'chispa', rival: 'chispa' });
+  const { tiempo } = d.estado;
+  d.avanzar(1);
+  assert.equal(d.estado.tiempo, tiempo, 'el reloj del duelo no corre');
+  assert.equal(d.trazar('rival', 'halo', 1), false);
+  // Solo vale la figura que se pide, y no gasta luz.
+  assert.equal(d.lanzar('yo', 'eco', 1).motivo, 'otra');
+  const { luz } = d.estado.lados.yo;
+  assert.equal(d.lanzar('yo', 'chispa', 1).empuja, true);
+  assert.equal(d.estado.lados.yo.luz, luz);
+  assert.notEqual(d.estado.choque.pide.yo, 'chispa', 'la siguiente figura es otra');
+});
+
+test('El choque lo gana quien dibuja mejor, y le duele al otro', () => {
+  for (const lado of LADOS) {
+    const d = chocando();
+    for (let i = 0; i < 3; i++) {
+      d.lanzar(lado, d.estado.choque.pide[lado], 0.95);
+      if (d.estado.choque) d.lanzar(otro(lado), d.estado.choque.pide[otro(lado)], 0.3);
+      if (!d.estado.choque) break;
+    }
+    d.avanzar(PVP.choque.dura + 0.1);
+    assert.equal(d.avisos.find((a) => a.tipo === 'finChoque').gana, lado);
+    assert.equal(d.estado.lados[lado].vida, PVP.vida);
+    assert.ok(d.estado.lados[otro(lado)].vida < PVP.vida - PVP.choque.golpe + 1);
+    assert.equal(d.estado.lados[lado].cuentas.choques, 1);
+  }
+});
+
+test('Empujar hasta el final cierra el choque antes de tiempo, y uno parejo les duele a los dos', () => {
+  const d = chocando();
+  for (let i = 0; i < 12 && d.estado.choque; i++) d.lanzar('yo', d.estado.choque.pide.yo, 1);
+  assert.equal(d.estado.choque, null);
+  assert.equal(d.estado.lados.rival.vida, PVP.vida - PVP.choque.golpe - PVP.choque.premio);
+  const p = chocando();
+  p.avanzar(PVP.choque.dura + 0.1);
+  assert.equal(p.avisos.find((a) => a.tipo === 'finChoque').gana, null);
+  assert.deepEqual(LADOS.map((l) => p.estado.lados[l].vida), [PVP.vida - PVP.choque.empate, PVP.vida - PVP.choque.empate]);
+});
+
+test('Al acabarse el tiempo hay un último choque que decide', () => {
+  const llegar = (vidas) => { const d = nuevo({ limite: 1 }); LADOS.forEach((l, i) => { d.estado.lados[l].vida = vidas[i]; }); d.avanzar(1.1); return d; };
+  const d = llegar([200, 200]);
+  assert.equal(d.estado.choque.final, true);
+  d.lanzar('rival', 'chispa', 0.9);
+  d.avanzar(PVP.choque.final + 0.1);
+  assert.equal(d.estado.terminado, 'rival');
+  assert.equal(d.estado.lados.yo.vida, 0);
+  // Quien va ganando empieza con ventaja, pero todavía puede perder.
+  const v = llegar([240, 60]);
+  assert.ok(v.estado.choque.pos > 0.2);
+  for (let i = 0; i < 5 && v.estado.choque; i++) v.lanzar('rival', v.estado.choque.pide.rival, 0.95);
+  v.avanzar(PVP.choque.final + 0.1);
+  assert.equal(v.estado.terminado, 'rival');
+  // Si nadie traza y van iguales, es empate: nadie se queda esperando.
+  const e = llegar([100, 100]);
+  e.avanzar(PVP.choque.final + 0.1);
+  assert.equal(e.estado.terminado, 'empate');
+});
+
+// ---------- Compañeros ----------
+test('Los seis compañeros funcionan contra otro mago', () => {
+  for (const id of ORDEN_COMPANEROS) {
+    const d = nuevo({ yo: { companero: COMPANEROS[id] } });
+    const { yo, rival } = d.estado.lados;
+    assert.equal(d.llamarCompanero('yo'), false, `${id}: sin carga no viene`);
+    Object.assign(yo, { carga: 100, vida: 120, luz: 10 });
+    assert.equal(d.llamarCompanero('yo'), true, id);
+    assert.equal(yo.carga, 0);
+    const { tipo, valor } = COMPANEROS[id].efecto;
+    if (tipo === 'golpe') assert.equal(rival.vida, PVP.vida - valor);
+    if (tipo === 'cura') assert.deepEqual([yo.vida, yo.luz], [120 + valor, 100]);
+    if (tipo === 'coraza') assert.ok(yo.escudo.total && rival.lento > 0);
+    if (tipo === 'freno') assert.equal(rival.lento, valor);
+    if (tipo === 'fogata') { assert.equal(d.costo('yo', 'chispa'), 0); assert.equal(yo.luz, 100); }
+    if (tipo === 'suave') {
+      assert.equal(yo.suave, valor);
+      const antes = yo.vida;
+      d.lanzar('rival', 'chispa', 1);
+      d.avanzar(1.3);
+      assert.equal(antes - yo.vida, 11, 'la mitad de 22');
+      assert.equal(yo.suave, valor - 1);
+    }
+  }
+});
+
+test('El compañero no puede venir a mitad de un choque', () => {
+  const d = chocando();
+  d.estado.lados.yo.carga = 100;
+  assert.equal(d.llamarCompanero('yo'), false);
+  assert.equal(d.estado.lados.yo.carga, 100, 'no se pierde la carga');
+});
+
+// ---------- Rivales y bots ----------
+test('Siempre hay tres rivales distintos, del más fácil al más difícil, y nunca uno mismo', () => {
+  for (const id of ORDEN_PERSONAJES) {
+    const lista = rivalesPara(id);
+    assert.deepEqual(lista.map((r) => r.nivel), ORDEN_NIVELES);
+    assert.equal(new Set(lista.map((r) => r.id)).size, 3);
+    assert.ok(lista.every((r) => r.id !== id));
+    for (let i = 0; i < 200; i++) {
+      const r = rivalSorpresa(id, conSemilla(i + 1));
+      assert.notEqual(r.id, id);
+      assert.ok(NIVELES[r.nivel] && VARITAS[r.varita] && COMPANEROS[r.companero] && r.sorpresa);
+      for (const x of ORDEN_RANURAS) assert.ok(CONJUNTOS[r.ropa[x]]);
+      for (const [lugar, a] of Object.entries(r.accesorios)) assert.equal(ACCESORIOS[a].lugar, lugar);
+    }
+  }
+  for (const r of Object.values(RIVALES)) assert.ok([r.saludo, r.gana, r.pierde].every((t) => t && t.length <= 52));
+});
+
+// Alguien que juega "como persona": dibuja con un pulso y se cubre a veces.
+function jugar({ nivel, pulso, semilla, yo = {}, rival = {} }) {
+  const azar = conSemilla(semilla);
+  const d = crearDuelo({ yo: { varita: {}, companero: COMPANEROS.tizne, ...yo }, rival: { varita: {}, companero: COMPANEROS.gota, ...rival }, azar });
+  const bot = crearBot({ duelo: d, nivel, azar });
+  const e = d.estado;
+  const m = e.lados.yo;
+  let espera = 1.2;
+  const p = () => Math.min(1, Math.max(0.15, pulso + (azar() + azar() - 1) * 0.3));
+  for (let i = 0; i < 60 * 200 && !e.terminado; i++) {
+    d.actualizar(1 / 30);
+    bot.actualizar(1 / 30);
+    espera -= 1 / 30;
+    for (const x of Object.values(e.lados)) assert.ok(x.vida >= 0 && x.vida <= PVP.vida && x.luz >= -1e-9 && x.luz <= PVP.luz && x.carga <= PVP.cargaMax);
+    if (espera > 0 || e.terminado) continue;
+    espera = 1.15 + azar() * 0.5;
+    if (e.choque) { d.lanzar('yo', e.choque.pide.yo, p()); continue; }
+    if (m.carga >= 100) d.llamarCompanero('yo');
+    const viene = e.enCamino.some((x) => x.a === 'yo' && x.id === 'chispa');
+    d.lanzar('yo', viene && !m.escudo && azar() < 0.5 ? 'halo' : e.lados.rival.escudo && azar() < 0.4 ? 'prisma' : 'chispa', p());
+  }
+  assert.ok(e.terminado, 'el duelo termina');
+  return e;
+}
+
+test('Los duelos contra bots terminan, y cada nivel cuesta más que el anterior', () => {
+  const gana = Object.fromEntries(ORDEN_NIVELES.map((nivel) => {
+    let n = 0;
+    for (let i = 1; i <= 60; i++) if (jugar({ nivel, pulso: 0.72, semilla: i * 101 }).terminado === 'yo') n++;
+    return [nivel, n / 60];
+  }));
+  assert.ok(gana.facil > gana.normal && gana.normal > gana.dificil, JSON.stringify(gana));
+  assert.ok(gana.facil >= 0.8, `a un rival fácil se le gana casi siempre: ${gana.facil}`);
+  assert.ok(gana.dificil <= 0.5, `el difícil exige dibujar mejor: ${gana.dificil}`);
+  // Dibujar mejor cambia el resultado contra el mismo rival.
+  let fino = 0;
+  for (let i = 1; i <= 60; i++) if (jugar({ nivel: 'dificil', pulso: 0.9, semilla: i * 101 }).terminado === 'yo') fino++;
+  assert.ok(fino / 60 > gana.dificil + 0.15, `${fino / 60} contra ${gana.dificil}`);
+});
+
+test('Un bot juega con lo mismo que una persona: gasta luz, descansa y no lanza mareado', () => {
+  for (const nivel of ORDEN_NIVELES) {
+    const e = jugar({ nivel, pulso: 0.5, semilla: 77, yo: { varita: reglasDe('coral') }, rival: { varita: reglasDe('tormenta'), companero: COMPANEROS.vela } });
+    assert.equal(e.lados.rival.cuentas.toques, 0, 'dibuja, no usa atajos');
+    const { trazos, precision } = e.lados.rival.cuentas;
+    assert.ok(trazos > 3);
+    assert.ok(Math.abs(precision / trazos - NIVELES[nivel].pulso) < 0.2, `${nivel}: dibuja como dice su nivel`);
+  }
+});
+
+test('Ninguna varita ni compañero gana por sí solo', () => {
+  const parte = (yo) => { let n = 0; for (let i = 1; i <= 80; i++) if (jugar({ nivel: 'normal', pulso: 0.74, semilla: i * 57, yo }).terminado === 'yo') n++; return n / 80; };
+  const varitas = ORDEN_VARITAS.map((id) => parte({ varita: reglasDe(id) }));
+  const animales = ORDEN_COMPANEROS.map((id) => parte({ companero: COMPANEROS[id] }));
+  for (const lista of [varitas, animales]) assert.ok(Math.max(...lista) - Math.min(...lista) <= 0.4, JSON.stringify(lista));
+});
+
+// ---------- Nota ----------
+test('La nota va de 0 a 100, y el consejo siempre dice algo útil', () => {
+  for (let i = 1; i <= 30; i++) {
+    const e = jugar({ nivel: ORDEN_NIVELES[i % 3], pulso: 0.4 + (i % 6) / 10, semilla: i * 13 });
+    const r = calificarDuelo(e);
+    assert.ok(Number.isInteger(r.nota) && r.nota >= 0 && r.nota <= 100);
+    assert.equal(r.gana, e.terminado === 'yo');
+    if (!r.gana) assert.equal(r.nota, 0);
+    assert.ok(r.precision >= 0 && r.precision <= 100 && r.vida >= 0 && r.vida <= 100 && r.choques <= r.deChoques);
+    assert.ok(r.consejo.length > 20 && r.consejo.length <= 90);
+  }
+  const vacio = calificarDuelo({ ...nuevo().estado, terminado: 'rival' });
+  assert.deepEqual([vacio.nota, vacio.precision], [0, 0]);
+});
+
+test('Todos los hechizos de mago tienen figura, costo y color', () => {
+  for (const id of HECHIZOS_DE_MAGO) {
+    const h = HECHIZOS[id];
+    assert.ok(h.figura && h.luz > 0 && h.luz <= 30 && h.css && h.trazo, id);
+  }
+});

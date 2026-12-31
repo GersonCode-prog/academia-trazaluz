@@ -44,8 +44,8 @@
 .arco { position: absolute; left: 50%; bottom: 0; height: 94%; max-width: 100%; aspect-ratio: .8; transform: translateX(-50%); border-radius: 50% 50% calc(var(--u) * 26) calc(var(--u) * 26) / 40% 40% calc(var(--u) * 26) calc(var(--u) * 26); background: radial-gradient(circle at 19% 60%, #fffbe6 0 8%, rgb(255 240 192 / .55) 9%, transparent 32%), linear-gradient(#c93f3a, #ee6a43 30%, #f9a76c 66%, #ffe0b0); box-shadow: inset 0 0 0 calc(var(--u) * 8) #d9962f, inset 0 0 0 calc(var(--u) * 13) #7a1f2c; }
 .figurin { position: absolute; left: 50%; bottom: 3%; height: 97%; aspect-ratio: 300 / 440; translate: -50% 0; }
 .figurin img { position: relative; display: block; width: 100%; height: 100%; }
-/* La luz que lleva en la mano. */
-.figurin i { position: absolute; left: 81%; top: 43%; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(#fffef0 0 9%, rgb(255 243 163 / .85) 18%, rgb(255 228 92 / 0) 66%); }
+/* La luz en la punta de la varita. */
+.figurin i { position: absolute; left: 87.7%; top: 19.3%; width: 40%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(color-mix(in srgb, var(--c, #ffe45c) 80%, #fff) 0 12%, var(--c, #ffe45c) 24%, transparent 66%); opacity: .75; }
 .hechicero .ficha { min-height: calc(var(--u) * 122); }
 .hechicero .poder { text-wrap: balance; }
 .hechicero .ventanas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 14); }
@@ -82,34 +82,6 @@
 #capa .monedero .moneda { width: calc(var(--u) * 80); height: calc(var(--u) * 80); }
 #capa .percha { flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); width: calc(var(--u) * 116); padding: 0; line-height: 1; }
 .percha svg { width: calc(var(--u) * 52); height: calc(var(--u) * 52); fill: #3a1a14; }
-
-/* ---------- Tienda y guardarropa (usa la misma vitrina que los hechiceros) ---------- */
-.moneda { flex: none; width: 1.3em; height: 1.3em; }
-.hechicero.tienda form { grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 18); padding-top: calc(var(--arriba) + var(--u) * 28); }
-.tienda header { display: flex; align-items: center; justify-content: space-between; }
-.tienda h2 { font-size: calc(var(--u) * 54); }
-#capa .saldo { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 8) calc(var(--u) * 26) calc(var(--u) * 8) calc(var(--u) * 10); color: var(--limon-claro); background: #06191c; border-radius: calc(var(--u) * 40); }
-.saldo b { font: 400 calc(var(--u) * 38)/1.2 var(--titulo); font-variant-numeric: tabular-nums; }
-.saldo .moneda { width: calc(var(--u) * 56); height: calc(var(--u) * 56); }
-.tienda .ficha { display: block; min-height: 0; text-align: center; }
-.ranuras { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: calc(var(--u) * 8); padding: calc(var(--u) * 8); background: #06191c; border-radius: calc(var(--u) * 28); }
-#capa .ranuras button { min-height: calc(var(--u) * 90); border-radius: calc(var(--u) * 21); color: var(--crema-2); }
-#capa .ranuras [aria-pressed=true] { background: var(--limon); color: #3a1a14; }
-.perchas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
-#capa .prenda { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; height: calc(var(--u) * 144); padding: calc(var(--u) * 10); border-radius: calc(var(--u) * 24); background: #2f8580; box-shadow: inset 0 0 0 calc(var(--u) * 4) #4da39a; }
-.prenda .pieza { width: 100%; height: 100%; object-fit: contain; }
-/* Lo que todavía no es suyo lleva su precio colgando. */
-.precio { display: none; }
-#capa .prenda.ajena { padding-bottom: calc(var(--u) * 40); background: var(--teal); box-shadow: inset 0 0 0 calc(var(--u) * 4) #2f8580; }
-.ajena .precio { position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: calc(var(--u) * 40); color: var(--limon-claro); background: #06191c; border-radius: 0 0 calc(var(--u) * 20) calc(var(--u) * 20); }
-.precio b { font: 400 calc(var(--u) * 26)/1 var(--titulo); }
-.precio .moneda { width: calc(var(--u) * 28); height: calc(var(--u) * 28); }
-#capa .prenda[aria-pressed=true] { background: linear-gradient(#ee6a43, #f9a76c); box-shadow: inset 0 0 0 calc(var(--u) * 8) var(--limon); }
-#capa .prenda.ajena[aria-pressed=true] .precio { color: #3a1a14; background: var(--limon); }
-.tienda .acciones .boton { padding-inline: calc(var(--u) * 20); }
-.tienda #listo { flex: 1.7; font-size: calc(var(--u) * 32); white-space: nowrap; }
-.tienda #listo span { display: inline-flex; align-items: center; gap: calc(var(--u) * 8); }
-#capa .tienda #listo.no-alcanza { color: var(--crema-2); background: #3d4a45; box-shadow: inset 0 calc(var(--u) * -9) 0 #26312e, 0 calc(var(--u) * 7) 0 rgb(11 42 46 / .35); }
 
 /* ---------- Conversación ---------- */
 .dialogo { z-index: 20; }

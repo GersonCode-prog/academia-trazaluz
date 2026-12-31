@@ -1,9 +1,10 @@
 import { alTocar, ICONO, MONEDA, monedas, montar, quitar } from './capa.js';
 import { imagenHechicero, imagenSvg } from '../arte/cargar.js';
-import { COMPANEROS, ORDEN_COMPANEROS } from '../datos/companeros.js';
+import { COMPANEROS, COMPANEROS_LIBRES } from '../datos/companeros.js';
 import { ORDEN_PERSONAJES, PERSONAJE_INICIAL, PERSONAJES } from '../datos/personajes.js';
 import { PISOS } from '../datos/pisos.js';
-import { borrarPartida, elegirPersonaje, empezarPartida, guardarPartida, partida, RITMOS, ropaPuesta } from '../nucleo/guardado.js';
+import { borrarPartida, elegirPersonaje, empezarPartida, extrasPuestos, guardarPartida, misDuelos, partida, RITMOS, ropaPuesta, varitaPuesta } from '../nucleo/guardado.js';
+import { VARITAS } from '../datos/varitas.js';
 import { aplicarAjustes, suena, vibrar } from '../nucleo/sonido.js';
 
 // Las dos Z del nombre son trazos de luz, como los hechizos del juego.
@@ -29,8 +30,8 @@ export function pantallaTitulo({ conPartida, alJugar, alAjustar }) {
 export function pantallaPersonaje({ alListo, alCancelar }) {
   let elegido = partida.personaje || PERSONAJE_INICIAL;
   let hecho = false;
-  // Cada quien sale con la ropa que tiene puesta.
-  const retratos = Object.fromEntries(ORDEN_PERSONAJES.map((id) => [id, imagenHechicero(id, ropaPuesta(id))]));
+  // Cada quien sale con lo que tiene puesto. Al empezar nadie lleva varita todavía: se ve la de latón.
+  const retratos = Object.fromEntries(ORDEN_PERSONAJES.map((id) => [id, imagenHechicero(id, ropaPuesta(id), extrasPuestos(id))]));
   const raiz = montar('eleccion hechicero', `
     <form>
       <header><h2>¿Quién vas a ser?</h2><p>Solo cambia cómo te ves</p></header>
@@ -47,6 +48,7 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
       </div>
     </form>`);
   const figurin = raiz.querySelector('.figurin');
+  raiz.style.setProperty('--c', VARITAS[varitaPuesta()].css);
   const pintar = () => {
     const p = PERSONAJES[elegido];
     raiz.querySelectorAll('.ventana').forEach((v) => v.setAttribute('aria-pressed', String(v.dataset.id === elegido)));
@@ -75,20 +77,19 @@ export function pantallaPersonaje({ alListo, alCancelar }) {
   return raiz;
 }
 
-// Nombre y compañero. Se usa al empezar y también para cambiar de compañero.
+// Nombre y compañero, el primer día. Después se cambia en la tienda de animales.
 // Al volver, entrega lo que se había escrito y elegido.
-export function pantallaCompanero({ nombre = partida.nombre, companero = partida.companero, alListo, alCancelar }) {
+export function pantallaCompanero({ nombre = '', companero = null, alListo, alCancelar }) {
   let elegido = companero || 'tizne';
-  const cambio = Boolean(partida.nombre);
   const raiz = montar('eleccion', `
     <form autocomplete="off">
-      <h2>${cambio ? 'Cambia de compañero' : 'Tu primer día'}</h2>
-      <label ${cambio ? 'hidden' : ''}><span>¿Cómo te llamas?</span>
+      <h2>Tu primer día</h2>
+      <label><span>¿Cómo te llamas?</span>
         <input id="nombre" name="nombre" type="text" maxlength="12" placeholder="Escribe tu nombre" enterkeyhint="done" spellcheck="false">
       </label>
       <fieldset>
-        <legend>${cambio ? 'Todos viven en la lámpara del faro' : 'Elige quién te acompaña'}</legend>
-        <div class="ventanas">${ORDEN_COMPANEROS.map((id) => `
+        <legend>Elige quién te acompaña</legend>
+        <div class="ventanas">${COMPANEROS_LIBRES.map((id) => `
           <button type="button" class="ventana" data-id="${id}" aria-pressed="false">
             <img src="${imagenSvg(id)}" alt=""><b>${COMPANEROS[id].nombre}</b>
           </button>`).join('')}
@@ -115,8 +116,7 @@ export function pantallaCompanero({ nombre = partida.nombre, companero = partida
     ev.preventDefault();
     suena.boton();
     campo.blur();
-    if (cambio) guardarPartida({ companero: elegido });
-    else empezarPartida({ nombre: campo.value, companero: elegido });
+    empezarPartida({ nombre: campo.value, companero: elegido });
     quitar(raiz);
     alListo();
   });
@@ -125,13 +125,14 @@ export function pantallaCompanero({ nombre = partida.nombre, companero = partida
 }
 
 // Lista de pisos junto al faro. "alturas" dice a qué altura va cada uno.
-export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjustar }) {
+export function pantallaFaro({ alPiso, alArena, alPersonaje, alMercado, alRopa, alCompanero, alAjustar }) {
   const c = COMPANEROS[partida.companero];
   const h = PERSONAJES[partida.personaje];
+  const { racha } = misDuelos();
   const raiz = montar('mapa', `
     <header><h2></h2><p>Elige un piso</p></header>
     <button class="redondo esquina" id="ajustes-mapa" type="button" aria-label="Ajustes">${ICONO.ajustes}</button>
-    <button class="amigo monedero" id="monedero" type="button" aria-label="${monedas(partida.monedas)}. Ir a la tienda">${MONEDA()}<span><b>${partida.monedas}</b><small>Tienda</small></span></button>
+    <button class="amigo monedero" id="monedero" type="button" aria-label="${monedas(partida.monedas)}. Ir al mercado">${MONEDA()}<span><b>${partida.monedas}</b><small>Mercado</small></span></button>
     <ol class="pisos">${PISOS.map((p) => {
     const nota = partida.pisos[p.id];
     const abierto = p.listo && (p.tipo === 'practica' || partida.practica);
@@ -139,9 +140,10 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
     return `<li data-id="${p.id}"><button type="button" class="piso${abierto ? '' : ' cerrado'}${abierto && !nota && !(p.tipo === 'practica' && partida.practica) ? ' nuevo' : ''}">
       <b>${p.nombre}</b><span>${detalle}</span>${abierto ? '' : `<i>${ICONO.candado}</i>`}</button></li>`;
   }).join('')}</ol>
+    <button class="arena${partida.practica ? '' : ' cerrada'}" id="arena" type="button">${ICONO.duelo}<span><b>Duelo de magos</b><small>${partida.practica ? (racha > 1 ? `Llevas ${racha} victorias seguidas` : 'Reta a otro mago en la azotea') : 'Primero practica en el salón'}</small></span></button>
     <div class="equipo">
-      <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenHechicero(h.id, ropaPuesta())}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
-      <button class="amigo percha" id="ropa" type="button" aria-label="Ropa y tienda">${ICONO.ropa}<small>Ropa</small></button>
+      <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenHechicero(h.id, ropaPuesta(), extrasPuestos())}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
+      <button class="amigo percha" id="ropa" type="button" aria-label="Tu ropa">${ICONO.ropa}<small>Ropa</small></button>
       <button class="amigo" id="amigo" type="button"><img src="${imagenSvg(c.id)}" alt=""><span><b>${c.nombre}</b><small>Cambiar</small></span></button>
     </div>`);
   raiz.querySelector('h2').textContent = partida.nombre;
@@ -159,7 +161,12 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
   });
   alTocar(raiz.querySelector('#hechicero'), alPersonaje);
   alTocar(raiz.querySelector('#ropa'), alRopa);
-  alTocar(raiz.querySelector('#monedero'), alRopa);
+  alTocar(raiz.querySelector('#monedero'), alMercado);
+  alTocar(raiz.querySelector('#arena'), () => {
+    const b = raiz.querySelector('#arena');
+    if (!b.classList.contains('cerrada')) { alArena(); return; }
+    b.animate?.([{ transform: 'translateX(-2%)' }, { transform: 'translateX(2%)' }, { transform: 'none' }], { duration: 160 });
+  });
   alTocar(raiz.querySelector('#amigo'), alCompanero);
   alTocar(raiz.querySelector('#ajustes-mapa'), alAjustar);
   return {
@@ -171,15 +178,15 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
 }
 
 // Ajustes. Con "enDuelo" también sirve de pausa.
-export function pantallaAjustes({ enDuelo = false, alCerrar, alSalir, alBorrar }) {
+export function pantallaAjustes({ enDuelo = false, conRitmo = true, alCerrar, alSalir, alBorrar }) {
   const a = partida.ajustes;
   const marca = (id, texto) => `<li><button type="button" role="switch" id="aj-${id}" aria-checked="${a[id]}"><span>${texto}</span><i></i></button></li>`;
   const raiz = montar(enDuelo ? 'velo pausa' : 'velo', `
     <div class="panel" role="dialog" aria-label="${enDuelo ? 'Pausa' : 'Ajustes'}">
       <h2>${enDuelo ? 'Pausa' : 'Ajustes'}</h2>
       <ul class="marcas">${marca('musica', 'Música')}${marca('efectos', 'Efectos')}${marca('vibracion', 'Vibración')}</ul>
-      <p class="rotulo">Ritmo del enemigo</p>
-      <div class="ritmos" role="group" aria-label="Ritmo del enemigo">${Object.entries(RITMOS).map(([k, r]) => `<button type="button" data-ritmo="${k}" aria-pressed="${a.ritmo === k}">${r.nombre}</button>`).join('')}</div>
+      ${conRitmo ? `<p class="rotulo">Ritmo del enemigo</p>
+      <div class="ritmos" role="group" aria-label="Ritmo del enemigo">${Object.entries(RITMOS).map(([k, r]) => `<button type="button" data-ritmo="${k}" aria-pressed="${a.ritmo === k}">${r.nombre}</button>`).join('')}</div>` : ''}
       <button class="boton" type="button" id="seguir">${enDuelo ? 'Seguir' : 'Listo'}</button>
       ${enDuelo ? '<button class="enlace" type="button" id="salir">Salir al faro</button>' : ''}
       ${!enDuelo && partida.nombre ? '<button class="enlace" type="button" id="borrar">Empezar de cero</button>' : ''}

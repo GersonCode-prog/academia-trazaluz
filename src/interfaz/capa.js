@@ -1,6 +1,8 @@
 // Ayudas para poner menús y textos (HTML) encima del dibujo del juego.
 import { figuraSvg } from '../nucleo/trazos.js';
-import { imagenSvg } from '../arte/cargar.js';
+import { imagenAccesorio, imagenPieza, imagenSvg, imagenVarita } from '../arte/cargar.js';
+import { articulo } from '../datos/catalogo.js';
+import { COMPANEROS, ORDEN_COMPANEROS } from '../datos/companeros.js';
 import { suena } from '../nucleo/sonido.js';
 
 const capa = document.getElementById('capa');
@@ -64,21 +66,38 @@ export function contar(elemento, de, a, { espera = 0, dura = 900, cada = 4, ante
 export const MONEDA = () => `<img class="moneda" src="${imagenSvg('moneda')}" alt="">`;
 export const monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
-export const figura = (cual) => `<svg class="figura" viewBox="0 0 100 100" aria-hidden="true"><path d="${figuraSvg(cual)}"/></svg>`;
+export const figura = (cual) => `<svg class="figura" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="100" d="${figuraSvg(cual)}"/></svg>`;
+
+// El dibujo de cualquier artículo del catálogo.
+export function imagenArticulo(clave) {
+  const x = articulo(clave);
+  if (x.tipo === 'varita') return imagenVarita(x.id);
+  if (x.tipo === 'accesorio') return imagenAccesorio(x.id);
+  if (x.tipo === 'animal') return imagenSvg(x.id);
+  return imagenPieza(x.ranura, x.id);
+}
+
+// La meta de ahorro: dibujo, barra y cuánto falta. "antes" son las monedas desde donde
+// empieza a llenarse la barra.
+export const dibujoMeta = (meta) => (meta.conjunto ? imagenPieza('conjunto', meta.conjunto) : imagenArticulo(meta.claves[0]));
+export const textoMeta = (meta) => (meta.falta ? `${meta.falta === 1 ? 'Te falta' : 'Te faltan'} ${meta.falta}` : '¡Ya te alcanza!');
+export function metaHtml(meta, tengo = meta.precio - meta.falta) {
+  const parte = Math.min(100, Math.round((tengo / meta.precio) * 100));
+  return `<img src="${dibujoMeta(meta)}" alt=""><span class="meta-texto"><small>Tu meta: ${meta.nombre}</small><b>${textoMeta(meta)}</b></span><span class="meta-barra"><i style="transform:scaleX(${parte / 100})"></i></span>`;
+}
 
 export const ICONO = {
   pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>',
   atras: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 3 6 12l9.5 9 2.5-2.7L11.4 12 18 5.7z"/></svg>',
   ajustes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h9v3H3zM18 5h3v3h-3zM13 3h4v7h-4zM3 16h3v3H3zM12 16h9v3h-9zM7 14h4v7H7z"/></svg>',
   ropa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a3.4 3.4 0 0 1 1.5 6.45v1.05l8.6 6.1c1.5 1.1.8 3.4-1.1 3.4H3c-1.9 0-2.6-2.3-1.1-3.4l8.7-6.1V7.9c0-.7.5-1.1 1-1.3a1.1 1.1 0 1 0-.9-1.5l-2.6-.5A3.6 3.6 0 0 1 12 2.2zM12 12l-6.3 4.5h12.6z"/></svg>',
+  duelo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.4 14.6 14l2-2 1.5 1.5-1.9 1.9 4.2 4.2-1.5 1.6-4.3-4.2-1.9 1.9-1.5-1.5 1.8-1.8L2.6 4zM19.8 2.4 21.4 4l-5.7 6.3-1.6-1.6zM9.3 13.9l1.6 1.6-1.3 1.6 1.4 1.4-1.5 1.5-1.8-1.8-4.1 4-1.6-1.6 4.2-4-1.9-1.9 1.5-1.5 1.9 1.9z"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>',
 };
 
 const RETRATOS = {
   ocre: { nombre: 'Maestra Ocre', imagen: 'maestra-ocre' },
-  tizne: { nombre: 'Tizne', imagen: 'tizne' },
-  gota: { nombre: 'Gota', imagen: 'gota' },
-  roco: { nombre: 'Roco', imagen: 'roco' },
+  ...Object.fromEntries(ORDEN_COMPANEROS.map((id) => [id, { nombre: COMPANEROS[id].nombre, imagen: id }])),
 };
 
 let dialogoAbierto = null;

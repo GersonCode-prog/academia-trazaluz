@@ -5,6 +5,8 @@ import '@fontsource/zen-maru-gothic/latin-700.css';
 import '@fontsource/zen-maru-gothic/latin-900.css';
 import './estilos/base.css';
 import './estilos/pantallas.css';
+import './estilos/mercado.css';
+import './estilos/arena.css';
 import { ANCHO, ALTO_MIN, NITIDEZ } from './config.js';
 import { cargarPartida } from './nucleo/guardado.js';
 import { despertarSonido } from './nucleo/sonido.js';
@@ -12,6 +14,7 @@ import { Carga } from './escenas/Carga.js';
 import { Faro } from './escenas/Faro.js';
 import { Salon } from './escenas/Salon.js';
 import { Duelo } from './escenas/Duelo.js';
+import { Arena } from './escenas/Arena.js';
 
 await cargarPartida();
 
@@ -35,7 +38,7 @@ const juego = new Phaser.Game({
     height: ALTO_MIN * NITIDEZ,
   },
   render: { antialias: true, powerPreference: 'high-performance' },
-  scene: [Carga, Faro, Salon, Duelo],
+  scene: [Carga, Faro, Salon, Duelo, Arena],
 });
 
 // Solo en desarrollo (npm run dev): permite revisar el juego desde la consola.

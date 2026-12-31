@@ -2,9 +2,9 @@ import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO, NITIDEZ } from './Base.js';
 import { crearPolilla } from './polilla.js';
 import { cargarPersonaje } from '../arte/cargar.js';
 import { conversar, quitar } from '../interfaz/capa.js';
-import { pantallaTienda } from '../interfaz/tienda.js';
+import { pantallaMercado, pantallaTienda } from '../interfaz/tienda.js';
 import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaPersonaje, pantallaTitulo } from '../interfaz/inicio.js';
-import { partida, ropaPuesta } from '../nucleo/guardado.js';
+import { extrasPuestos, partida, ropaPuesta } from '../nucleo/guardado.js';
 import { ponerMusica, suena } from '../nucleo/sonido.js';
 
 // Altura de cada piso dentro del dibujo del faro (faro.svg mide 520 x 1040).
@@ -14,7 +14,8 @@ const PISO_EN_DIBUJO = { salon: 832, biblioteca: 604, campanas: 440, lampara: 26
 export class Faro extends Base {
   constructor() { super('Faro'); }
 
-  create({ vista = 'titulo', encender = null } = {}) {
+  // "tienda" abre una tienda al llegar: { seccion, probar }.
+  create({ vista = 'titulo', encender = null, tienda = null } = {}) {
     this.preparar();
     ponerMusica('faro');
     this.vista = vista;
@@ -72,14 +73,19 @@ export class Faro extends Base {
 
     this.colocar();
     this.aparecer();
-    if (vista === 'mapa') this.verMapa(true); else this.verTitulo();
+    if (tienda) { this.moverTorre('mapa', true); this.abrirTienda(tienda.seccion, { probar: tienda.probar }); }
+    else if (vista === 'mapa') this.verMapa(true);
+    else this.verTitulo();
     if (encender && this.luces[encender]) this.time.delayedCall(650, () => this.encenderPiso(encender));
   }
 
   // Dónde va el faro en cada vista.
   sitioTorre(vista = this.vista) {
+    if (vista === 'mapa') { // más arriba, para que el botón del duelo no tape el primer piso
+      const pie = this.alto - 192;
+      return { x: 206, y: pie, scale: Math.min(1.1, (pie - 160) / 1040) };
+    }
     const base = this.alto - 150;
-    if (vista === 'mapa') return { x: 206, y: base, scale: Math.min(1.1, (base - 176) / 1040) };
     return { x: 360, y: base, scale: Math.min(0.98, (base - 322) / 1040) };
   }
 
@@ -140,7 +146,7 @@ export class Faro extends Base {
 
   // Deja listo para el salón y el duelo el dibujo del hechicero elegido, con su ropa.
   async vestir() {
-    try { await cargarPersonaje(this.textures, NITIDEZ, partida.personaje, ropaPuesta()); } catch (error) { console.error(error); }
+    try { await cargarPersonaje(this.textures, NITIDEZ, partida.personaje, ropaPuesta(), extrasPuestos()); } catch (error) { console.error(error); }
   }
 
   verMapa(yaEsta = false) {
@@ -150,21 +156,30 @@ export class Faro extends Base {
         if (p.tipo === 'practica') this.irA('Salon', { primera: !partida.practica });
         else this.irA('Duelo', { piso: p.id });
       },
-      alCompanero: () => {
-        quitar(this.mapa.raiz);
-        pantallaCompanero({ alListo: () => this.verMapa(true), alCancelar: () => this.verMapa(true) });
-      },
+      alArena: () => this.irA('Arena'),
+      alCompanero: () => { quitar(this.mapa.raiz); this.abrirTienda('animales'); },
       alPersonaje: () => {
         quitar(this.mapa.raiz);
         pantallaPersonaje({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
       },
-      alRopa: () => {
-        quitar(this.mapa.raiz);
-        pantallaTienda({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
-      },
+      alMercado: () => { quitar(this.mapa.raiz); this.verMercado(); },
+      alRopa: () => { quitar(this.mapa.raiz); this.abrirTienda('ropa'); },
       alAjustar: () => pantallaAjustes({ alBorrar: () => this.scene.restart({}) }),
     });
     this.mapa.acomodar(this.alturas());
+  }
+
+  // Las tiendas se abren desde el mercado o directo desde el mapa, y vuelven a donde estaban.
+  verMercado() {
+    pantallaMercado({
+      alTienda: (seccion) => this.abrirTienda(seccion, { alVolver: () => this.verMercado() }),
+      alMeta: (seccion, probar) => this.abrirTienda(seccion, { probar, alVolver: () => this.verMercado() }),
+      alVolver: () => this.verMapa(true),
+    });
+  }
+
+  abrirTienda(seccion, { probar = null, alVolver = () => this.verMapa(true) } = {}) {
+    pantallaTienda({ seccion, probar, alListo: async () => { await this.vestir(); alVolver(); }, alCancelar: alVolver });
   }
 
   encenderPiso(id) {
