@@ -1,17 +1,17 @@
 # Plan de Academia Trazaluz
 
-Lista de trabajo por turnos. Cada turno se hace completo antes de pasar al siguiente. Lo terminado se anota en [ESTADO.md](ESTADO.md).
+Lista de trabajo por turnos. Cada turno se hace completo antes de pasar al siguiente. Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUIPO.md](EQUIPO.md).
 
 ## Reglas para cada turno
 
-1. Leer `ESTADO.md` y tomar **el primer turno sin marcar** de esta lista. Uno solo.
+1. Atender primero los errores de `PENDIENTES.md`. Después, leer `ESTADO.md` y tomar **el primer turno sin marcar** de esta lista. Uno solo.
 2. Tocar únicamente lo que ese turno necesita.
 3. Todo debe ser original: nombres, personajes, dibujos, música y textos. Nada de marcas ni personajes conocidos.
 4. Respetar el estilo: SVG en `src/arte`, colores de `src/config.js`, textos en español neutro (tú), sin emojis.
 5. Todo debe verse bien en 375 x 553, 390 x 844 y 412 x 915.
-6. `npm test` y `npm run build` deben pasar. Si algo falla y no se puede arreglar, **no se sube nada** del juego: solo se anota el problema en `ESTADO.md`.
+6. `npm test` y `npm run build` deben pasar. Si algo falla y no se puede arreglar, **no se sube nada** del juego: solo se anota el problema en `PENDIENTES.md`.
 7. Phaser está fijado en la 4.3.0. No usar funciones de Phaser 3 (`setTintFill`, `preFX`, `setMask`): ver `node_modules/phaser/skills/`.
-8. Al terminar: marcar el turno aquí, escribir el resumen en `ESTADO.md` y subir a `main`.
+8. Al terminar: marcar el turno aquí, escribir el resumen en `ESTADO.md` y subir a `desarrollo`. A `main` solo pasa lo que aprueban QA y el Probador.
 9. Si no quedan turnos sin marcar, no hacer cambios.
 
 ## Turnos

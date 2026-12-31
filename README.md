@@ -60,7 +60,7 @@ pruebas/       pruebas automáticas
 - **Poner tu música:** copia el archivo en `public/musica/` y escribe la ruta en `src/datos/musica.js`.
 - **Agregar un piso:** los pasos están al inicio de `src/datos/pisos.js`.
 
-El plan de lo que sigue está en [PLAN.md](PLAN.md) y lo ya hecho en [ESTADO.md](ESTADO.md).
+El plan de lo que sigue está en [PLAN.md](PLAN.md) y lo ya hecho en [ESTADO.md](ESTADO.md). El equipo se organiza como dice [EQUIPO.md](EQUIPO.md).
 
 ## Créditos
 
