@@ -2,7 +2,7 @@ import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO, NITIDEZ } from './Base.js';
 import { crearPolilla } from './polilla.js';
 import { cargarPersonaje } from '../arte/cargar.js';
 import { conversar, quitar } from '../interfaz/capa.js';
-import { pantallaGuardarropa } from '../interfaz/guardarropa.js';
+import { pantallaTienda } from '../interfaz/tienda.js';
 import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaPersonaje, pantallaTitulo } from '../interfaz/inicio.js';
 import { partida, ropaPuesta } from '../nucleo/guardado.js';
 import { ponerMusica, suena } from '../nucleo/sonido.js';
@@ -160,7 +160,7 @@ export class Faro extends Base {
       },
       alRopa: () => {
         quitar(this.mapa.raiz);
-        pantallaGuardarropa({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
+        pantallaTienda({ alListo: async () => { await this.vestir(); this.verMapa(true); }, alCancelar: () => this.verMapa(true) });
       },
       alAjustar: () => pantallaAjustes({ alBorrar: () => this.scene.restart({}) }),
     });

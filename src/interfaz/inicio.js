@@ -1,4 +1,4 @@
-import { alTocar, ICONO, montar, quitar } from './capa.js';
+import { alTocar, ICONO, MONEDA, monedas, montar, quitar } from './capa.js';
 import { imagenHechicero, imagenSvg } from '../arte/cargar.js';
 import { COMPANEROS, ORDEN_COMPANEROS } from '../datos/companeros.js';
 import { ORDEN_PERSONAJES, PERSONAJE_INICIAL, PERSONAJES } from '../datos/personajes.js';
@@ -131,6 +131,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
   const raiz = montar('mapa', `
     <header><h2></h2><p>Elige un piso</p></header>
     <button class="redondo esquina" id="ajustes-mapa" type="button" aria-label="Ajustes">${ICONO.ajustes}</button>
+    <button class="amigo monedero" id="monedero" type="button" aria-label="${monedas(partida.monedas)}. Ir a la tienda">${MONEDA()}<span><b>${partida.monedas}</b><small>Tienda</small></span></button>
     <ol class="pisos">${PISOS.map((p) => {
     const nota = partida.pisos[p.id];
     const abierto = p.listo && (p.tipo === 'practica' || partida.practica);
@@ -140,7 +141,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
   }).join('')}</ol>
     <div class="equipo">
       <button class="amigo" id="hechicero" type="button"><span class="busto"><img src="${imagenHechicero(h.id, ropaPuesta())}" alt=""></span><span><b>${h.nombre}</b><small>Cambiar</small></span></button>
-      <button class="amigo percha" id="ropa" type="button" aria-label="Guardarropa">${ICONO.ropa}<small>Ropa</small></button>
+      <button class="amigo percha" id="ropa" type="button" aria-label="Ropa y tienda">${ICONO.ropa}<small>Ropa</small></button>
       <button class="amigo" id="amigo" type="button"><img src="${imagenSvg(c.id)}" alt=""><span><b>${c.nombre}</b><small>Cambiar</small></span></button>
     </div>`);
   raiz.querySelector('h2').textContent = partida.nombre;
@@ -158,6 +159,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
   });
   alTocar(raiz.querySelector('#hechicero'), alPersonaje);
   alTocar(raiz.querySelector('#ropa'), alRopa);
+  alTocar(raiz.querySelector('#monedero'), alRopa);
   alTocar(raiz.querySelector('#amigo'), alCompanero);
   alTocar(raiz.querySelector('#ajustes-mapa'), alAjustar);
   return {
@@ -172,7 +174,7 @@ export function pantallaFaro({ alPiso, alPersonaje, alRopa, alCompanero, alAjust
 export function pantallaAjustes({ enDuelo = false, alCerrar, alSalir, alBorrar }) {
   const a = partida.ajustes;
   const marca = (id, texto) => `<li><button type="button" role="switch" id="aj-${id}" aria-checked="${a[id]}"><span>${texto}</span><i></i></button></li>`;
-  const raiz = montar('velo', `
+  const raiz = montar(enDuelo ? 'velo pausa' : 'velo', `
     <div class="panel" role="dialog" aria-label="${enDuelo ? 'Pausa' : 'Ajustes'}">
       <h2>${enDuelo ? 'Pausa' : 'Ajustes'}</h2>
       <ul class="marcas">${marca('musica', 'Música')}${marca('efectos', 'Efectos')}${marca('vibracion', 'Vibración')}</ul>

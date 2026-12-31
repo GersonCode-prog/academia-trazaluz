@@ -7,6 +7,7 @@ export const REGLAS = {
   luz: 100,
   luzPorSegundo: 13,
   halo: { dura: 2.9, margen: 0.1, base: 0.6, extra: 0.4, justo: 0.75 },
+  coraza: { margen: 0.2 },
   mareo: 2.8,
   golpeMareado: 1.5,
   cadenaMax: 6,
@@ -20,7 +21,8 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
   const e = {
     tiempo: 0,
     terminado: null, // 'gana' | 'pierde'
-    jugador: { vida: REGLAS.vida, luz: REGLAS.luz, escudo: null, carga: 0, cadena: 0 },
+    // "escudo" es lo que cubre ahora; "reserva", un Halo que espera debajo de la Coraza.
+    jugador: { vida: REGLAS.vida, luz: REGLAS.luz, escudo: null, reserva: null, carga: 0, cadena: 0 },
     rival: {
       vida: enemigo.vida,
       vidaMax: enemigo.vida,
@@ -38,7 +40,28 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
   // Lo que tarda en llegar, desde el aviso, el ataque más lento de los que se responden con Halo.
   const esperaHalo = Math.max(0, ...Object.values(enemigo.ataques).filter((a) => a.respuesta === 'halo').map((a) => a.aviso + a.vuelo));
   // Cubrirse apenas sale el aviso siempre alcanza hasta el golpe, también en los ritmos lentos.
-  const duraHalo = () => Math.max(REGLAS.halo.dura, esperaHalo / ritmo + REGLAS.halo.margen);
+  const duraHalo = () => Math.max(
+    REGLAS.halo.dura,
+    esperaHalo / ritmo + REGLAS.halo.margen,
+    e.rival.ataque?.respuesta === 'halo' ? faltaParaGolpe() + REGLAS.halo.margen : 0,
+  );
+
+  // Segundos que faltan para que llegue el ataque en camino (0 si no hay). Mientras dura
+  // el freno de Roco, el enemigo avanza a la mitad.
+  function faltaParaGolpe() {
+    const r = e.rival;
+    if (r.fase !== 'prepara' && r.fase !== 'lanza') return 0;
+    const camino = (r.t + (r.fase === 'prepara' ? r.ataque.vuelo : 0)) / ritmo;
+    return camino + Math.min(camino, Math.max(0, r.freno) / 2);
+  }
+
+  // La Coraza de Roco no se acaba antes de que llegue el ataque que frena.
+  function estirarCoraza() {
+    const { escudo } = e.jugador;
+    if (!escudo?.total) return;
+    escudo.t = Math.max(escudo.t, faltaParaGolpe() + REGLAS.coraza.margen);
+    escudo.dura = Math.max(escudo.dura, escudo.t);
+  }
 
   function elegirAtaque() {
     if (turno < enemigo.apertura.length) return enemigo.apertura[turno];
@@ -72,6 +95,7 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     ultimos = [...ultimos, clave].slice(-2);
     const ataque = { clave, ...enemigo.ataques[clave] };
     pasarA('prepara', ataque.aviso * (e.rival.furioso ? 0.84 : 1), ataque);
+    if (e.rival.freno > 0) estirarCoraza();
     avisar('prepara', { ataque, dura: e.rival.dura });
   }
 
@@ -155,7 +179,9 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       herir(datos.dano, 'chispa');
     } else if (id === 'halo') {
       const dura = duraHalo();
-      j.escudo = { t: dura, dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p, total: false };
+      const halo = { t: dura, dura, edad: 0, fuerza: REGLAS.halo.base + REGLAS.halo.extra * p, total: false };
+      if (j.escudo?.total) j.reserva = halo; // la Coraza cubre más: el Halo queda debajo
+      else j.escudo = halo;
       avisar('halo', datos);
     } else if (id === 'eco') {
       const r = e.rival;
@@ -191,8 +217,10 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
       j.luz = REGLAS.luz;
     }
     if (tipo === 'coraza') {
+      if (j.escudo && !j.escudo.total) j.reserva = j.escudo;
       j.escudo = { t: valor, dura: valor, edad: 0, fuerza: 1, total: true };
       e.rival.freno = valor;
+      estirarCoraza();
     }
     return true;
   }
@@ -200,12 +228,13 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
   // Cambia la velocidad del enemigo a medio duelo. El Halo que ya está puesto se
   // estira o se encoge igual que el ataque, para que siga cubriendo lo mismo.
   function ponerRitmo(nuevo) {
-    const { escudo } = e.jugador;
-    if (escudo && !escudo.total) {
-      escudo.t *= ritmo / nuevo;
-      escudo.dura *= ritmo / nuevo;
+    for (const halo of [e.jugador.escudo, e.jugador.reserva]) {
+      if (!halo || halo.total) continue;
+      halo.t *= ritmo / nuevo;
+      halo.dura *= ritmo / nuevo;
     }
     ritmo = nuevo;
+    if (faltaParaGolpe() > 0) estirarCoraza();
   }
 
   function actualizar(dt) {
@@ -214,13 +243,16 @@ export function crearCombate({ enemigo, companero, ritmo = 1, azar = Math.random
     const j = e.jugador;
     const r = e.rival;
     j.luz = Math.min(REGLAS.luz, j.luz + REGLAS.luzPorSegundo * dt);
-    if (j.escudo) {
-      j.escudo.t -= dt;
-      j.escudo.edad += dt;
-      if (j.escudo.t <= 0) {
-        j.escudo = null;
-        avisar('sinEscudo', {});
-      }
+    for (const x of [j.escudo, j.reserva]) {
+      if (!x) continue;
+      x.t -= dt;
+      x.edad += dt;
+    }
+    if (j.reserva?.t <= 0) j.reserva = null;
+    if (j.escudo?.t <= 0) {
+      j.escudo = j.reserva;
+      j.reserva = null;
+      if (!j.escudo) avisar('sinEscudo', {});
     }
     let paso = dt * ritmo;
     if (r.freno > 0) {

@@ -1,7 +1,6 @@
-import { alTocar, figura, ICONO, montar, quitar } from './capa.js';
+import { alTocar, contar, figura, ICONO, MONEDA, monedas, montar, quitar } from './capa.js';
 import { imagenSvg } from '../arte/cargar.js';
 import { HECHIZOS, ORDEN_HECHIZOS } from '../datos/hechizos.js';
-import { suena } from '../nucleo/sonido.js';
 
 // Fichas de hechizo: muestran el trazo y también sirven de atajo.
 export const fichas = (pie) => ORDEN_HECHIZOS.map((id) => {
@@ -92,8 +91,9 @@ export function tableroDuelo({ rival, companero, nombre, alPausar, alCompanero, 
   };
 }
 
-// Boletín con la calificación al terminar.
-export function pantallaBoletin({ r, piso, mejora, anterior, alRepetir, alFaro }) {
+// Boletín con la calificación y las monedas al terminar. "pago" es lo que dio el duelo y
+// "tienes", el total después de cobrarlo.
+export function pantallaBoletin({ r, piso, mejora, anterior, pago, tienes, alRepetir, alFaro }) {
   const minutos = `${Math.floor(r.tiempo / 60)}:${String(r.tiempo % 60).padStart(2, '0')}`;
   const raiz = montar(`velo boletin ${r.gana ? 'gana' : 'pierde'}`, `
     <div class="panel" role="dialog" aria-label="Calificación">
@@ -106,6 +106,7 @@ export function pantallaBoletin({ r, piso, mejora, anterior, alRepetir, alFaro }
         <div><dt>Tiempo</dt><dd>${minutos}</dd></div>
         <div><dt>Mejor cadena</dt><dd>${r.cadena}</dd></div>
       </dl>
+      <p class="ganancia" aria-label="Ganaste ${monedas(pago.total)}. Tienes ${tienes}.">${MONEDA()}<b>+0</b><span>${pago.premio ? `Con ${pago.premio} de premio por ganar este piso` : `Tienes ${tienes}`}</span></p>
       ${r.gana && mejora && anterior ? `<p class="record">Superaste tu ${anterior.nota}</p>` : ''}
       <p class="consejo"></p>
       <div class="acciones">
@@ -116,18 +117,9 @@ export function pantallaBoletin({ r, piso, mejora, anterior, alRepetir, alFaro }
   raiz.querySelector('.consejo').textContent = r.consejo;
   alTocar(raiz.querySelector('#repetir'), () => { quitar(raiz); (r.gana ? alRepetir : alFaro)(); });
   alTocar(raiz.querySelector('#al-faro'), () => { quitar(raiz); (r.gana ? alFaro : alRepetir)(); });
-  const b = raiz.querySelector('.nota b');
-  if (b) {
-    const inicio = performance.now();
-    const contar = (ahora) => {
-      const t = Math.min(1, (ahora - inicio - 300) / 900);
-      if (t > 0) {
-        const v = Math.round(r.nota * (1 - (1 - t) ** 3));
-        if (String(v) !== b.textContent) { b.textContent = v; if (v % 4 === 0) suena.cuenta(); }
-      }
-      if (t < 1 && b.isConnected) requestAnimationFrame(contar);
-    };
-    requestAnimationFrame(contar);
-  }
+  // Primero corre la nota y después las monedas.
+  const nota = raiz.querySelector('.nota b');
+  if (nota) contar(nota, 0, r.nota, { espera: 300 });
+  contar(raiz.querySelector('.ganancia b'), 0, pago.total, { espera: nota ? 1250 : 300, dura: 800, cada: 5, antes: '+' });
   return raiz;
 }

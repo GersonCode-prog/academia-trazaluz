@@ -2,6 +2,22 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Turno 3: monedas y tienda (31 de diciembre de 2026, ronda 3)
+
+**Hecho**
+- Monedas con dibujo de lente de faro. Un duelo ganado da tantas como la nota (25 como mínimo), perder da 15 y ganar un piso por primera vez suma 50.
+- Contador en el mapa y conteo animado en el boletín.
+- El guardarropa ahora es también la tienda: todo se prueba gratis y se compra por pieza o por conjunto. De 160 a 320 monedas la pieza. La ropa propia de cada hechicero es gratis para él; lo comprado les sirve a los cuatro.
+- Las partidas de antes se quedan con lo que llevaban puesto y reciben el premio de los pisos que ya habían ganado.
+- Se corrigieron el error normal de la Coraza de Roco y los seis leves de la lista.
+
+**Probado**
+- Pruebas automáticas nuevas: monedas, compras, partidas de antes y Coraza en los tres ritmos.
+- En navegador, en las tres medidas: mapa, tienda, compra y duelo ganado y perdido. En 375 x 553: dobles toques, comprar y volver, cerrar y abrir, y empezar de cero. En 390 x 844 y 375 x 553: la lección.
+
+**Pendiente**
+- Las varitas (turno 4) también se compran con monedas: `comprar` en `src/nucleo/monedas.js` ya sirve para cualquier artículo con clave y precio.
+
 ## Turno 2: ropa y guardarropa (31 de diciembre de 2026, ronda 2)
 
 **Hecho**

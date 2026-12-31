@@ -38,7 +38,7 @@ test('La primera vez no hay nombre, hechicero ni compañero', async () => {
 
 test('Una partida de la 0.1.0 abre como Nima, sin perder notas, compañero ni ajustes', async () => {
   const { partida } = await abrir(DE_LA_0_1_0);
-  assert.deepEqual({ ...partida }, { ...DE_LA_0_1_0, personaje: 'nima' });
+  assert.deepEqual({ ...partida }, { ...DE_LA_0_1_0, personaje: 'nima', monedas: 50, armario: [] });
 });
 
 test('El hechicero elegido sigue ahí al volver a abrir, y cambiarlo no toca el progreso', async () => {
@@ -46,7 +46,7 @@ test('El hechicero elegido sigue ahí al volver a abrir, y cambiarlo no toca el 
   antes.guardarPartida({ personaje: 'bruno' });
   const { partida } = await abrir();
   assert.equal(partida.personaje, 'bruno');
-  assert.deepEqual({ ...partida }, { ...DE_LA_0_1_0, personaje: 'bruno' });
+  assert.deepEqual({ ...partida }, { ...DE_LA_0_1_0, personaje: 'bruno', monedas: 50, armario: [] });
 });
 
 test('Si se cierra el juego antes de escribir el nombre, se recuerda el hechicero', async () => {

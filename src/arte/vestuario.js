@@ -124,7 +124,7 @@ export function dibujoBrazo(id, ropa) {
   return envolver(140, 190, `${luces(p, r)}<path d="M8 160C4 134 26 106 42 86C50 78 62 78 72 86L90 100C96 106 94 112 88 118C70 134 60 152 48 174Q24 186 8 160Z" fill="${r.manga}"/>${linea('M18 166C22 144 44 122 66 104', '#06191c', 3.5, 'opacity=".2"')}${linea('M46 84Q68 90 90 114', r.puno, 11)}<path d="M60 88C50 74 54 56 68 49C82 42 100 46 108 58C114 70 108 86 96 98C92 102 88 104 84 106Z" fill="url(#gua)"/>${linea('M74 56Q86 60 88 70M84 53Q97 58 99 68M94 54Q106 60 106 70', r.bota.guante[2], 3, 'opacity=".6"')}`);
 }
 
-// Una pieza sola, o el conjunto completo sin nadie adentro, para los botones del guardarropa.
+// Una pieza sola, o el conjunto completo sin nadie adentro, para los botones de la tienda.
 export function dibujoPieza(ranura, conjunto) {
   const r = vestir({ prenda: conjunto, tunica: conjunto, botas: conjunto });
   const f = PIEZAS_FRENTE;

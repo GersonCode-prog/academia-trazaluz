@@ -36,7 +36,7 @@ export class Salon extends Base {
     this.manga = this.pieza(0, 0, 'heroe-brazo', 26 / 140, 160 / 190);
     this.brazo = this.add.container(38, -206, [this.manga, this.brillo(72, -122, 46, COLOR.limon, 0.95)]).setRotation(0.62);
     this.cuerpoHeroe = this.pieza(0, 0, 'heroe-espalda', 0.5, 336 / 350);
-    this.heroe = this.add.container(0, 0, [this.brazo, this.cuerpoHeroe]).setScale(0.62).setDepth(4);
+    this.heroe = this.add.container(0, 0, [this.brazo, this.cuerpoHeroe]).setScale(0.56).setDepth(4);
     this.banco = this.pieza(0, 0, 'banco', 0.5, 0.08).setScale(0.86).setDepth(3.9); // para alcanzar la pizarra
     this.gGuia = this.add.graphics().setDepth(20);
     this.luzGuia = this.brillo(0, 0, 42, COLOR.limon, 0.9).setDepth(21).setVisible(false);
@@ -67,8 +67,9 @@ export class Salon extends Base {
     this.focos.forEach((f, i) => { const x = (i + 1) * 80; f.setPosition(x, y0 + 86 + 62 * Math.sin((x / 720) * Math.PI)); });
     this.reflejo.y = this.centro;
     this.amigo.setPosition(608, y0 + 806);
-    this.heroe.setPosition(108, y0 + 872);
-    this.banco.setPosition(108, y0 + 872);
+    // De pie en el banco, justo arriba del letrero, para que se vea toda su ropa.
+    this.heroe.setPosition(102, y0 + 808);
+    this.banco.setPosition(102, y0 + 808);
     this.ui.querySelector('.indica').style.setProperty('--y', this.centro + 366);
     if (this.guia) this.ponerGuia(this.guia.h);
   }
@@ -98,10 +99,10 @@ export class Salon extends Base {
   }
 
   async leccion() {
-    this.indicar('', '', null);
     for (const id of ORDEN_HECHIZOS) {
       const h = HECHIZOS[id];
       this.ponerGuia(h);
+      this.indicar('', '', null); // que no siga hablando del hechizo anterior
       await conversar([['ocre', h.leccion]]);
       if (!this.scene.isActive()) return;
       await this.ensenar(h);

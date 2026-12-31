@@ -78,20 +78,38 @@
 .amigo span:not(.busto) { display: grid; text-align: left; line-height: 1.15; }
 .amigo b { font: 400 calc(var(--u) * 31)/1.15 var(--titulo); }
 .amigo small { font-size: calc(var(--u) * 26); color: #a8332d; }
+#capa .monedero { position: absolute; right: calc(var(--u) * 24); top: calc(var(--arriba) + var(--u) * 134); min-height: calc(var(--u) * 100); }
+#capa .monedero .moneda { width: calc(var(--u) * 80); height: calc(var(--u) * 80); }
 #capa .percha { flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); width: calc(var(--u) * 116); padding: 0; line-height: 1; }
 .percha svg { width: calc(var(--u) * 52); height: calc(var(--u) * 52); fill: #3a1a14; }
 
-/* ---------- Guardarropa (usa la misma vitrina que los hechiceros) ---------- */
-.hechicero.guardarropa form { grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 18); padding-top: calc(var(--arriba) + var(--u) * 32); }
-.guardarropa h2 { text-align: center; }
-.guardarropa .ficha { display: block; min-height: 0; text-align: center; }
+/* ---------- Tienda y guardarropa (usa la misma vitrina que los hechiceros) ---------- */
+.moneda { flex: none; width: 1.3em; height: 1.3em; }
+.hechicero.tienda form { grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--u) * 18); padding-top: calc(var(--arriba) + var(--u) * 28); }
+.tienda header { display: flex; align-items: center; justify-content: space-between; }
+.tienda h2 { font-size: calc(var(--u) * 54); }
+#capa .saldo { display: flex; align-items: center; gap: calc(var(--u) * 12); padding: calc(var(--u) * 8) calc(var(--u) * 26) calc(var(--u) * 8) calc(var(--u) * 10); color: var(--limon-claro); background: #06191c; border-radius: calc(var(--u) * 40); }
+.saldo b { font: 400 calc(var(--u) * 38)/1.2 var(--titulo); font-variant-numeric: tabular-nums; }
+.saldo .moneda { width: calc(var(--u) * 56); height: calc(var(--u) * 56); }
+.tienda .ficha { display: block; min-height: 0; text-align: center; }
 .ranuras { display: grid; grid-template-columns: 1.25fr 1fr 1fr 1fr; gap: calc(var(--u) * 8); padding: calc(var(--u) * 8); background: #06191c; border-radius: calc(var(--u) * 28); }
 #capa .ranuras button { min-height: calc(var(--u) * 90); border-radius: calc(var(--u) * 21); color: var(--crema-2); }
 #capa .ranuras [aria-pressed=true] { background: var(--limon); color: #3a1a14; }
 .perchas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(var(--u) * 12); }
-#capa .prenda { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); height: calc(var(--u) * 126); padding: calc(var(--u) * 10); border-radius: calc(var(--u) * 24); background: #2f8580; box-shadow: inset 0 0 0 calc(var(--u) * 4) #4da39a; }
-.prenda img { width: 100%; height: 100%; object-fit: contain; }
+#capa .prenda { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); position: relative; height: calc(var(--u) * 144); padding: calc(var(--u) * 10); border-radius: calc(var(--u) * 24); background: #2f8580; box-shadow: inset 0 0 0 calc(var(--u) * 4) #4da39a; }
+.prenda .pieza { width: 100%; height: 100%; object-fit: contain; }
+/* Lo que todavía no es suyo lleva su precio colgando. */
+.precio { display: none; }
+#capa .prenda.ajena { padding-bottom: calc(var(--u) * 40); background: var(--teal); box-shadow: inset 0 0 0 calc(var(--u) * 4) #2f8580; }
+.ajena .precio { position: absolute; left: calc(var(--u) * 4); right: calc(var(--u) * 4); bottom: calc(var(--u) * 4); display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 7); height: calc(var(--u) * 40); color: var(--limon-claro); background: #06191c; border-radius: 0 0 calc(var(--u) * 20) calc(var(--u) * 20); }
+.precio b { font: 400 calc(var(--u) * 26)/1 var(--titulo); }
+.precio .moneda { width: calc(var(--u) * 28); height: calc(var(--u) * 28); }
 #capa .prenda[aria-pressed=true] { background: linear-gradient(#ee6a43, #f9a76c); box-shadow: inset 0 0 0 calc(var(--u) * 8) var(--limon); }
+#capa .prenda.ajena[aria-pressed=true] .precio { color: #3a1a14; background: var(--limon); }
+.tienda .acciones .boton { padding-inline: calc(var(--u) * 20); }
+.tienda #listo { flex: 1.7; font-size: calc(var(--u) * 32); white-space: nowrap; }
+.tienda #listo span { display: inline-flex; align-items: center; gap: calc(var(--u) * 8); }
+#capa .tienda #listo.no-alcanza { color: var(--crema-2); background: #3d4a45; box-shadow: inset 0 calc(var(--u) * -9) 0 #26312e, 0 calc(var(--u) * 7) 0 rgb(11 42 46 / .35); }
 
 /* ---------- Conversación ---------- */
 .dialogo { z-index: 20; }
@@ -163,6 +181,7 @@
 .aviso small { font-size: calc(var(--u) * 28); }
 
 /* ---------- Ventanas sobre el juego ---------- */
+.velo.sale:not(.pausa) { pointer-events: auto; } /* ver "quitar" en interfaz/capa.js */
 .velo { z-index: 30; display: grid; place-items: center; padding: calc(var(--u) * 36); background: rgb(6 25 28 / .66); pointer-events: auto; }
 .panel { width: 100%; max-height: 100%; overflow-y: auto; padding: calc(var(--u) * 46) calc(var(--u) * 44) calc(var(--u) * 50); display: grid; gap: calc(var(--u) * 24); color: #3a1a14; background: #fffaf0; border-radius: calc(var(--u) * 44); box-shadow: inset 0 calc(var(--u) * -12) 0 #f3cfa2; }
 .panel h2 { font-size: calc(var(--u) * 58); color: #a8332d; }
@@ -181,8 +200,12 @@
 .boletin .de { color: #7d4a35; }
 .boletin h2 { font-size: calc(var(--u) * 66); margin-top: calc(var(--u) * -18); }
 .nota { display: flex; align-items: baseline; gap: calc(var(--u) * 16); margin-top: calc(var(--u) * -10) !important; }
-.nota b { font: 400 calc(var(--u) * 168)/.95 var(--titulo); color: var(--teal); font-variant-numeric: tabular-nums; }
-.nota span { font-size: calc(var(--u) * 34); color: #7d4a35; }
+.nota b { font: 400 calc(var(--u) * 156)/.95 var(--titulo); color: var(--teal); font-variant-numeric: tabular-nums; }
+.nota span { font-size: calc(var(--u) * 34); color: #7d4a35; white-space: nowrap; }
+.ganancia { display: flex; align-items: center; gap: calc(var(--u) * 14); padding: calc(var(--u) * 10) calc(var(--u) * 24) calc(var(--u) * 10) calc(var(--u) * 12) !important; background: #f9e3c0; border-radius: calc(var(--u) * 48); }
+.ganancia .moneda { width: calc(var(--u) * 72); height: calc(var(--u) * 72); }
+.ganancia b { flex: none; min-width: 3.9ch; font: 400 calc(var(--u) * 46)/1.1 var(--titulo); font-variant-numeric: tabular-nums; }
+.ganancia span { font-size: calc(var(--u) * 26); line-height: 1.2; color: #7d4a35; }
 .boletin dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 14) calc(var(--u) * 30); }
 .boletin dl div { display: flex; justify-content: space-between; align-items: baseline; gap: calc(var(--u) * 10); padding-bottom: calc(var(--u) * 8); box-shadow: 0 calc(var(--u) * 3) 0 #f0d5b0; }
 .boletin dt { font-size: calc(var(--u) * 27); font-weight: 500; }

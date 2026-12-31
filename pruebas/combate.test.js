@@ -192,3 +192,62 @@ test('cambiar de ritmo ida y vuelta no regala Halo, y no toca la coraza de Roco'
   assert.equal(c.estado.jugador.escudo.total, true);
   assert.equal(c.estado.jugador.escudo.t, COMPANEROS.roco.efecto.valor);
 });
+
+test('la Coraza de Roco cubre hasta el golpe del ataque que frena, en los tres ritmos', () => {
+  for (const [nombre, { valor }] of Object.entries(RITMOS)) {
+    for (const clave of ['polvo', 'zumbido']) {
+      const enemigo = { ...ENEMIGOS.polilla, apertura: [clave, clave, clave] };
+      for (const espera of [0, 0.3, 1]) {
+        const cual = `${nombre}, ${clave}, ${espera} s después del aviso`;
+        const c = nuevo({ ritmo: valor, enemigo, companero: COMPANEROS.roco });
+        c.hasta('prepara');
+        c.avanzar(espera);
+        c.estado.jugador.carga = 100;
+        assert.ok(c.llamarCompanero());
+        assert.ok(c.hasta('bloqueo', 12), cual);
+        assert.equal(c.estado.jugador.vida, 100, cual);
+      }
+    }
+    // También si se llama antes del aviso y el ataque empieza con el enemigo frenado.
+    const c = nuevo({ ritmo: valor, companero: COMPANEROS.roco });
+    c.estado.rival.t = 1.5;
+    c.estado.jugador.carga = 100;
+    c.llamarCompanero();
+    assert.ok(c.hasta('bloqueo', 14), `${nombre}, antes del aviso`);
+    assert.equal(c.estado.jugador.vida, 100, `${nombre}, antes del aviso`);
+  }
+});
+
+test('lanzar Halo con la Coraza puesta no la quita, y el Halo queda debajo', () => {
+  for (const [nombre, { valor }] of Object.entries(RITMOS)) {
+    const c = nuevo({ ritmo: valor, companero: COMPANEROS.roco });
+    c.hasta('prepara');
+    c.estado.jugador.carga = 100;
+    c.llamarCompanero();
+    c.lanzar('halo', 0.3); // un Halo flojo solo no lo pararía todo
+    assert.equal(c.estado.jugador.escudo.total, true, nombre);
+    assert.ok(c.hasta('bloqueo', 12), nombre);
+    assert.equal(c.estado.jugador.vida, 100, nombre);
+  }
+  const c = nuevo({ companero: COMPANEROS.roco });
+  c.lanzar('halo', 1);
+  c.estado.jugador.carga = 100;
+  c.llamarCompanero();
+  c.estado.jugador.reserva.t = 60;
+  c.estado.jugador.escudo.t = 0.01;
+  c.actualizar(1 / 60);
+  assert.equal(c.estado.jugador.escudo.total, false, 'al acabarse la Coraza sigue el Halo');
+  assert.equal(c.estado.jugador.reserva, null);
+  assert.equal(c.avisos.some((a) => a.tipo === 'sinEscudo'), false);
+});
+
+test('la Coraza dura lo de siempre si no hay ningún ataque en camino', () => {
+  const c = nuevo({ companero: COMPANEROS.roco });
+  c.estado.rival.t = 60;
+  c.estado.jugador.carga = 100;
+  c.llamarCompanero();
+  c.avanzar(COMPANEROS.roco.efecto.valor - 0.1);
+  assert.ok(c.estado.jugador.escudo);
+  c.avanzar(0.2);
+  assert.equal(c.estado.jugador.escudo, null);
+});

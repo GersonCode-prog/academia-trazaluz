@@ -28,7 +28,8 @@ export function montar(clase, html, { reposo = REPOSO } = {}) {
 export function quitar(raiz) {
   if (!raiz?.isConnected) return;
   raiz.classList.add('sale');
-  setTimeout(() => raiz.remove(), 240);
+  // Una ventana que se cierra sobre el mapa ataja un momento más el segundo toque de un doble toque.
+  setTimeout(() => raiz.remove(), raiz.matches('.velo:not(.pausa)') ? REPOSO : 240);
 }
 
 export function vaciarCapa() {
@@ -41,6 +42,27 @@ export function alTocar(elemento, accion, sonido = 'boton') {
     accion(ev);
   });
 }
+
+// Hace correr un número hasta su valor. Si ya venía corriendo, sigue solo la última cuenta.
+const cuentas = new WeakMap();
+export function contar(elemento, de, a, { espera = 0, dura = 900, cada = 4, antes = '' } = {}) {
+  const inicio = performance.now();
+  cuentas.set(elemento, inicio);
+  const paso = (ahora) => {
+    if (cuentas.get(elemento) !== inicio) return;
+    const t = Math.min(1, (ahora - inicio - espera) / dura);
+    if (t > 0) {
+      const v = Math.round(de + (a - de) * (1 - (1 - t) ** 3));
+      const texto = `${antes}${v}`;
+      if (texto !== elemento.textContent) { elemento.textContent = texto; if (v % cada === 0) suena.cuenta(); }
+    }
+    if (t < 1 && elemento.isConnected) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+
+export const MONEDA = () => `<img class="moneda" src="${imagenSvg('moneda')}" alt="">`;
+export const monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 
 export const figura = (cual) => `<svg class="figura" viewBox="0 0 100 100" aria-hidden="true"><path d="${figuraSvg(cual)}"/></svg>`;
 

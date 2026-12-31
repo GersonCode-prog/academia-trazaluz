@@ -10,7 +10,7 @@ import { COMPANEROS } from '../datos/companeros.js';
 import { crearCombate, REGLAS } from '../nucleo/combate.js';
 import { calificar } from '../nucleo/calificacion.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
-import { guardarNota, partida, RITMOS } from '../nucleo/guardado.js';
+import { cobrarDuelo, guardarNota, partida, RITMOS } from '../nucleo/guardado.js';
 import { ponerMusica, ponerTension, suena, vibrar } from '../nucleo/sonido.js';
 
 const LENTO = 0.55; // velocidad del mundo mientras se dibuja
@@ -139,6 +139,9 @@ export class Duelo extends Base {
     const marco = document.getElementById('marco').getBoundingClientRect();
     const u = marco.width / ANCHO;
     const mando = this.tablero.mando.getBoundingClientRect();
+    // Hasta dónde baja el cartel del ataque (ver .aviso en pantallas.css): los letreros no lo cruzan.
+    const { top } = this.tablero.raiz.querySelector('.rival').getBoundingClientRect();
+    this.bajoCartel = (u > 0 ? (top - marco.top) / u : 24) + 116 + 104;
     this.techoMando = u > 0 && mando.height > 0 ? h - mando.height / u : h - 310;
     this.pies = this.techoMando - 26;
     this.ySuelo = this.pies - 262;
@@ -220,6 +223,7 @@ export class Duelo extends Base {
 
   victoria(r) {
     const anterior = partida.pisos[this.piso.id];
+    const pago = cobrarDuelo(r, !anterior);
     const mejora = guardarNota(this.piso.id, r);
     ponerMusica(null);
     suena.gana();
@@ -259,13 +263,14 @@ export class Duelo extends Base {
       },
     });
     this.time.delayedCall(2900, () => pantallaBoletin({
-      r, piso: this.piso, mejora, anterior,
+      r, piso: this.piso, mejora, anterior, pago, tienes: partida.monedas,
       alRepetir: () => this.irA('Duelo', { piso: this.piso.id, directo: true }),
       alFaro: () => this.irA('Faro', { vista: 'mapa', encender: anterior ? null : this.piso.id }),
     }));
   }
 
   derrota(r) {
+    const pago = cobrarDuelo(r);
     ponerMusica(null);
     suena.pierde();
     vibrar([120, 60, 120]);
@@ -276,7 +281,7 @@ export class Duelo extends Base {
     this.tweens.add({ targets: this.brazo, rotation: 2.3, duration: 420, ease: 'Bounce.easeOut' });
     this.tweens.add({ targets: this.luzMano, alpha: 0, duration: 420 });
     this.time.delayedCall(1300, () => pantallaBoletin({
-      r, piso: this.piso,
+      r, piso: this.piso, pago, tienes: partida.monedas,
       alRepetir: () => this.irA('Duelo', { piso: this.piso.id, directo: true }),
       alFaro: () => this.irA('Faro', { vista: 'mapa' }),
     }));
@@ -324,7 +329,7 @@ export class Duelo extends Base {
     suena.hechizo(h.id, precision);
     vibrar(precision > 0.85 ? 26 : 14);
     this.tablero.resaltar(null);
-    if (!esAtajo) this.letrero(sitio.x, sitio.y - sitio.alto * 0.5 - 20, `${Math.round(precision * 100)}%`, { medida: precision > 0.88 ? 54 : 42, color: h.css, sube: 56, ms: 780 });
+    if (!esAtajo) this.letrero(sitio.x, Math.max(this.bajoCartel + 92, sitio.y - sitio.alto * 0.5 - 20), `${Math.round(precision * 100)}%`, { medida: precision > 0.88 ? 54 : 42, color: h.css, sube: 56, ms: 780 });
     if (res.cadena >= 3) this.letrero(610, this.techoMando - 250, `Cadena ×${res.cadena}`, { medida: 34, color: '#ffe45c', sube: 36, ms: 760 });
     this.tweens.killTweensOf(this.brazo);
     this.brazo.setRotation(0.05);
@@ -378,7 +383,7 @@ export class Duelo extends Base {
     const espera = { chispa: 225, companero: 420, eco: 200 }[origen] ?? 0;
     this.time.delayedCall(espera, () => {
       const c = this.rival.caja;
-      this.letrero(c.x + Phaser.Math.Between(-70, 70), c.y - 40, String(dano), { medida: dano >= 20 ? 66 : 50, color: origen === 'chispa' ? '#ffe45c' : '#fffaf0', sube: 110 });
+      this.letrero(c.x + Phaser.Math.Between(-70, 70), Math.max(this.bajoCartel + 212, c.y - 40), String(dano), { medida: dano >= 20 ? 66 : 50, color: origen === 'chispa' ? '#ffe45c' : '#fffaf0', sube: 110 });
       this.visible.rival = this.combate.estado.rival.vida / this.datosRival.vida;
     });
   }

@@ -26,7 +26,7 @@ test('Una partida de antes queda como Nima y conserva su progreso', () => {
   const vieja = { version: 1, nombre: 'Luz', companero: 'gota', practica: true, pisos: { biblioteca: { nota: 81 } } };
   const p = ponerAlDia(structuredClone(vieja));
   assert.equal(PERSONAJE_INICIAL, 'nima');
-  assert.deepEqual(p, { ...vieja, personaje: 'nima' });
+  assert.deepEqual(p, { ...vieja, personaje: 'nima', monedas: 50, armario: [] });
 });
 
 test('Se respeta el hechicero elegido, uno desconocido vuelve a Nima y sin partida no hay ninguno', () => {
