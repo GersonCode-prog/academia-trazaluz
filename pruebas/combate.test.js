@@ -164,3 +164,31 @@ test('el ritmo se puede cambiar a medio duelo y el Halo puesto sigue cubriendo',
     assert.equal(c.estado.jugador.vida, 100);
   }
 });
+
+test('en la furia, Halo lanzado apenas sale el aviso también cubre en los tres ritmos', () => {
+  for (const [nombre, { valor }] of Object.entries(RITMOS)) {
+    const c = nuevo({ ritmo: valor });
+    c.estado.rival.vida = ENEMIGOS.polilla.vida * ENEMIGOS.polilla.furia + 1;
+    c.lanzar('chispa', 1);
+    assert.equal(c.estado.rival.furioso, true, nombre);
+    c.hasta('prepara');
+    c.lanzar('halo', 1);
+    assert.ok(c.hasta('bloqueo', 6), nombre);
+    assert.equal(c.estado.jugador.vida, 100, nombre);
+  }
+});
+
+test('cambiar de ritmo ida y vuelta no regala Halo, y no toca la coraza de Roco', () => {
+  const c = nuevo({ ritmo: RITMOS.normal.valor, companero: COMPANEROS.roco });
+  c.lanzar('halo', 1);
+  const antes = { ...c.estado.jugador.escudo };
+  for (const r of ['tranquilo', 'dificil', 'tranquilo', 'normal']) c.ponerRitmo(RITMOS[r].valor);
+  assert.ok(Math.abs(c.estado.jugador.escudo.t - antes.t) < 1e-9);
+  assert.ok(Math.abs(c.estado.jugador.escudo.dura - antes.dura) < 1e-9);
+
+  c.estado.jugador.carga = 100;
+  c.llamarCompanero();
+  c.ponerRitmo(RITMOS.dificil.valor);
+  assert.equal(c.estado.jugador.escudo.total, true);
+  assert.equal(c.estado.jugador.escudo.t, COMPANEROS.roco.efecto.valor);
+});

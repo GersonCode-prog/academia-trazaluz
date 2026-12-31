@@ -105,3 +105,51 @@ test('El nombre cambia con el hechicero solo si salió de él', async () => {
   assert.equal(enCaja().personaje, 'tadeo');
   assert.equal(enCaja().companero, 'roco');
 });
+
+test('La ropa de cada hechicero sigue puesta al cerrar, abrir y cambiar de hechicero', async () => {
+  const antes = await abrir({ ...DE_LA_0_1_0, personaje: 'coralia' });
+  const mezcla = { prenda: 'vitral', tunica: 'farero', botas: 'jardin' };
+  antes.ponerRopa(mezcla);
+  antes.elegirPersonaje('bruno');
+
+  const juego = await abrir();
+  assert.deepEqual(juego.ropaPuesta(), { prenda: 'bruno', tunica: 'bruno', botas: 'bruno' });
+  assert.deepEqual(juego.ropaPuesta('coralia'), mezcla);
+  juego.elegirPersonaje('coralia');
+  assert.deepEqual(juego.ropaPuesta(), mezcla);
+  assert.deepEqual(enCaja().pisos, DE_LA_0_1_0.pisos);
+});
+
+test('Mirar o mezclar la ropa sin tocar "Listo" no cambia lo guardado', async () => {
+  const juego = await abrir({ ...DE_LA_0_1_0, personaje: 'nima', ropa: { nima: { prenda: 'farero', tunica: 'nima', botas: 'nima' } } });
+  juego.ropaPuesta().prenda = 'tormenta'; // el guardarropa mezcla sobre esta copia
+  juego.guardarPartida();
+  assert.equal(juego.ropaPuesta().prenda, 'farero');
+  assert.equal(enCaja().ropa.nima.prenda, 'farero');
+
+  const elegida = { prenda: 'vitral', tunica: 'vitral', botas: 'vitral' };
+  juego.ponerRopa(elegida);
+  elegida.prenda = 'tormenta'; // seguir mezclando después de guardar tampoco
+  assert.equal(juego.ropaPuesta().prenda, 'vitral');
+});
+
+test('Con la ropa guardada dañada, cada hechicero sale con la suya', async () => {
+  const suya = { prenda: 'tadeo', tunica: 'tadeo', botas: 'tadeo' };
+  for (const ropa of [null, 'vitral', 7, [], { tadeo: null }, { tadeo: 'vitral' }, { tadeo: {} }, { tadeo: { prenda: 4, tunica: null } }]) {
+    const juego = await abrir({ ...DE_LA_0_1_0, personaje: 'tadeo', ropa });
+    assert.equal(juego.partida.nombre, 'Luz');
+    assert.deepEqual(juego.ropaPuesta(), suya, JSON.stringify(ropa));
+  }
+});
+
+test('Empezar de cero también quita la ropa puesta y el nombre prestado', async () => {
+  const juego = await abrir({ ...DE_LA_0_1_0, nombre: 'Nima', nombrePrestado: true, personaje: 'nima' });
+  juego.ponerRopa({ prenda: 'vitral', tunica: 'vitral', botas: 'vitral' });
+  juego.borrarPartida();
+  assert.equal('ropa' in enCaja(), false);
+  assert.equal('nombrePrestado' in enCaja(), false);
+  juego.elegirPersonaje('nima');
+  juego.empezarPartida({ nombre: 'Luz', companero: 'roco' });
+  juego.elegirPersonaje('bruno');
+  assert.equal(enCaja().nombre, 'Luz');
+});
