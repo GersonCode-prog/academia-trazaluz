@@ -23,4 +23,4 @@ Ninguna por ahora.
 
 ## Para decidir con Gerson
 
-Ninguna por ahora.
+- [ ] **Proyecto de Supabase para el PvP en línea.** Hace falta antes de los turnos 8 y 9 de `PLAN.md`: la dirección del proyecto y la clave pública (publishable o anon). Nunca la clave secreta, porque este repositorio es público.

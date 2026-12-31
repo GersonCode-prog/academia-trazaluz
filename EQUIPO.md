@@ -14,6 +14,10 @@ Cuatro agentes trabajan por turnos cada madrugada. Ninguno recuerda la noche ant
 - `desarrollo`: aquí trabaja el equipo.
 - `main`: lo que ve la gente. Solo el Probador pasa cambios aquí, cuando QA y él aprueban.
 
+## En qué se enfoca el equipo
+
+Personajes con distintas ropas, monedas, hechizos, varitas y PvP. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿dan ganas de conseguir lo siguiente?, ¿gana quien dibuja mejor?
+
 ## Orden de trabajo del programador
 
 1. Errores **graves** y **normales** de `PENDIENTES.md`.
