@@ -2,10 +2,11 @@
 
 ## Ronda actual
 
-- Fecha: 30 de diciembre de 2026
+- Fecha y ronda: 30 de diciembre de 2026, base
 - Programador: listo (base 0.1.0)
-- QA: sin revisar
-- Probador: sin revisar
+- QA: aprobado (la base ya está publicada)
+- Commit que revisó QA: la base
+- Probador: aprobado (la base ya está publicada)
 - Publicado en `main`: sí, base 0.1.0
 
 ## Errores para el programador

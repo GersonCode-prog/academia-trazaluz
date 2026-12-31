@@ -1,13 +1,13 @@
 # Cómo trabaja el equipo
 
-Cuatro agentes trabajan por turnos cada madrugada. Ninguno recuerda la noche anterior: todo lo que se pasan queda escrito en [PENDIENTES.md](PENDIENTES.md).
+Cuatro agentes trabajan cada madrugada en **tres rondas**. En cada ronda se programa un turno de `PLAN.md`, se revisa, se juega y se publica. Al final de la noche, Mejoras propone y resume. Ninguno recuerda lo anterior: todo lo que se pasan queda escrito en [PENDIENTES.md](PENDIENTES.md).
 
-| Hora (Guatemala) | Agente | Qué hace | Qué no hace |
+| Horas (Guatemala) | Agente | Qué hace | Qué no hace |
 |---|---|---|---|
-| 1:20 | **Programador** | Corrige lo que le reportaron y avanza un turno de `PLAN.md` | No publica |
-| 2:50 | **QA** | Revisa el código, agrega pruebas automáticas y aprueba o rechaza | No corrige el juego |
-| 4:10 | **Probador** | Juega en tres medidas de celular. Si todo está bien, publica | No corrige el juego |
-| 5:20 | **Mejoras** | Busca qué haría mejor el juego y se lo pasa al programador | No programa |
+| 0:10, 2:10 y 4:10 | **Programador** | Corrige lo que le reportaron y avanza un turno de `PLAN.md` | No publica |
+| 1:05, 3:05 y 5:05 | **QA** | Revisa el código, agrega pruebas automáticas y aprueba o rechaza | No corrige el juego |
+| 1:40, 3:40 y 5:40 | **Probador** | Juega en tres medidas de celular. Si todo está bien, publica | No corrige el juego |
+| 6:20 | **Mejoras** | Busca qué haría mejor el juego y se lo pasa al programador | No programa |
 
 ## Ramas
 
@@ -18,11 +18,19 @@ Cuatro agentes trabajan por turnos cada madrugada. Ninguno recuerda la noche ant
 
 Personajes con distintas ropas, monedas, hechizos, varitas y PvP. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿dan ganas de conseguir lo siguiente?, ¿gana quien dibuja mejor?
 
+## Para que las rondas no se encimen
+
+- Cada agente revisa primero "Ronda actual" en `PENDIENTES.md`. Si el anterior no ha terminado, espera un poco y vuelve a mirar.
+- Una ronda está **cerrada** cuando el Probador escribió "aprobado" o "rechazado".
+- Si la ronda sigue abierta y el último commit de `desarrollo` tiene más de 100 minutos, se da por abandonada y el programador empieza otra.
+- QA anota el commit exacto que revisó. El Probador solo publica si después de ese commit no cambió nada del juego.
+- Antes de cada push: `git fetch` y rebase. Nunca push forzado.
+
 ## Orden de trabajo del programador
 
 1. Errores **graves** y **normales** de `PENDIENTES.md`.
-2. Hasta **dos** mejoras de la lista, empezando por la primera.
-3. El primer turno sin marcar de `PLAN.md`. Uno solo. Si los errores ocuparon la noche, el turno queda para la siguiente.
+2. **Una** mejora de la lista: la primera.
+3. El primer turno sin marcar de `PLAN.md`. Uno solo por ronda. Si los errores ocuparon la ronda, el turno queda para la siguiente.
 
 ## Qué significa cada nivel
 
