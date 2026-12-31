@@ -36,3 +36,21 @@ test('Se respeta el hechicero elegido, uno desconocido vuelve a Nima y sin parti
   assert.equal(ponerAlDia({ nombre: '', personaje: null }).personaje, null);
   assert.equal(ponerAlDia({ nombre: '', personaje: 'tadeo' }).personaje, 'tadeo');
 });
+
+test('Los nombres de los hechiceros caben donde se escribe el nombre de quien juega', () => {
+  // Quien no escribe nombre usa el de su hechicero, y el campo admite 12 letras.
+  for (const id of ORDEN_PERSONAJES) assert.ok(PERSONAJES[id].nombre.length <= 12, id);
+});
+
+test('Los dibujos de los hechiceros no dependen de nada de afuera ni repiten nombres internos', () => {
+  for (const id of ORDEN_PERSONAJES) {
+    for (const parte of ['frente', 'espalda', 'brazo']) {
+      const clave = PERSONAJES[id][parte];
+      const svg = readFileSync(new URL(`../src/arte/${clave}.svg`, import.meta.url), 'utf8');
+      assert.doesNotMatch(svg, /<script|<image|<foreignObject|<text|href="(?!#)|url\((?!#)/, clave);
+      const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, `${clave}: id repetido`);
+      for (const [, usado] of svg.matchAll(/(?:url\(#|href="#)([^)"]+)/g)) assert.ok(ids.includes(usado), `${clave}: falta ${usado}`);
+    }
+  }
+});
