@@ -4,6 +4,7 @@ import { cargarPersonaje } from '../arte/cargar.js';
 import { conversar, quitar } from '../interfaz/capa.js';
 import { pantallaMercado, pantallaTienda } from '../interfaz/tienda.js';
 import { pantallaAjustes, pantallaCompanero, pantallaFaro, pantallaPersonaje, pantallaTitulo } from '../interfaz/inicio.js';
+import { usarInvitacion, verInvitacion } from '../interfaz/sala.js';
 import { extrasPuestos, partida, ropaPuesta } from '../nucleo/guardado.js';
 import { ponerMusica, suena } from '../nucleo/sonido.js';
 
@@ -115,6 +116,7 @@ export class Faro extends Base {
     this.moverTorre('titulo', true);
     const raiz = pantallaTitulo({
       conPartida: Boolean(partida.nombre),
+      invitado: Boolean(verInvitacion()),
       alJugar: () => {
         quitar(raiz);
         if (partida.nombre) this.verMapa(); else this.primerDia();
@@ -150,6 +152,8 @@ export class Faro extends Base {
   }
 
   verMapa(yaEsta = false) {
+    // Llegó con el enlace de un amigo y ya sabe trazar: a la sala.
+    if (partida.practica && verInvitacion()) { this.scene.start('Arena', { codigo: usarInvitacion() }); return; }
     this.moverTorre('mapa', yaEsta);
     this.mapa = pantallaFaro({
       alPiso: (p) => {

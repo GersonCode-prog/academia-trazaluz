@@ -2,6 +2,22 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Turno 8b: retar a un amigo, las pantallas (1 de enero de 2027, ronda 3)
+
+**Hecho**
+- **Retar a un amigo**, desde "Duelo de magos": una sala con código de cinco lentes de faro y enlace para copiar o compartir, o entrar escribiendo (o pegando) el código. Con el enlace se entra directo.
+- El duelo entre dos personas en la misma azotea, sin pausa ni cámara lenta. Del otro se ve una luz inquieta mientras dibuja, sin saber qué; Eco se la corta.
+- Cuatro gestos, "Esperando a..." si el otro cambia de aplicación, y revancha si los dos la piden. Sin monedas ni racha.
+- Quien se va más de 15 segundos pierde. Se corrigieron los cuatro errores leves que había en la lista.
+
+**Probado**
+- 8 pruebas automáticas nuevas (181 en total).
+- En navegador, con dos ventanas de medidas distintas (390 x 844 con 375 x 553, y 412 x 915 con 393 x 671): duelo con trazos, Eco, choque, gestos, ausencia corta y larga, salir, ganar y perder de los dos lados, y revancha. También sala que no existe, cancelar, irse en la presentación y alguien nuevo con enlace. Duelo contra el juego y pausa en 375 x 553. Sin errores en la consola.
+
+**Pendiente**
+- Las salas solo conectan **dos ventanas del mismo navegador**. Para jugar entre dos teléfonos falta el turno 8c, que necesita los datos de Supabase. La pantalla lo avisa.
+- Probar compartir el enlace en un teléfono real.
+
 ## Turno 8a: conexión para retar a un amigo, y correcciones (1 de enero de 2027, ronda 2)
 
 **Hecho**

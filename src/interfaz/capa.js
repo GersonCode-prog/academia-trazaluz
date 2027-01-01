@@ -92,6 +92,9 @@ export const ICONO = {
   ajustes: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h9v3H3zM18 5h3v3h-3zM13 3h4v7h-4zM3 16h3v3H3zM12 16h9v3h-9zM7 14h4v7H7z"/></svg>',
   ropa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2a3.4 3.4 0 0 1 1.5 6.45v1.05l8.6 6.1c1.5 1.1.8 3.4-1.1 3.4H3c-1.9 0-2.6-2.3-1.1-3.4l8.7-6.1V7.9c0-.7.5-1.1 1-1.3a1.1 1.1 0 1 0-.9-1.5l-2.6-.5A3.6 3.6 0 0 1 12 2.2zM12 12l-6.3 4.5h12.6z"/></svg>',
   duelo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 2.4 14.6 14l2-2 1.5 1.5-1.9 1.9 4.2 4.2-1.5 1.6-4.3-4.2-1.9 1.9-1.5-1.5 1.8-1.8L2.6 4zM19.8 2.4 21.4 4l-5.7 6.3-1.6-1.6zM9.3 13.9l1.6 1.6-1.3 1.6 1.4 1.4-1.5 1.5-1.8-1.8-4.1 4-1.6-1.6 4.2-4-1.9-1.9 1.5-1.5 1.9 1.9z"/></svg>',
+  amigos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 3.2a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2zM16.8 5a3.1 3.1 0 1 1 0 6.2 3.1 3.1 0 0 1 0-6.2zM.8 20.5c0-4.9 2.6-8.2 6.7-8.2s6.7 3.3 6.7 8.2zM16 20.5c0-2.9-.7-5.3-2.1-7a5.6 5.6 0 0 1 2.9-.8c3.8 0 6.4 2.9 6.4 7.8z"/></svg>',
+  charla: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3h15A2.5 2.5 0 0 1 22 5.5v8a2.5 2.5 0 0 1-2.5 2.5H12l-6 5v-5H4.5A2.5 2.5 0 0 1 2 13.5v-8A2.5 2.5 0 0 1 4.5 3z"/></svg>',
+  salir: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h10v5h-3V6H6v12h4v-2h3v5H3zM15 6.5 21.5 12 15 17.5v-3.8H8.5v-3.4H15z"/></svg>',
   candado: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0z"/></svg>',
 };
 

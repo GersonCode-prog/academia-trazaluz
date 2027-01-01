@@ -9,6 +9,7 @@ import { NIVELES } from '../nucleo/bot.js';
 import { cambiarHechizo, extrasPuestos, hechizosFuera, misDuelos, misHechizos, partida, ropaPuesta, sabeHechizo } from '../nucleo/guardado.js';
 
 export const foto = (m) => imagenHechicero(m.id, m.ropa, { varita: m.varita, accesorios: m.accesorios });
+export const nombreDe = (m) => m.nombre ?? PERSONAJES[m.id].nombre; // los amigos traen el suyo
 export const yoMago = () => ({ id: partida.personaje, ropa: ropaPuesta(), ...extrasPuestos() });
 
 // Las figuras de unos hechizos, en fila y cada una de su color.
@@ -17,7 +18,7 @@ const nombrar = (ids) => ids.map((id) => HECHIZOS[id].nombre).join(', ');
 
 // Los tres rivales y uno sorpresa. "elegido" es la posición marcada al abrir. Con
 // "verHechizos" se abre de una vez la ventana de los cuatro hechizos.
-export function pantallaRivales({ rivales, elegido = 0, verHechizos = false, alElegir, alVolver, alAprender }) {
+export function pantallaRivales({ rivales, elegido = 0, verHechizos = false, alElegir, alVolver, alAprender, alAmigo }) {
   let cual = elegido;
   const { ganados, racha, mejorRacha } = misDuelos();
   const cuenta = racha > 1 ? `Llevas ${racha} victorias seguidas` : ganados ? `${ganados} ${ganados === 1 ? 'duelo ganado' : 'duelos ganados'}${mejorRacha > 1 ? `, mejor racha: ${mejorRacha}` : ''}` : 'Elige a tu rival';
@@ -27,6 +28,7 @@ export function pantallaRivales({ rivales, elegido = 0, verHechizos = false, alE
   ];
   const raiz = montar('rivales', `
     <button class="redondo" id="volver" type="button" aria-label="Volver al faro">${ICONO.atras}</button>
+    <button id="retar" type="button">${ICONO.amigos}<span>Retar a un amigo</span></button>
     <header><h2>Duelo de magos</h2><p>${cuenta}</p></header>
     <div class="retadores" role="group" aria-label="Rivales">${tarjetas.map((t, i) => `
       <button type="button" class="retador ${t.clase}" data-i="${i}" aria-pressed="false">
@@ -54,6 +56,7 @@ export function pantallaRivales({ rivales, elegido = 0, verHechizos = false, alE
   const una = (accion) => () => { if (hecho) return; hecho = true; quitar(raiz); accion(); };
   alTocar(raiz.querySelector('#listo'), una(() => alElegir(cual < rivales.length ? rivales[cual] : null, cual)));
   alTocar(raiz.querySelector('#volver'), una(alVolver));
+  alTocar(raiz.querySelector('#retar'), una(alAmigo));
   alTocar(boton, abrir);
   marcar();
   pintarBoton();
@@ -111,12 +114,14 @@ function pantallaHechizos({ rival, alCerrar, alAprender }) {
 export function presentar(rival, yo, ms = 2300) {
   return new Promise((resolver) => {
     const raiz = montar('frente-a-frente', `
-      <div class="lado de-rival" style="--v:${VARITAS[rival.varita].css}"><img src="${foto(rival)}" alt=""><p><b>${PERSONAJES[rival.id].nombre}</b><small>Varita de ${VARITAS[rival.varita].nombre}</small><em>${rival.saludo}</em></p></div>
+      <div class="lado de-rival" style="--v:${VARITAS[rival.varita].css}"><img src="${foto(rival)}" alt=""><p><b></b><small>Varita de ${VARITAS[rival.varita].nombre}</small>${rival.saludo ? `<em>${rival.saludo}</em>` : ''}</p></div>
       <div class="lado de-yo" style="--v:${VARITAS[yo.varita].css}"><img src="${foto(yo)}" alt=""><p><b></b><small>Varita de ${VARITAS[yo.varita].nombre}</small></p></div>
       <i class="raya" aria-hidden="true"></i><span class="versus" aria-hidden="true">VS</span>`, { reposo: 500 });
-    const nombre = raiz.querySelector('.de-yo b');
-    nombre.textContent = partida.nombre;
-    nombre.style.setProperty('--letras', String(Math.max(6, partida.nombre.length))); // los nombres largos, más chicos
+    for (const [donde, nombre] of [['.de-yo b', partida.nombre], ['.de-rival b', nombreDe(rival)]]) {
+      const b = raiz.querySelector(donde);
+      b.textContent = nombre;
+      b.style.setProperty('--letras', String(Math.max(6, nombre.length))); // los nombres largos, más chicos
+    }
     let hecho = false;
     const salir = () => { if (hecho) return; hecho = true; clearTimeout(reloj); quitar(raiz); resolver(); };
     const reloj = setTimeout(salir, ms);
@@ -124,22 +129,24 @@ export function presentar(rival, yo, ms = 2300) {
   });
 }
 
+export const rangoDe = (nota) => (nota >= 90 ? 'Sobresaliente' : nota >= 76 ? 'Notable' : nota >= 60 ? 'Bien' : 'Aprobado');
+export const numerosHtml = (r) => `<dl>
+        <div><dt>Precisión</dt><dd>${r.precision}%</dd></div>
+        <div><dt>Choques</dt><dd>${r.choques} de ${r.deChoques}</dd></div>
+        <div><dt>Vida final</dt><dd>${r.vida}%</dd></div>
+        <div><dt>Mejor cadena</dt><dd>${r.cadena}</dd></div>
+      </dl>`;
+
 // Resultado: quién ganó, los números del duelo y las monedas.
 export function pantallaResultado({ r, rival, yo, pago, tienes, alRevancha, alOtro, alFaro, alMeta }) {
   const nombre = PERSONAJES[rival.id].nombre;
   const quien = r.gana ? yo : rival;
   const titulo = r.gana ? '¡Ganaste!' : r.empate ? 'Empate' : `Ganó ${nombre}`;
-  const rango = r.nota >= 90 ? 'Sobresaliente' : r.nota >= 76 ? 'Notable' : r.nota >= 60 ? 'Bien' : 'Aprobado';
   const raiz = montar(`resultado ${r.gana ? 'gana' : 'pierde'}`, `
-    <header><h2>${titulo}</h2><p>${r.gana ? `${rango}, <b class="nota-mago">0</b>` : 'Se apagó tu luz'}</p></header>
+    <header><h2>${titulo}</h2><p>${r.gana ? `${rangoDe(r.nota)}, <b class="nota-mago">0</b>` : 'Se apagó tu luz'}</p></header>
     <div class="campeon"><img src="${foto(quien)}" alt=""><q>${r.gana ? rival.pierde : rival.gana}<cite>${nombre}</cite></q></div>
     <div class="panel" role="dialog" aria-label="Resultado">
-      <dl>
-        <div><dt>Precisión</dt><dd>${r.precision}%</dd></div>
-        <div><dt>Choques</dt><dd>${r.choques} de ${r.deChoques}</dd></div>
-        <div><dt>Vida final</dt><dd>${r.vida}%</dd></div>
-        <div><dt>Mejor cadena</dt><dd>${r.cadena}</dd></div>
-      </dl>
+      ${numerosHtml(r)}
       ${gananciaHtml(pago, tienes, (n) => (rival.sorpresa ? `Con ${n} de premio sorpresa y racha` : `Con ${n} por tu racha`))}
       <p class="consejo"></p>
       <div class="acciones">

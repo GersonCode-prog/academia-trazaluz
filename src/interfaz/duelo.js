@@ -11,12 +11,13 @@ export const fichas = (pie, lista = ORDEN_HECHIZOS) => lista.map((id) => {
 }).join('');
 
 // Barras y botones del duelo. "retratos" ({ rival, yo }) son las caras de los dos magos:
-// solo hacen falta en la azotea.
-export function tableroDuelo({ rival, companero, nombre, hechizos = ORDEN_HECHIZOS, retratos = null, alPausar, alCompanero, alAtajo }) {
+// solo hacen falta en la azotea. Con "salida", el botón de la esquina es para salir: entre
+// dos personas no hay pausa.
+export function tableroDuelo({ rival, companero, nombre, hechizos = ORDEN_HECHIZOS, retratos = null, salida = false, alPausar, alCompanero, alAtajo }) {
   const cara = (src) => (src ? `<span class="busto"><img src="${src}" alt=""></span>` : '');
   const raiz = montar(`tablero${retratos ? ' de-magos' : ''}`, `
-    <div class="rival">${cara(retratos?.rival)}<b>${rival.nombre}</b><div class="barra vida-rival"><i class="rastro"></i><i class="llena"></i></div></div>
-    <button class="redondo esquina" id="pausa" type="button" aria-label="Pausa">${ICONO.pausa}</button>
+    <div class="rival">${cara(retratos?.rival)}<b></b><div class="barra vida-rival"><i class="rastro"></i><i class="llena"></i></div></div>
+    <button class="redondo esquina" id="pausa" type="button" aria-label="${salida ? 'Salir del duelo' : 'Pausa'}">${salida ? ICONO.salir : ICONO.pausa}</button>
     <div class="aviso" aria-live="polite" hidden><span class="aviso-figura"></span><span class="aviso-texto"><b></b><small></small></span></div>
     <div class="mando">
       <div class="estado">
@@ -32,6 +33,7 @@ export function tableroDuelo({ rival, companero, nombre, hechizos = ORDEN_HECHIZ
       <div class="fichas">${fichas((h) => h.efecto, hechizos)}</div>
     </div>`, { reposo: 0 }); // en el duelo se puede tocar desde el primer instante
   raiz.querySelector('.tu-nombre').textContent = nombre;
+  raiz.querySelector('.rival b').textContent = rival.nombre;
   const $ = (s) => raiz.querySelector(s);
   alTocar($('#pausa'), alPausar);
   alTocar($('#companero'), alCompanero, null);

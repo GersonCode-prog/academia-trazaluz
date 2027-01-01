@@ -10,7 +10,8 @@ import { aplicarAjustes, suena, vibrar } from '../nucleo/sonido.js';
 // Las dos Z del nombre son trazos de luz, como los hechizos del juego.
 const Z = '<svg class="zeta" viewBox="0 0 100 100" aria-hidden="true"><path class="z-borde" d="M14 15H86L15 85H88"/><path class="z-luz" d="M14 15H86L15 85H88"/><path class="z-centro" d="M14 15H86L15 85H88"/></svg>';
 
-export function pantallaTitulo({ conPartida, alJugar, alAjustar }) {
+// "invitado": llegó con el enlace de un amigo y todavía le falta aprender en el salón.
+export function pantallaTitulo({ conPartida, invitado = false, alJugar, alAjustar }) {
   const raiz = montar('titulo', `
     <h1 class="logo" aria-label="Academia Trazaluz">
       <span class="academia" aria-hidden="true">Academia</span>
@@ -18,7 +19,7 @@ export function pantallaTitulo({ conPartida, alJugar, alAjustar }) {
     </h1>
     <div class="pie">
       <button class="boton" id="jugar" type="button">${conPartida ? 'Continuar' : 'Empezar'}</button>
-      <p>Dibuja hechizos con el dedo</p>
+      <p>${invitado ? 'Te invitaron a un duelo. Primero, el salón' : 'Dibuja hechizos con el dedo'}</p>
     </div>
     <button class="redondo esquina" id="ajustes-titulo" type="button" aria-label="Ajustes">${ICONO.ajustes}</button>`);
   alTocar(raiz.querySelector('#jugar'), alJugar);
@@ -178,13 +179,13 @@ export function pantallaFaro({ alPiso, alArena, alPersonaje, alMercado, alRopa, 
 }
 
 // Ajustes. Con "enDuelo" también sirve de pausa.
-// "alSalirSePierde" es lo que se avisa junto al botón de salir.
-export function pantallaAjustes({ enDuelo = false, conRitmo = true, alSalirSePierde = '', alCerrar, alSalir, alBorrar }) {
+// "alSalirSePierde" es lo que se avisa junto al botón de salir, y "titulo" cambia el de la pausa.
+export function pantallaAjustes({ enDuelo = false, conRitmo = true, titulo = enDuelo ? 'Pausa' : 'Ajustes', alSalirSePierde = '', alCerrar, alSalir, alBorrar }) {
   const a = partida.ajustes;
   const marca = (id, texto) => `<li><button type="button" role="switch" id="aj-${id}" aria-checked="${a[id]}"><span>${texto}</span><i></i></button></li>`;
   const raiz = montar(enDuelo ? 'velo pausa' : 'velo', `
-    <div class="panel" role="dialog" aria-label="${enDuelo ? 'Pausa' : 'Ajustes'}">
-      <h2>${enDuelo ? 'Pausa' : 'Ajustes'}</h2>
+    <div class="panel" role="dialog" aria-label="${titulo}">
+      <h2>${titulo}</h2>
       <ul class="marcas">${marca('musica', 'Música')}${marca('efectos', 'Efectos')}${marca('vibracion', 'Vibración')}</ul>
       ${conRitmo ? `<p class="rotulo">Ritmo del enemigo</p>
       <div class="ritmos" role="group" aria-label="Ritmo del enemigo">${Object.entries(RITMOS).map(([k, r]) => `<button type="button" data-ritmo="${k}" aria-pressed="${a.ritmo === k}">${r.nombre}</button>`).join('')}</div>` : ''}

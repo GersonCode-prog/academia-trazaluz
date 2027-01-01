@@ -1,5 +1,6 @@
 import { Base, NITIDEZ } from './Base.js';
 import { cargarArte, cargarPersonaje } from '../arte/cargar.js';
+import { usarInvitacion } from '../interfaz/sala.js';
 import { extrasPuestos, partida, ropaPuesta } from '../nucleo/guardado.js';
 
 // Prepara dibujos y letras antes de abrir el faro.
@@ -24,6 +25,9 @@ export class Carga extends Base {
       return;
     }
     document.getElementById('espera')?.remove();
-    this.scene.start('Faro');
+    // Con el enlace de un amigo se entra directo a su sala. Quien todavía no pasa por el salón
+    // va primero ahí: ver "verMapa" en Faro.js.
+    const codigo = partida.nombre && partida.practica ? usarInvitacion() : null;
+    if (codigo) this.scene.start('Arena', { codigo }); else this.scene.start('Faro', {});
   }
 }

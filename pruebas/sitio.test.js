@@ -37,6 +37,24 @@ test('Con varios a la vez, el nuevo no tapa a ninguno ni se sale de la pantalla'
   }
 });
 
+test('En los duelos, un aviso que se hace a un lado no se mete detrás del tablero', () => {
+  const techo = 780;
+  const uno = cajaLetrero({ x: 420, y: techo - 60, ancho: 400, alto: 46, sube: 40 });
+  const dos = cajaLetrero({ x: 420, y: techo - 60, ancho: 340, alto: 46, sube: 40 });
+  const final = mover(dos, buscarSitio(dos, [uno], { ...LIMITES, y1: techo }));
+  assert.equal(chocan(final, uno), false);
+  assert.ok(final.y1 <= techo);
+});
+
+test('Lo que tapa un cartel se corre de lado sin cambiar de altura', () => {
+  const cartel = { x0: 16, x1: 418, y0: 420, y1: 640 };
+  const numero = cajaLetrero({ x: 300, y: 560, ancho: 110, alto: 60, sube: 56 });
+  const p = buscarSitio(numero, [cartel], { x0: 10, x1: 710, y0: Infinity, y1: -Infinity });
+  assert.equal(p.dy, 0);
+  assert.equal(chocan(mover(numero, p), cartel), false);
+  assert.ok(mover(numero, p).x1 <= 710);
+});
+
 test('Si ya no cabe en ningún lado, se queda donde iba', () => {
   const caja = cajaLetrero({ x: 360, y: 590, ancho: 300, alto: 60, sube: 40 });
   assert.deepEqual(buscarSitio(caja, [LIMITES], LIMITES), { dx: 0, dy: 0 });

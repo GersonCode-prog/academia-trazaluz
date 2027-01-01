@@ -1,5 +1,5 @@
-// Los magos contra los que se juega en la azotea. Cuando el duelo sea entre personas,
-// aquí no cambia nada: esto es solo para los rivales que maneja el juego.
+// Los magos contra los que se juega en la azotea: solo los que maneja el juego. Cuando se reta
+// a un amigo, su mago llega por la sala (ver "limpiarFicha" en nucleo/red.js).
 import { ACCESORIOS, ORDEN_ACCESORIOS } from './accesorios.js';
 import { ORDEN_COMPANEROS } from './companeros.js';
 import { HECHIZO_FIJO, HECHIZOS_DE_MAGO, HECHIZOS_DE_SIEMPRE } from './hechizos.js';

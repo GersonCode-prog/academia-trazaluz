@@ -7,6 +7,7 @@ import './estilos/base.css';
 import './estilos/pantallas.css';
 import './estilos/mercado.css';
 import './estilos/arena.css';
+import './estilos/sala.css';
 import { ANCHO, ALTO_MIN, NITIDEZ } from './config.js';
 import { cargarPartida } from './nucleo/guardado.js';
 import { despertarSonido } from './nucleo/sonido.js';

@@ -60,6 +60,11 @@ export class Base extends Phaser.Scene {
     if (!MENOS_MOVIMIENTO) this.cameras.main.shake(ms, fuerza, true);
   }
 
+  // Hasta dónde pueden bajar los letreros al hacerse a un lado: en los duelos, el tablero.
+  get pisoLetreros() { return this.alto; }
+  // Cajas que los letreros tampoco deben tapar, además de los otros letreros.
+  cajasFijas() { return []; }
+
   // Número o palabra que salta y se desvanece. Si hay otro en su lugar, se hace a un lado.
   letrero(x, y, texto, { color = '#fff3e1', medida = 44, sube = 90, ms = 850, borde = '#0b2a2e' } = {}) {
     const t = this.add.text(x, y, texto, {
@@ -69,8 +74,8 @@ export class Base extends Phaser.Scene {
     const mide = { ancho: t.width, alto: t.height };
     const px = Phaser.Math.Clamp(x, medio, ANCHO - medio);
     this.letreros = this.letreros.filter((l) => l.t.active && l.t.alpha > 0.3);
-    const ocupadas = this.letreros.map((l) => cajaLetrero({ x: l.t.x, y: l.t.y, ...l.mide, sube: l.t.y - l.fin }));
-    const { dx, dy } = buscarSitio(cajaLetrero({ x: px, y, ...mide, sube }), ocupadas, { x0: 10, x1: ANCHO - 10, y0: 0, y1: this.alto });
+    const ocupadas = [...this.letreros.map((l) => cajaLetrero({ x: l.t.x, y: l.t.y, ...l.mide, sube: l.t.y - l.fin })), ...this.cajasFijas()];
+    const { dx, dy } = buscarSitio(cajaLetrero({ x: px, y, ...mide, sube }), ocupadas, { x0: 10, x1: ANCHO - 10, y0: 0, y1: this.pisoLetreros });
     y += dy;
     t.setPosition(px + dx, y).setScale(0.4);
     this.letreros.push({ t, mide, fin: y - sube });

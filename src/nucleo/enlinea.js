@@ -19,6 +19,7 @@ export const ENLINEA = {
   calla: 1.5, // sin saber nada en este tiempo, el invitado pide que le repitan
   entreEmpujes: 0.22, // en el choque nadie traza más rápido que esto
   trazo: 3, // lo que se supone que tarda un dedo, mientras no se sepa más
+  olvida: 6, // un trazo que dura esto ya no cuenta: quizá se perdió el aviso de que lo soltó
   confirma: 1, // lo que tarda el invitado en dejar de creerle a sus propias cuentas
 };
 
@@ -141,12 +142,14 @@ function anfitrion({ sala, yo, rival, ronda = 1, avisar = () => {}, ...extra }) 
   return {
     ...duelo,
     listo() { if (!listos.yo) { listos.yo = true; empezar(); } },
-    trazar: (...datos) => puede() && duelo.trazar(...datos),
+    trazar: (lado, id, dura = ENLINEA.trazo) => puede() && duelo.trazar(lado, id, dura),
     lanzar: (...datos) => (puede() ? duelo.lanzar(...datos) : { ok: false, motivo: 'espera' }),
     llamarCompanero: (...datos) => puede() && duelo.llamarCompanero(...datos),
     actualizar(dt) {
       pasado += dt;
       if (puede()) duelo.actualizar(dt);
+      const { trazo } = e.lados.rival;
+      if (trazo && (sala.estado !== 'juntos' || trazo.t > ENLINEA.olvida)) { duelo.soltarTrazo('rival'); pendiente = true; }
       if (pendiente || pasado - enviado >= ENLINEA.cada) mandar();
     },
   };

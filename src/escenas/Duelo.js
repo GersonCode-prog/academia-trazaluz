@@ -144,6 +144,8 @@ export class Duelo extends Base {
     this.luzAmigo = this.brillo(0, 0, 110, this.companero.color, 0).setDepth(22);
   }
 
+  get pisoLetreros() { return this.techoMando ?? this.alto; }
+
   colocar() {
     const h = this.alto;
     // Medida real del tablero de abajo (incluye la barra del teléfono).

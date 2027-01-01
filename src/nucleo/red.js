@@ -84,8 +84,9 @@ const relojReal = {
 // Quien abre la sala ("anfitrion") lleva las reglas; quien entra con el código es el invitado.
 // "estado" pasa de 'esperando' a 'juntos'; si el otro se calla, a 'inquieto' (y regresa solo a
 // 'juntos' si vuelve); y termina en 'cerrada'. "avisar" cuenta lo que pasa:
-//   juntos { otro }, inquieto, vuelve, gesto { gesto }
-//   cerrada { motivo }: 'noHay', 'llena', 'version', 'seFue' (el otro) o 'salir' (uno mismo)
+//   juntos { otro }, inquieto, vuelve, gesto { gesto }, revancha { ronda } (la que quiere el otro)
+//   cerrada { motivo }: 'noHay', 'llena', 'version', 'seFue' (el otro), 'tardaste' (uno mismo
+//   dejó el juego demasiado tiempo) o 'salir' (uno mismo, a propósito)
 export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo), reloj = relojReal, avisar = () => {}, azar = Math.random }) {
   const yo = `${anfitrion ? 'a' : 'i'}${Math.floor(azar() * 1e9).toString(36)}${Math.floor(azar() * 1e9).toString(36)}`;
   const mia = limpiarFicha(ficha);
@@ -94,6 +95,9 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
   let suyo = null; // su identificador
   let escucha = null;
   let fuera = false; // quien juega aquí dejó la pantalla un momento
+  let fueraDesde = 0;
+  let latido = desde; // la última vez que esta página hizo algo: si pasó mucho, estuvo dormida
+  let quiere = 0; // la ronda de revancha que se pidió aquí
   let ultimoGesto = -Infinity;
   let gestoRecibido = -Infinity;
 
@@ -104,15 +108,25 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
     anfitrion,
     estado: 'esperando',
     otro: null, // la ficha del otro mago
+    suRevancha: 0, // la ronda que pidió el otro
+    motivo: null, // por qué se cerró
     // Lo del duelo va aparte, para que no se mezcle con lo de la sala.
     mandar: (m) => { if (suyo && !fuera && sala.estado !== 'cerrada') mandar('duelo', { m }); },
     alRecibir: (fn) => { escucha = fn; },
     // Al cambiar de aplicación el juego se detiene: el otro tiene que esperar, aunque esta
-    // página todavía conteste. Se llama con true al irse y con false al volver.
+    // página todavía conteste. Se llama con true al irse y con false al volver, también
+    // mientras se espera a que alguien llegue.
     ausente(si) {
-      if (!suyo || fuera === si || sala.estado === 'cerrada') return;
+      if (fuera === si || sala.estado === 'cerrada') return;
+      if (suyo && demasiado()) { irse(); return; }
       fuera = si;
-      mandar(si ? 'ausente' : 'late');
+      fueraDesde = reloj.ahora();
+      if (suyo) estoy();
+    },
+    // La revancha empieza cuando los dos pidieron la misma ronda.
+    pedirRevancha(ronda) {
+      quiere = ronda;
+      if (suyo && sala.estado !== 'cerrada') estoy();
     },
     gesto(cual) {
       if (sala.estado !== 'juntos' || !Object.hasOwn(GESTOS, cual) || reloj.ahora() - ultimoGesto < RED.entreGestos) return false;
@@ -127,9 +141,16 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
     },
   };
 
+  // "Aquí sigo", o "salí un momento". Repite lo de la revancha, por si se perdió en el camino.
+  const estoy = () => mandar(fuera ? 'ausente' : 'late', { quiere });
+  // Quien estuvo fuera demasiado tiempo es quien se fue, aunque al volver no haya visto el aviso.
+  const demasiado = () => (fuera && reloj.ahora() - fueraDesde >= RED.ido) || reloj.ahora() - latido >= RED.ido;
+  const irse = () => { mandar('adios'); cerrar('tardaste'); };
+
   function cerrar(motivo) {
     if (sala.estado === 'cerrada') return;
     sala.estado = 'cerrada';
+    sala.motivo = motivo;
     parar();
     canal.cerrar();
     avisar('cerrada', { motivo });
@@ -145,6 +166,7 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
     suyo = m.de;
     sala.otro = limpiarFicha(m.ficha);
     sala.estado = 'juntos';
+    latido = fueraDesde = reloj.ahora(); // lo que se esperó antes no cuenta
     avisar('juntos', { otro: sala.otro });
   }
 
@@ -162,6 +184,7 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
       if (!suyo) juntar(m);
       visto = reloj.ahora();
       mandar('pasa', { ficha: mia }); // otra vez si ya había entrado: quizá no le llegó
+      if (fuera) estoy();
       return;
     }
     if (!suyo) {
@@ -174,7 +197,11 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
     if (m.t === 'ausente') { inquietar(); return; }
     visto = reloj.ahora();
     if (sala.estado === 'inquieto') { sala.estado = 'juntos'; avisar('vuelve', {}); }
-    if (m.t === 'adios') cerrar('seFue');
+    if (m.t === 'adios') cerrar(m.ido === true ? 'tardaste' : 'seFue'); // "ido": se cansó de esperar
+    if (m.t === 'late' && Number.isInteger(m.quiere) && m.quiere !== sala.suRevancha) {
+      sala.suRevancha = m.quiere;
+      avisar('revancha', { ronda: m.quiere });
+    }
     if (m.t === 'duelo') escucha?.(m.m);
     if (m.t === 'gesto' && typeof m.gesto === 'string' && Object.hasOwn(GESTOS, m.gesto) && visto - gestoRecibido >= RED.entreGestos * 0.6) {
       gestoRecibido = visto;
@@ -189,8 +216,10 @@ export function abrirSala({ codigo, anfitrion, ficha, canal = canalLocal(codigo)
       if (ahora - desde >= RED.buscando) cerrar('noHay'); else mandar('hola', { ficha: mia });
       return;
     }
-    mandar(fuera ? 'ausente' : 'late');
-    if (ahora - visto >= RED.ido) { mandar('adios'); cerrar('seFue'); } else if (ahora - visto >= RED.inquieto) inquietar();
+    if (demasiado()) { irse(); return; }
+    latido = ahora;
+    estoy();
+    if (ahora - visto >= RED.ido) { mandar('adios', { ido: true }); cerrar('seFue'); } else if (ahora - visto >= RED.inquieto) inquietar();
   };
   const parar = reloj.cada(RED.late, latir);
   latir();

@@ -53,6 +53,16 @@ En el mapa, "Duelo de magos" abre la azotea. Hay tres rivales (fácil, normal y 
 - **Choque de luz:** si dos Chispas se encuentran en el aire, los dos empujan la misma luz. Traza la figura que aparece, limpio y seguido: la luz se va contra quien dibuja peor.
 - El duelo dura 90 segundos. Si nadie ha caído, hay un último choque y quien lo gane, gana.
 
+### Retar a un amigo
+
+En "Duelo de magos", "Retar a un amigo" abre una sala. Quien la abre le pasa el código de cinco letras o el enlace a quien va a entrar.
+
+- **Por ahora solo conecta dos ventanas del mismo navegador.** Para jugar entre dos teléfonos faltan los datos de Supabase en `src/datos/conexion.js`.
+- Son las mismas reglas, sin pausa ni cámara lenta. Ves cuándo el otro está dibujando, pero no qué.
+- Toca tu cara en el tablero para mandar un gesto.
+- Si alguien cambia de aplicación, el duelo espera 15 segundos. Si no vuelve, pierde.
+- No da monedas ni cambia la racha.
+
 ### Monedas y mercado
 
 Las monedas se ganan jugando y no se venden con dinero real. Contra la polilla son tantas como tu nota; contra otro mago, 40, 70 o 110 según el rival, y un poco más por cada victoria seguida. Perder también da algunas.
@@ -71,10 +81,10 @@ El contador de monedas del mapa abre el mercado, con cuatro tiendas. Todo se pru
 ```
 src/
   nucleo/      reglas sin dibujos: trazos, combate, pvp, bot, calificación, monedas, guardado, sonido,
-               y red y enlinea (duelos entre dos teléfonos; todavía sin pantallas)
+               y red y enlinea (duelos entre dos personas)
   datos/       hechizos, hechiceros, rivales, ropa, accesorios, varitas, compañeros, catálogo, pisos y música
   escenas/     pantallas del juego (Phaser): Faro, Salon, Duelo (la polilla) y Arena (otros magos)
-  interfaz/    menús y textos (HTML)
+  interfaz/    menús y textos (HTML); sala.js es la de retar a un amigo
   estilos/     CSS de los menús
   arte/        dibujos en SVG; vestuario.js arma a los hechiceros con ropa.js, accesorios.js y varitas/
 herramientas/  programas que generan los escenarios, la polilla y los íconos

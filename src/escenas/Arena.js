@@ -2,19 +2,23 @@ import { ANCHO, Base, COLOR, MENOS_MOVIMIENTO, NITIDEZ, Phaser } from './Base.js
 import { pintarLuz, Trazador } from './trazador.js';
 import { cargarMagos, cargarPersonaje } from '../arte/cargar.js';
 import { PUNTA_DE_FRENTE } from '../arte/vestuario.js';
-import { conversar } from '../interfaz/capa.js';
-import { foto, pantallaResultado, pantallaRivales, presentar, yoMago } from '../interfaz/arena.js';
+import { callarDialogo, conversar, quitar } from '../interfaz/capa.js';
+import { foto, nombreDe, pantallaResultado, pantallaRivales, presentar, yoMago } from '../interfaz/arena.js';
 import { tableroDuelo } from '../interfaz/duelo.js';
 import { pantallaAjustes } from '../interfaz/inicio.js';
+import { pantallaAmigo, pantallaResultadoAmigo, ponerGestos, porQueSeCerro } from '../interfaz/sala.js';
 import { DONDE } from '../interfaz/tienda.js';
 import { COMPANEROS } from '../datos/companeros.js';
+import { GESTOS } from '../datos/gestos.js';
 import { HECHIZOS } from '../datos/hechizos.js';
-import { PERSONAJES } from '../datos/personajes.js';
 import { rivalesPara, rivalSorpresa } from '../datos/rivales.js';
 import { reglasDe, VARITAS } from '../datos/varitas.js';
 import { crearBot, NIVELES } from '../nucleo/bot.js';
+import { crearDueloEnLinea } from '../nucleo/enlinea.js';
 import { abandonarMago, cobrarMago, guardarPartida, misHechizos, partida } from '../nucleo/guardado.js';
 import { calificarDuelo, crearDuelo, PVP } from '../nucleo/pvp.js';
+import { abrirSala, crearCodigo, enlaceSala } from '../nucleo/red.js';
+import { buscarSitio, cajaLetrero } from '../nucleo/sitio.js';
 import { ponerMusica, ponerTension, suena, vibrar } from '../nucleo/sonido.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
 
@@ -45,14 +49,30 @@ function pintarRayo(g, x0, y0, x1, y1, color, t, grueso = 1) {
   g.lineStyle(10 * grueso, 0xfffef0, 1).lineBetween(x0, y0, x1, y1);
 }
 
-// Duelo de magos en la azotea. Las reglas están en nucleo/pvp.js y el rival lo mueve nucleo/bot.js.
+// Duelo de magos en la azotea. Las reglas están en nucleo/pvp.js y el rival lo mueve nucleo/bot.js,
+// o un amigo desde su teléfono (nucleo/enlinea.js). Entre dos personas el tiempo no se detiene:
+// ni pausa ni cámara lenta.
 export class Arena extends Base {
   constructor() { super('Arena'); }
 
   // Con "rival" entra directo al duelo (revancha); sin él, primero se elige. "verHechizos"
-  // abre la ventana de los hechizos (al volver de aprender uno).
-  create({ rival = null, elegido = 0, verHechizos = false } = {}) {
+  // abre la ventana de los hechizos (al volver de aprender uno). Para retar a un amigo: "codigo"
+  // entra a esa sala, "aviso" abre la pantalla de salas con ese texto, y "sala" con "ronda" es
+  // la revancha.
+  create({ rival = null, elegido = 0, verHechizos = false, codigo = null, aviso = '', sala = null, ronda = 1 } = {}) {
     this.preparar();
+    this.vuelta = (this.vuelta ?? 0) + 1; // la escena se reutiliza: así se sabe si algo es de la vez anterior
+    this.sala = sala;
+    this.ronda = ronda;
+    this.pasaSala = false; // la sala sigue abierta al reiniciar la escena
+    this.enLinea = false;
+    this.empezo = false;
+    this.porque = null;
+    this.amigos = null;
+    this.gestos = null;
+    this.final = null;
+    this.pregunta = null;
+    this.bot = null;
     this.t = 0;
     this.rival = null;
     this.duelo = null;
@@ -76,12 +96,22 @@ export class Arena extends Base {
     this.armarFondo();
     this.colocar();
     this.aparecer();
-    if (rival) this.entrar(rival); else this.elegir(verHechizos);
+    this.alOcultar = () => { if (this.sala) this.ausentar(document.hidden); else if (document.hidden) this.pausar(); };
+    this.alCerrar = () => this.sala?.salir();
+    document.addEventListener('visibilitychange', this.alOcultar);
+    window.addEventListener('pagehide', this.alCerrar);
+    if (sala?.estado === 'cerrada') { this.sala = null; this.retar({ aviso: porQueSeCerro(sala.motivo, { nombre: sala.otro.nombre }) }); }
+    else if (rival) this.entrar(rival);
+    else if (codigo || aviso) this.retar({ codigo, aviso });
+    else this.elegir(verHechizos);
   }
 
   alSalir() {
     document.removeEventListener('visibilitychange', this.alOcultar);
+    window.removeEventListener('pagehide', this.alCerrar);
+    clearTimeout(this.relojGrito);
     this.trazador?.soltar();
+    if (!this.pasaSala) this.dejarSala();
     suena.cortaChoque();
   }
 
@@ -167,11 +197,145 @@ export class Arena extends Base {
       alElegir: (rival, i) => { this.elegido = i; this.entrar(rival ?? rivalSorpresa(partida.personaje)); },
       alVolver: () => this.irA('Faro', { vista: 'mapa' }),
       alAprender: (i) => this.irA('Salon', { desdeArena: { elegido: i } }),
+      alAmigo: () => this.retar(),
     });
+  }
+
+  // ---------- Retar a un amigo ----------
+  retar({ codigo = null, aviso = '' } = {}) {
+    ponerMusica('faro');
+    this.amigos = pantallaAmigo({
+      alAbrir: () => this.conectar(crearCodigo(), true),
+      alEntrar: (c) => this.conectar(c, false),
+      alCancelar: () => this.dejarSala(),
+      alVolver: () => { this.dejarSala(); this.amigos = null; this.elegir(); },
+    });
+    if (codigo) this.conectar(codigo, false); else if (aviso) this.amigos.avisar(aviso);
+  }
+
+  conectar(codigo, anfitrion) {
+    this.dejarSala();
+    const ficha = { ...yoMago(), nombre: partida.nombre, companero: partida.companero, hechizos: misHechizos() };
+    let sala = null;
+    try {
+      // Lo que pasa en la sala llega a los métodos "sala_...", igual que lo del duelo a "al_...".
+      sala = abrirSala({ codigo, anfitrion, ficha, avisar: (tipo, d) => { if (sala && this.sala === sala) this[`sala_${tipo}`]?.(d); } });
+    } catch (error) {
+      console.error(error);
+      this.amigos.avisar('Este navegador no puede abrir salas. Actualízalo o prueba con otro.');
+      return;
+    }
+    this.sala = sala;
+    if (document.hidden) sala.ausente(true);
+    if (anfitrion) this.amigos.esperar(codigo, enlaceSala(codigo, location.href)); else this.amigos.buscar(codigo);
+  }
+
+  // Irse de la sala por decisión propia: desde aquí ya no interesa lo que avise.
+  dejarSala() {
+    const { sala } = this;
+    this.sala = null;
+    sala?.salir();
+  }
+
+  // Al cambiar de aplicación, el otro espera.
+  ausentar(si) {
+    if (si) this.soltarDedo();
+    this.sala.ausente(si);
+  }
+
+  soltarDedo() {
+    if (!this.trazador) return;
+    if (this.trazador.dibujando) { this.trazador.soltar(); this.duelo.soltarTrazo('yo'); }
+    this.tweens.killTweensOf(this.sombra);
+    this.sombra.setAlpha(0);
+  }
+
+  get suNombre() { return this.sala?.otro?.nombre ?? (this.rival ? nombreDe(this.rival) : 'Tu amigo'); }
+
+  sala_juntos({ otro }) {
+    const { sala } = this;
+    suena.listo();
+    vibrar([30, 40, 30]);
+    this.amigos.llego(otro);
+    this.time.delayedCall(1100, () => {
+      if (this.sala !== sala || !this.amigos) return;
+      this.amigos.cerrar();
+      this.amigos = null;
+      this.entrar(otro);
+    });
+  }
+
+  sala_cerrada({ motivo }) {
+    const porque = porQueSeCerro(motivo, { codigo: this.sala.codigo, nombre: this.suNombre });
+    if (this.amigos) { this.sala = null; this.amigos.avisar(porque); return; }
+    if (this.final) { this.final.cerroSala(porque); return; }
+    if (this.duelo?.estado.terminado) return; // ya se sabe quién ganó: el resultado verá que se cerró
+    if (this.empezo) {
+      this.porque = motivo;
+      this.duelo.abandonar(motivo === 'seFue' ? 'rival' : 'yo');
+      return;
+    }
+    // Todavía no empezaban: de vuelta a las salas.
+    this.sala = null;
+    callarDialogo();
+    this.irA('Arena', { aviso: porque, elegido: this.elegido });
+  }
+
+  sala_inquieto() {
+    if (!this.duelo || this.duelo.estado.terminado) return;
+    this.soltarDedo();
+    this.trazador.activo = false;
+    this.borrarTrazoRival();
+    suena.cortaChoque();
+    this.esperar();
+  }
+
+  sala_vuelve() {
+    if (!this.enCurso) return; // todavía no empezaban: el letrero se quita al empezar
+    this.esperar(false);
+    this.trazador.activo = true;
+    const { choque } = this.duelo.estado;
+    if (choque) suena.choque(choque.t);
+    this.gritar('¡Sigan!', { ms: 800 });
+  }
+
+  // Letrero de que falta el otro.
+  esperar(si = true) {
+    const caja = this.tablero.raiz.querySelector('.espera-red');
+    caja.hidden = !si;
+    if (!si) return;
+    caja.querySelector('b').textContent = `Esperando a ${this.suNombre}`;
+    caja.querySelector('small').textContent = this.empezo ? 'El duelo se detuvo. Si no vuelve, ganas tú.' : 'Ya casi empiezan.';
+  }
+
+  mandarGesto(id) {
+    if (!this.sala?.gesto(id)) return false;
+    if (!this.final) this.letrero(this.pecho.x + 150, this.pecho.y - 150, GESTOS[id], { medida: 40, color: '#fffaf0', sube: 60, ms: 1500 });
+    return true;
+  }
+  sala_gesto({ gesto }) {
+    if (this.final) this.final.dice(GESTOS[gesto]);
+    else if (this.duelo) { suena.pasa(); this.letrero(this.xRival - 90, this.pieRival - 340 * this.eRival, GESTOS[gesto], { medida: 44, color: '#ffd9e0', sube: 60, ms: 1700 }); }
+  }
+
+  sala_revancha() {
+    if (this.final && this.sala.suRevancha === this.ronda + 1) this.final.quiereOtra();
+    this.verRevancha();
+  }
+  // Empieza cuando los dos la pidieron.
+  verRevancha() {
+    const ronda = this.ronda + 1;
+    if (!this.pidio || this.saliendo || this.sala?.estado === 'cerrada' || this.sala?.suRevancha !== ronda) return;
+    this.final.cerrar();
+    this.pasaSala = true;
+    this.irA('Arena', { rival: this.rival, sala: this.sala, ronda, elegido: this.elegido });
   }
 
   async entrar(rival) {
     this.rival = rival;
+    this.enLinea = Boolean(this.sala);
+    const { vuelta } = this;
+    const sigue = () => this.vuelta === vuelta && this.scene.isActive() && !this.saliendo;
     const yo = yoMago();
     ponerMusica('arena');
     suena.versus();
@@ -181,11 +345,14 @@ export class Arena extends Base {
       cargarMagos(this.textures, NITIDEZ, { 'rival-frente': rival }),
       cargarPersonaje(this.textures, NITIDEZ * 1.35, yo.id, yo.ropa, yo),
     ]).catch((error) => console.error(error));
-    if (!this.scene.isActive()) return;
+    if (!sigue()) return;
     this.armar(yo);
     await this.explicar();
-    if (!this.scene.isActive()) return;
-    this.empezar();
+    if (!sigue()) return;
+    if (!this.enLinea) { this.empezar(); return; }
+    // Empieza cuando los dos están listos: ver "al_empieza".
+    this.duelo.listo();
+    this.time.delayedCall(600, () => { if (!this.empezo && !this.saliendo) this.esperar(); });
   }
 
   // La primera vez, la maestra cuenta lo que cambia contra otro mago.
@@ -195,9 +362,10 @@ export class Arena extends Base {
     const llevo = (x) => this.hechizos.includes(x);
     await conversar([
       ['ocre', `Otro mago no es una polilla: también se cubre. ${llevo('prisma') ? 'Prisma, un cuadrado, le rompe el Halo.' : 'Si lo ves dentro de un Halo, guarda tu Chispa.'}`],
-      ['ocre', `Mira su varita. Si dibuja un triángulo, ${llevo('halo') ? 'cúbrete con Halo… o respóndele' : 'respóndele'} con otra Chispa.`],
+      ['ocre', `${this.enLinea ? 'Cuando su varita se enciende, está dibujando. Si te manda un triángulo,' : 'Mira su varita. Si dibuja un triángulo,'} ${llevo('halo') ? 'cúbrete con Halo… o respóndele' : 'respóndele'} con otra Chispa.`],
       ['ocre', 'Si las dos Chispas chocan, traza lo que aparezca, limpio y seguido. La luz se va contra quien dibuja peor.'],
     ]);
+    if (this.saliendo) return; // el amigo se fue y no terminó de leer
     guardarPartida({ sabeDuelo: true });
   }
 
@@ -247,7 +415,8 @@ export class Arena extends Base {
     this.polvillo = this.add.particles(0, 0, 'punto', { emitting: false, lifespan: { min: 500, max: 1000 }, speed: { min: 20, max: 150 }, scale: { start: 0.7, end: 0.1 }, alpha: { start: 0.85, end: 0 }, tint: [0xffb0a0, 0xffd9c8, 0xd98a94] }).setDepth(15);
 
     this.tablero = tableroDuelo({
-      rival: { nombre: PERSONAJES[this.rival.id].nombre },
+      rival: { nombre: nombreDe(this.rival) },
+      salida: this.enLinea,
       companero: this.companero,
       nombre: partida.nombre,
       hechizos: this.hechizos,
@@ -257,6 +426,10 @@ export class Arena extends Base {
       alAtajo: (id) => this.atajo(id),
     });
     this.tablero.raiz.insertAdjacentHTML('beforeend', '<div class="medidor" hidden aria-hidden="true"><i></i><b></b></div><div class="grito" hidden></div><span class="reloj" aria-hidden="true"></span>');
+    if (this.enLinea) {
+      this.tablero.raiz.insertAdjacentHTML('beforeend', '<div class="espera-red" role="status" hidden><i aria-hidden="true"></i><b></b><small></small></div>');
+      this.gestos = ponerGestos(this.tablero, (id) => this.mandarGesto(id));
+    }
     this.medidor = this.tablero.raiz.querySelector('.medidor');
     this.reloj = this.tablero.raiz.querySelector('.reloj');
 
@@ -264,26 +437,30 @@ export class Arena extends Base {
       color: this.varita.color,
       zona: () => ({ arriba: 112, abajo: this.techo - 6 }),
       alEmpezar: () => {
+        this.gestos?.cerrar();
         if (this.duelo.estado.choque) return;
+        if (this.enLinea) this.duelo.trazar('yo', null); // para que el otro vea que estás dibujando
         this.tweens.killTweensOf(this.sombra);
-        this.tweens.add({ targets: this.sombra, alpha: 0.42, duration: 130 });
+        this.tweens.add({ targets: this.sombra, alpha: this.enLinea ? 0.24 : 0.42, duration: 130 });
       },
       alTerminar: (p) => this.alTrazar(p),
     });
     this.trazador.activo = false;
 
-    this.duelo = crearDuelo({
+    const magos = {
       yo: { varita: reglasDe(yo.varita), companero: this.companero, hechizos: this.hechizos },
       rival: { varita: reglasDe(this.rival.varita), companero: this.suCompanero, hechizos: this.rival.hechizos },
       avisar: (tipo, d) => this[`al_${tipo}`]?.(d),
-    });
-    this.bot = crearBot({ duelo: this.duelo, nivel: this.rival.nivel });
+    };
+    if (this.enLinea) this.duelo = crearDueloEnLinea({ ...magos, sala: this.sala, ronda: this.ronda });
+    else {
+      this.duelo = crearDuelo(magos);
+      this.bot = crearBot({ duelo: this.duelo, nivel: this.rival.nivel });
+    }
 
     ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard?.on(`keydown-${k}`, () => this.atajo(this.hechizos[i])));
     this.input.keyboard?.on('keydown-SPACE', () => { if (this.enCurso && !this.pausado) this.duelo.llamarCompanero('yo'); });
     this.input.keyboard?.on('keydown-ESC', () => this.pausar());
-    this.alOcultar = () => { if (document.hidden) this.pausar(); };
-    document.addEventListener('visibilitychange', this.alOcultar);
 
     this.colocar();
     this.tablero.pintar(this.numeros());
@@ -296,7 +473,13 @@ export class Arena extends Base {
     this.tweens.add({ targets: this.heroe, x, y, duration: vuela ? 820 : 460, ease: vuela ? 'Sine.easeInOut' : 'Back.easeOut' });
   }
 
+  al_empieza() {
+    this.esperar(false);
+    this.empezar();
+  }
+
   empezar() {
+    this.empezo = true;
     this.enCurso = true;
     this.trazador.activo = true;
     this.gritar('¡A trazar!', { ms: 1000 });
@@ -326,10 +509,25 @@ export class Arena extends Base {
     void g.offsetWidth;
     g.style.animation = '';
     this.relojGrito = setTimeout(() => { g.hidden = true; }, ms);
+    // Los letreros que ya estaban ahí se corren a un lado. Solo a un lado: van subiendo.
+    const [caja] = this.cajasFijas();
+    for (const { t, mide, fin } of this.letreros) {
+      if (caja && t.active) t.x += buscarSitio(cajaLetrero({ x: t.x, y: t.y, ...mide, sube: t.y - fin }), [caja], { x0: 10, x1: ANCHO - 10, y0: Infinity, y1: -Infinity }).dx;
+    }
+  }
+
+  get pisoLetreros() { return this.tablero ? this.techo : this.alto; }
+  // El cartel del choque es texto de la página. Se mide sin contar su animación de entrada.
+  cajasFijas() {
+    const g = this.tablero?.raiz.querySelector('.grito');
+    if (!g || g.hidden || !g.classList.contains('choca')) return [];
+    const u = g.offsetParent.clientWidth / ANCHO;
+    return u > 0 ? [{ x0: g.offsetLeft / u, x1: (g.offsetLeft + g.offsetWidth) / u, y0: g.offsetTop / u, y1: (g.offsetTop + g.offsetHeight) / u }] : [];
   }
 
   // ---------- Pausa y final ----------
   pausar() {
+    if (this.enLinea) { this.preguntarSalir(); return; }
     if (!this.enCurso || this.pausado) return;
     this.pausado = true;
     this.trazador.soltar();
@@ -354,6 +552,19 @@ export class Arena extends Base {
     });
   }
 
+  // Entre dos personas no hay pausa: el duelo sigue mientras se decide.
+  preguntarSalir() {
+    if (this.duelo.estado.terminado || this.saliendo || this.pregunta?.isConnected) return;
+    this.soltarDedo();
+    this.pregunta = pantallaAjustes({
+      enDuelo: true,
+      conRitmo: false,
+      titulo: '¿Quieres salir?',
+      alSalirSePierde: 'El duelo no se detiene. Si sales, lo pierdes.',
+      alSalir: () => { this.enCurso = false; this.dejarSala(); this.irA('Faro', { vista: 'mapa' }); },
+    });
+  }
+
   al_fin({ gana }) {
     this.enCurso = false;
     this.trazador.soltar();
@@ -363,6 +574,7 @@ export class Arena extends Base {
     this.cerrarChoque();
     this.borrarTrazoRival();
     this.quitarVuelos();
+    if (this.enLinea) { this.acabarConAmigo(gana); return; }
     const r = calificarDuelo(this.duelo.estado);
     const nivel = NIVELES[this.rival.nivel];
     const pago = cobrarMago(r, { pago: nivel.pago, sorpresa: this.rival.sorpresa });
@@ -379,6 +591,43 @@ export class Arena extends Base {
         alMeta: (meta) => this.irA('Faro', { vista: 'mapa', tienda: { seccion: DONDE[meta.tipo], probar: meta.claves } }),
       });
     });
+  }
+
+  // Entre amigos no hay monedas ni racha: alguien podría jugar contra sí mismo en dos ventanas.
+  acabarConAmigo(gana) {
+    quitar(this.pregunta);
+    this.esperar(false);
+    this.gestos.cerrar();
+    ponerMusica(null);
+    ponerTension(0);
+    if (gana !== 'yo') this.caerYo(); else if (this.porque) this.irseRival(); else this.caerRival();
+    const r = calificarDuelo(this.duelo.estado, { persona: true });
+    this.time.delayedCall(gana === 'yo' ? 1900 : 1700, () => {
+      if (this.saliendo) return;
+      const { sala } = this;
+      this.tablero.guardar();
+      this.pidio = false;
+      this.final = pantallaResultadoAmigo({
+        r, rival: this.rival, yo: this.yo, motivo: this.porque, sigue: sala.estado !== 'cerrada',
+        alRevancha: () => { this.pidio = true; sala.pedirRevancha(this.ronda + 1); this.verRevancha(); },
+        alGesto: (id) => this.mandarGesto(id),
+        alOtro: () => { this.dejarSala(); this.irA('Arena', { elegido: this.elegido }); },
+        alFaro: () => { this.dejarSala(); this.irA('Faro', { vista: 'mapa' }); },
+      });
+      if (sala.estado !== 'cerrada' && sala.suRevancha === this.ronda + 1) this.final.quiereOtra();
+    });
+  }
+
+  // El otro se fue a media pelea: su luz se apaga y ya.
+  irseRival() {
+    suena.gana();
+    const p = this.pechoRival;
+    this.gritar(`${this.suNombre} se fue`, { clase: 'abajo', ms: 1500 });
+    this.magia.setParticleTint(this.suVarita.color);
+    this.magia.explode(40, p.x, p.y);
+    this.tweens.killTweensOf([this.magoRival, this.amigoRival]);
+    this.tweens.add({ targets: [this.magoRival, this.amigoRival, this.sombraRival], alpha: 0, duration: 500, ease: 'Quad.easeOut' });
+    this.brazoArriba(1400);
   }
 
   caerRival() {
@@ -421,13 +670,14 @@ export class Arena extends Base {
     if (todas.figura && !this.figuras.includes(todas.figura) && todas.precision > r.precision) {
       const h = porFigura(todas.figura);
       this.trazador.deshacer(puntos);
+      this.duelo.soltarTrazo('yo');
       suena.sinLuz();
       this.letrero(...puntos[Math.floor(puntos.length / 2)], `Hoy no llevas ${h.nombre}`, { medida: 36, color: h.css, sube: 50, ms: 1000 });
       return;
     }
     if (!r.figura) {
       this.trazador.deshacer(puntos);
-      if (puntos.length < 5) return; // fue solo un toque
+      if (puntos.length < 5) { this.duelo.soltarTrazo('yo'); return; } // fue solo un toque
       const [x, y] = puntos[Math.floor(puntos.length / 2)];
       this.duelo.fallar('yo');
       suena.falla();
@@ -437,6 +687,7 @@ export class Arena extends Base {
     const h = porFigura(r.figura);
     if (this.duelo.impide('yo', h.id)) {
       this.trazador.deshacer(puntos);
+      this.duelo.soltarTrazo('yo');
       this.duelo.lanzar('yo', h.id, r.precision); // avisa por qué no salió
       return;
     }
@@ -485,6 +736,7 @@ export class Arena extends Base {
   // ---------- Lo que dibuja el rival ----------
   al_traza({ lado, id, dura }) {
     if (lado !== 'rival') return;
+    if (!id) { this.trazaLibre(dura); return; }
     const h = HECHIZOS[id];
     const { x, y, alto } = this.sitioTrazo;
     this.trazoRival = { h, p: figuraIdeal(h.figura, x, y, h.figura === 'infinito' ? alto * 0.72 : alto, 64) };
@@ -505,10 +757,33 @@ export class Arena extends Base {
     this.tablero.resaltar(responde && this.vistos[id] <= 2 ? responde : null);
   }
 
+  // De una persona solo se sabe que está dibujando, no qué: una luz inquieta junto a su varita.
+  trazaLibre(dura) {
+    this.trazoRival = { libre: true, desde: this.t };
+    suena.trazaRival(dura);
+    this.vistos.libre = (this.vistos.libre ?? 0) + 1;
+    if (this.vistos.libre <= 2) this.tablero.avisar('Está dibujando', this.hechizos.includes('eco') ? 'Eco le corta el trazo' : 'Prepárate');
+  }
+  pintarTrazoLibre(g) {
+    const { x, y, alto } = this.sitioTrazo;
+    const va = this.t - this.trazoRival.desde;
+    const p = [];
+    for (let i = 0; i < 30; i++) {
+      const s = va - i * 0.02;
+      if (s < 0) break;
+      p.push([x + Math.sin(s * 5.1) * alto * 0.5, y + Math.sin(s * 7.7 + 0.8) * alto * 0.36]);
+    }
+    if (p.length < 2) return;
+    pintarLuz(g, p, this.suVarita.color, 0.72);
+    this.luzTrazo.setPosition(...p[0]).setTint(this.suVarita.color).setVisible(true);
+    if (Math.random() < 0.4) this.estela.emitParticleAt(...p[0], 1);
+  }
+
   pintarTrazoRival() {
     const g = this.gTrazoRival.clear();
     const trazo = this.duelo.estado.lados.rival.trazo;
     if (!this.trazoRival || !trazo) { if (this.trazoRival) this.borrarTrazoRival(); return; }
+    if (this.trazoRival.libre) { this.pintarTrazoLibre(g); return; }
     const { h, p } = this.trazoRival;
     const n = Math.max(2, Math.ceil(Math.min(1, trazo.t / trazo.dura) * p.length));
     g.lineStyle(4, h.color, 0.25).strokePoints(p.map(([x, y]) => ({ x, y })), h.figura !== 'onda');
@@ -538,6 +813,10 @@ export class Arena extends Base {
     const desde = mio ? this.punta : this.puntaRival;
     const hasta = mio ? this.pechoRival : this.pecho;
     if (!mio) { suena.lanzaRival(id); this.inclinarRival(); }
+    if (!mio && this.enLinea && id === 'chispa') {
+      this.vistos.chispa = (this.vistos.chispa ?? 0) + 1;
+      if (this.vistos.chispa <= 2) this.tablero.avisar('Viene una Chispa', this.hechizos.includes('halo') ? 'Cúbrete con Halo' : 'Respóndele con Chispa', h, 1100);
+    }
     const g = this.add.graphics({ lineJoin: 'round' }).setDepth(mio ? 28 : 28.2);
     const color = mio ? h.color : id === 'chispa' ? ROJIZO : h.color;
     if (id === 'eco') { g.lineStyle(16, color, 0.35).strokeCircle(0, 0, 60).lineStyle(8, 0xfffef0, 0.95).strokeCircle(0, 0, 60).lineStyle(6, color, 0.9).strokeCircle(0, 0, 42); }
@@ -644,7 +923,12 @@ export class Arena extends Base {
       suena.mareo();
       this.letrero(this.xRival - 60, this.pieRival - 400 * this.eRival, '¡Mareado!', { medida: 46, color: '#ff9a7a', ms: 1000 });
       this.tablero.resaltar('chispa');
-    } else { suena.mareo(); this.letrero(this.pecho.x + 170, this.pecho.y - 130, 'Te mareó', { medida: 42, color: '#ff9a7a', ms: 900 }); }
+    } else {
+      // Entre dos personas, el mareo también corta lo que se estaba dibujando.
+      if (this.enLinea && this.trazador.dibujando) { const { puntos } = this.trazador; this.soltarDedo(); this.trazador.deshacer(puntos); }
+      suena.mareo();
+      this.letrero(this.pecho.x + 170, this.pecho.y - 130, 'Te mareó', { medida: 42, color: '#ff9a7a', ms: 900 });
+    }
   }
   al_despierta({ lado }) { if (lado === 'rival') this.tablero.resaltar(null); }
   al_mareado() { suena.sinLuz(); this.letrero(this.pecho.x + 180, this.techo - 60, 'Espera, sigues mareado', { medida: 34, color: '#ff9a7a', sube: 40 }); }
@@ -680,7 +964,7 @@ export class Arena extends Base {
     this.tablero.callar();
     this.tweens.killTweensOf(this.sombra);
     this.sombra.setAlpha(0);
-    this.posBola = this.duelo.estado.choque.pos;
+    this.posBola = this.duelo.estado.choque?.pos ?? 0; // con mala señal puede llegar cuando ya acabó
     this.bola.setVisible(true).setScale(0.2);
     this.luzBola.setVisible(true);
     this.rayosBola.setVisible(true);
@@ -836,10 +1120,12 @@ export class Arena extends Base {
     this.t += real;
     this.moverFondo(real);
     if (!this.duelo) return;
+    // Entre dos personas el tiempo corre igual para los dos, también antes de empezar.
+    if (this.enLinea && !this.duelo.estado.terminado) this.duelo.actualizar(real);
     if (this.congelado > 0) { this.congelado -= real; return; }
     const e = this.duelo.estado;
     const dt = this.trazador.dibujando && !e.choque ? real * LENTO : real;
-    if (this.enCurso) { this.duelo.actualizar(dt); this.bot.actualizar(dt); }
+    if (this.enCurso && this.bot) { this.duelo.actualizar(dt); this.bot.actualizar(dt); }
     this.moverMagos(real, e.lados);
     this.pintarTrazoRival();
     this.moverVuelos();

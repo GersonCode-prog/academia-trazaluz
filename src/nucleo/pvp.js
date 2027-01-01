@@ -381,8 +381,9 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
   return { estado: e, actualizar, trazar, soltarTrazo, lanzar, impide, costo, fallar, llamarCompanero, abandonar };
 }
 
-// Nota del duelo, de 0 a 100: precisión 50, vida que te quedó 30 y choques 20.
-export function calificarDuelo(estado) {
+// Nota del duelo, de 0 a 100: precisión 50, vida que te quedó 30 y choques 20. Con "persona",
+// el consejo no habla de lo que solo pasa contra los rivales del juego.
+export function calificarDuelo(estado, { persona = false } = {}) {
   const { yo, rival } = estado.lados;
   const c = yo.cuentas;
   const intentos = c.trazos + c.fallados;
@@ -404,19 +405,19 @@ export function calificarDuelo(estado) {
     trazos: c.trazos,
     vida: Math.round((yo.vida / PVP.vida) * 100),
     tiempo: Math.round(estado.tiempo),
-    consejo: consejo({ gana, precision, c, rival, trae: (id) => yo.hechizos.includes(id) }),
+    consejo: consejo({ gana, precision, c, rival, persona, trae: (id) => yo.hechizos.includes(id) }),
   };
 }
 
 // Solo habla de los hechizos que se llevaron al duelo.
-function consejo({ gana, precision, c, rival, trae }) {
+function consejo({ gana, precision, c, rival, persona, trae }) {
   if (c.trazos && c.toques > c.trazos / 2) return 'Dibuja en vez de tocar las fichas: un trazo limpio pega casi el doble.';
-  if (!gana && trae('halo') && c.bloqueos < 2) return 'Mira su varita: si traza un triángulo, cúbrete con Halo o responde con Chispa.';
+  if (!gana && trae('halo') && c.bloqueos < 2) return persona ? 'Cuando venga su triángulo, cúbrete con Halo o responde con Chispa.' : 'Mira su varita: si traza un triángulo, cúbrete con Halo o responde con Chispa.';
   if (!gana && trae('lazo') && !c.curado) return 'Si te queda poca vida, dibuja Lazo: mientras más limpio, más te cura.';
   if (!gana && rival.cuentas.choques > c.choques) return 'En el choque gana quien traza limpio y seguido. No te apures de más.';
-  if (precision < 0.7) return 'Dibuja un poco más grande: mientras trazas, el duelo va más lento.';
+  if (precision < 0.7) return persona ? 'Dibuja un poco más grande y cierra bien cada figura: lo limpio pega más.' : 'Dibuja un poco más grande: mientras trazas, el duelo va más lento.';
   if (trae('eco') && c.cortes < 1) return 'Prueba Eco mientras tu rival dibuja: le corta el trazo y lo deja mareado.';
   if (trae('prisma') && rival.hechizos.includes('halo') && c.rotos < 1) return 'Si tu rival se cubre, Prisma le rompe el Halo.';
   if (c.choques < 1) return 'Lanza Chispa cuando la suya venga en camino y habrá choque de luz.';
-  return 'Buen pulso. Prueba con un rival más difícil.';
+  return persona ? 'Buen pulso. Ese duelo pide revancha.' : 'Buen pulso. Prueba con un rival más difícil.';
 }

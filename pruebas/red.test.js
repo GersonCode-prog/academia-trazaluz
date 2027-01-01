@@ -4,7 +4,7 @@ import { COMPANEROS } from '../src/datos/companeros.js';
 import { GESTOS } from '../src/datos/gestos.js';
 import { HECHIZOS, HECHIZOS_DE_MAGO } from '../src/datos/hechizos.js';
 import { reglasDe } from '../src/datos/varitas.js';
-import { copiarEstado, crearDueloEnLinea, empacarEstado } from '../src/nucleo/enlinea.js';
+import { copiarEstado, crearDueloEnLinea, empacarEstado, ENLINEA } from '../src/nucleo/enlinea.js';
 import { calificarDuelo, crearDuelo, otro, PVP } from '../src/nucleo/pvp.js';
 import { abrirSala, canalLocal, crearCodigo, enlaceSala, LETRAS, limpiarCodigo, limpiarFicha, RED, salaDelEnlace } from '../src/nucleo/red.js';
 
@@ -19,7 +19,7 @@ function mundo({ tarda = 0, pierde = 0, azar = conSemilla(5) } = {}) {
   const gente = new Map();
   const reloj = {
     ahora: () => ahora,
-    cada: (s, fn) => { const c = { s, fn, toca: ahora + s }; citas.push(c); return () => citas.splice(citas.indexOf(c), 1); },
+    cada: (s, fn) => { const c = { s, fn, toca: ahora + s, de: [...gente.keys()].at(-1) }; citas.push(c); return () => citas.splice(citas.indexOf(c), 1); },
   };
   const m = {
     reloj,
@@ -31,6 +31,14 @@ function mundo({ tarda = 0, pierde = 0, azar = conSemilla(5) } = {}) {
         alRecibir: (fn) => gente.set(nombre, fn),
         cerrar: () => gente.delete(nombre),
       };
+    },
+    // La página de alguien se queda dormida: ni sus relojes ni sus mensajes corren.
+    dormir(quien, segundos) {
+      const suyas = citas.filter((c) => c.de === quien);
+      for (const c of suyas) c.toca = ahora + segundos;
+      m.sinSenal.add(quien);
+      m.avanzar(segundos - 0.1);
+      m.sinSenal.delete(quien);
     },
     avanzar(segundos, cuadro = () => {}) {
       for (let i = 0; i < Math.round(segundos * 30); i++) {
@@ -177,8 +185,50 @@ test('Si alguien cambia de aplicación el otro espera; si tarda, se acaba', () =
     assert.ok(x[otra].hubo('vuelve'));
     x[quien].sala.ausente(true);
     x.m.avanzar(RED.ido + 2);
-    for (const q of [x.ana, x.beto]) assert.deepEqual(q.avisos.at(-1), { tipo: 'cerrada', motivo: 'seFue' });
+    assert.deepEqual(x[otra].avisos.at(-1), { tipo: 'cerrada', motivo: 'seFue' });
+    assert.deepEqual(x[quien].avisos.at(-1), { tipo: 'cerrada', motivo: 'tardaste' }, 'quien se fue lo sabe');
   }
+});
+
+test('Si el teléfono duerme la página demasiado tiempo, quien se durmió es quien se fue', () => {
+  for (const [quien, otra] of [['ana', 'beto'], ['beto', 'ana']]) for (const avisa of [true, false]) {
+    const x = juntos({ tarda: 0.05 });
+    if (avisa) x[quien].sala.ausente(true);
+    x.m.avanzar(0.2);
+    x.m.dormir(quien, RED.ido + 3);
+    if (avisa) x[quien].sala.ausente(false);
+    x.m.avanzar(2);
+    assert.deepEqual(x[quien].avisos.at(-1), { tipo: 'cerrada', motivo: 'tardaste' }, `${quien} ${avisa}`);
+    assert.deepEqual(x[otra].avisos.at(-1), { tipo: 'cerrada', motivo: 'seFue' });
+  }
+});
+
+test('Quien abrió la sala puede irse a mandar el enlace: cuenta desde que llega el otro', () => {
+  const m = mundo();
+  const ana = entrar(m, 'ana', true);
+  ana.sala.ausente(true);
+  m.avanzar(60);
+  const beto = entrar(m, 'beto', false);
+  m.avanzar(2);
+  assert.deepEqual([ana.sala.estado, beto.sala.estado], ['juntos', 'inquieto'], 'llegó, pero Ana está en otra aplicación');
+  m.avanzar(5);
+  ana.sala.ausente(false);
+  m.avanzar(0.3);
+  assert.deepEqual([ana.sala.estado, beto.sala.estado], ['juntos', 'juntos']);
+  m.avanzar(20);
+  assert.deepEqual([ana.sala.estado, beto.sala.estado], ['juntos', 'juntos']);
+});
+
+test('La revancha empieza solo si los dos piden la misma ronda, aunque se pierdan mensajes', () => {
+  const { m, ana, beto } = juntos({ pierde: 0.4, tarda: 0.1 });
+  const va = (q, otro) => q.sala.suRevancha === otro;
+  ana.sala.pedirRevancha(2);
+  m.avanzar(8);
+  assert.ok(va(beto, 2) && !va(ana, 2));
+  assert.deepEqual(beto.avisos.filter((a) => a.tipo === 'revancha'), [{ tipo: 'revancha', ronda: 2 }], 'se avisa una vez');
+  beto.sala.pedirRevancha(2);
+  m.avanzar(8);
+  assert.ok(va(ana, 2));
 });
 
 test('Al salirse uno, el otro lo sabe enseguida', () => {
@@ -377,6 +427,53 @@ test('Mientras el otro no responde el duelo espera, y si se va gana quien se que
   y.b.d.abandonar('rival');
   assert.equal(y.b.d.estado.terminado, 'yo');
   assert.deepEqual(y.b.avisos.at(-1), { tipo: 'fin', gana: 'yo' });
+});
+
+test('El trazo del invitado se olvida si cambia de aplicación o si dura demasiado', () => {
+  const x = empezado({ tarda: 0.05 });
+  const suTrazo = () => x.a.d.estado.lados.rival.trazo;
+  x.b.d.trazar('yo', null);
+  x.avanzar(0.3);
+  assert.ok(suTrazo());
+  x.beto.sala.ausente(true); // y el aviso de que soltó el dedo nunca sale
+  x.avanzar(0.3);
+  assert.equal(suTrazo(), null);
+  x.beto.sala.ausente(false);
+  x.avanzar(0.5);
+  x.a.d.lanzar('yo', 'eco', 0.9);
+  x.avanzar(0.3);
+  assert.ok(!x.b.hubo('mareo', 'yo'), 'sin trazo no hay nada que cortar');
+  x.b.d.trazar('yo', null);
+  x.avanzar(ENLINEA.olvida - 0.5);
+  assert.ok(suTrazo());
+  x.avanzar(1);
+  assert.equal(suTrazo(), null);
+  assert.equal(x.b.d.lanzar('yo', 'chispa', 0.9).ok, true, 'si sí seguía dibujando, su hechizo sale igual');
+  x.avanzar(0.3);
+  assert.ok(x.a.hubo('vuela'));
+});
+
+test('El duelo de quien se quedó fuera demasiado tiempo cuenta como perdido para él y ganado para el otro', () => {
+  for (const quien of ['ana', 'beto']) {
+    const x = empezado({ tarda: 0.05 });
+    const lado = { ana: x.a, beto: x.b };
+    x[quien].sala.ausente(true);
+    x.avanzar(RED.ido + 2);
+    for (const q of ['ana', 'beto']) lado[q].d.abandonar(x[q].avisos.at(-1).motivo === 'tardaste' ? 'yo' : 'rival');
+    const otra = quien === 'ana' ? 'beto' : 'ana';
+    assert.deepEqual([lado[quien].d.estado.terminado, lado[otra].d.estado.terminado], ['rival', 'yo']);
+  }
+});
+
+test('Contra una persona el consejo no habla de cámara lenta ni de rivales más difíciles', () => {
+  const d = crearDuelo({ yo: mago(FICHAS.ana), rival: mago(FICHAS.beto) });
+  const c = d.estado.lados.yo.cuentas;
+  d.abandonar('rival');
+  Object.assign(c, { trazos: 10, precision: 5, choques: 2, cortes: 2, rotos: 1, bloqueos: 3 });
+  assert.match(calificarDuelo(d.estado).consejo, /más lento/);
+  assert.doesNotMatch(calificarDuelo(d.estado, { persona: true }).consejo, /lento/);
+  c.precision = 9;
+  assert.doesNotMatch(calificarDuelo(d.estado, { persona: true }).consejo, /difícil/);
 });
 
 test('En la revancha no se cuela nada del duelo anterior', () => {
