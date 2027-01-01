@@ -217,3 +217,33 @@ test('Lo que se guardó pero no es suyo no se usa: ni la varita, ni el animal, n
   assert.deepEqual(juego.extrasPuestos(), { varita: 'laton', accesorios: {} });
   for (const varita of [null, 7, {}, 'toString', 'otra']) assert.equal((await abrir({ ...DE_LA_0_1_0, varita })).varitaPuesta(), 'laton');
 });
+
+test('Los cuatro hechizos: los de siempre mientras no se aprenda Lazo, y cambiarlos se recuerda', async () => {
+  const siempre = ['chispa', 'halo', 'eco', 'prisma'];
+  const juego = await abrir(DE_LA_0_1_0);
+  assert.deepEqual(juego.misHechizos(), siempre);
+  assert.equal(juego.cambiarHechizo('eco', 'lazo'), false, 'todavía no sabe Lazo');
+  assert.equal(juego.partida.hechizos, undefined);
+  juego.guardarPartida({ sabeLazo: true });
+  assert.deepEqual(juego.misHechizos(), siempre, 'aprenderlo no cambia nada por su cuenta');
+  assert.deepEqual(juego.hechizosFuera(), ['lazo']);
+  assert.equal(juego.cambiarHechizo('chispa', 'lazo'), false, 'Chispa va siempre');
+  assert.equal(juego.cambiarHechizo('halo', 'eco'), false, 'ese ya va');
+  assert.equal(juego.cambiarHechizo('eco', 'lazo'), true);
+  const otra = await abrir();
+  assert.deepEqual(otra.misHechizos(), ['chispa', 'halo', 'prisma', 'lazo']);
+  assert.deepEqual(otra.hechizosFuera(), ['eco']);
+  assert.equal(otra.partida.pisos.biblioteca.nota, 81);
+});
+
+test('Una lista de hechizos dañada no deja a nadie sin duelo', async () => {
+  for (const hechizos of ['lazo', [], [null, 3], ['lazo', 'lazo'], { a: 1 }, ['halo', 'eco', 'prisma', 'lazo']]) {
+    for (const sabeLazo of [undefined, true]) {
+      const { misHechizos } = await abrir({ ...DE_LA_0_1_0, hechizos, sabeLazo });
+      const van = misHechizos();
+      assert.equal(new Set(van).size, 4, JSON.stringify(hechizos));
+      assert.ok(van.includes('chispa'));
+      if (!sabeLazo) assert.ok(!van.includes('lazo'));
+    }
+  }
+});

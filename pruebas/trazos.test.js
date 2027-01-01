@@ -8,7 +8,7 @@ function dedo(figura, { temblor = 1, semilla = 1, variante = 0 } = {}) {
   const azar = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 - 0.5; };
   const giro = azar() * 0.2 * temblor;
   const fases = Array.from({ length: 4 }, () => [azar() * 6, azar() * 6, azar(), azar()]);
-  const ancho = figura === 'onda' ? 1.7 : 1;
+  const ancho = { onda: 1.7, infinito: 2 }[figura] ?? 1;
   return repartir(FIGURAS[figura].variantes[variante], 60).map(([x, y], i) => {
     let px = (x - 0.5) * ancho;
     let py = y - 0.5;
@@ -56,6 +56,43 @@ test('un cuadrado y un círculo no se confunden, se empiece donde se empiece', (
         if (reconocer([...p.slice(desde), ...p.slice(0, desde)]).figura === otra) mal++;
       }
       assert.ok(1 - mal / 100 >= minimo, `${figura} con temblor ${temblor}: ${mal} de 100 pasaron por ${otra}`);
+    }
+  }
+});
+
+// Un infinito como lo haría una persona: asas distintas, sin cerrar, pasado o torcido.
+function infinito({ desigual = 0, cierre = 1, inicio = 0, giro = 0, alto = 0.5 } = {}) {
+  return Array.from({ length: 61 }, (_, i) => {
+    const a = inicio + (i / 60) * Math.PI * 2 * cierre;
+    const k = 1 + desigual * Math.sign(Math.cos(a));
+    const x = Math.cos(a) * k;
+    const y = Math.sin(a * 2) * alto * k;
+    return [360 + (x * Math.cos(giro) - y * Math.sin(giro)) * 150, 500 + (x * Math.sin(giro) + y * Math.cos(giro)) * 150];
+  });
+}
+
+test('un infinito se entiende aunque salga disparejo, sin cerrar o torcido', () => {
+  for (const o of [{}, { desigual: 0.25 }, { cierre: 0.9 }, { cierre: 0.9, inicio: 1.57 }, { cierre: 1.1 }, { giro: 0.3 }, { alto: 0.3 }, { alto: 0.9 }, { desigual: 0.2, cierre: 0.92, giro: 0.12, inicio: 1.57 }]) {
+    const r = reconocer(infinito(o));
+    assert.equal(r.figura, 'infinito', JSON.stringify(o));
+    assert.ok(r.precision >= 0.35, `${JSON.stringify(o)}: ${r.precision}`);
+  }
+  assert.ok(reconocer(infinito()).precision > reconocer(infinito({ desigual: 0.25 })).precision);
+});
+
+test('un infinito no se confunde con las otras figuras, ni ellas con él', () => {
+  const todas = Object.keys(FIGURAS);
+  const sinLazo = todas.filter((f) => f !== 'infinito');
+  for (const temblor of [0.6, 1, 1.6, 2.4]) {
+    for (let i = 1; i <= 80; i++) {
+      for (const figura of todas) {
+        const p = dedo(figura, { temblor, semilla: i });
+        const desde = figura === 'onda' ? 0 : (i * 7) % p.length;
+        const trazo = [...p.slice(desde), ...p.slice(0, desde)];
+        assert.equal(reconocer(trazo).figura === 'infinito', figura === 'infinito', `${figura}, temblor ${temblor}, ${i}`);
+        // Donde Lazo no se usa, un infinito no vale por otro hechizo.
+        if (figura === 'infinito') assert.equal(reconocer(trazo, sinLazo).figura, null, `temblor ${temblor}, ${i}`);
+      }
     }
   }
 });

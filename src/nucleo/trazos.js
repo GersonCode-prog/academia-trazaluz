@@ -16,7 +16,19 @@ const circulo = () => {
   return p;
 };
 
-// Cada figura vive en un cuadro de 1 x 1. "aspecto" es ancho / alto permitido.
+// Un ocho acostado. "gordo" infla las asas: nadie las dibuja iguales.
+const infinito = (gordo = 0) => {
+  const p = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    const y = Math.sin(a * 2);
+    p.push([0.5 + Math.cos(a) * 0.5, 0.5 + 0.5 * Math.sign(y) * Math.abs(y) ** (1 - gordo)]);
+  }
+  return p;
+};
+
+// Cada figura vive en un cuadro de 1 x 1. "aspecto" es ancho / alto permitido. "estira" es
+// para las curvas anchas: reparte los puntos del modelo como caen en un dibujo de ese ancho.
 export const FIGURAS = {
   triangulo: {
     ideal: lineas([[0.5, 0], [1, 1], [0, 1], [0.5, 0]]),
@@ -46,6 +58,13 @@ export const FIGURAS = {
     variantes: [lineas([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]])],
     aspecto: [0.62, 1.6],
     dibujo: 1,
+  },
+  infinito: {
+    ideal: infinito(),
+    variantes: [infinito(), infinito(0.3)],
+    aspecto: [1.1, 3.6],
+    dibujo: 2,
+    estira: 1.8,
   },
 };
 
@@ -167,18 +186,28 @@ function vaivenes(puntos, umbral = 0.3) {
   return cuenta;
 }
 
-// Vueltas completas que da el trazo alrededor de su centro (1 = una vuelta).
-function vueltas(puntos) {
-  let giro = 0;
+// Vueltas que da el trazo alrededor de un punto (1 = una vuelta). El signo es el sentido.
+function giro(puntos, cx = 0) {
+  let suma = 0;
   for (let i = 1; i < puntos.length; i++) {
-    const a = Math.atan2(puntos[i - 1][1], puntos[i - 1][0]);
-    const b = Math.atan2(puntos[i][1], puntos[i][0]);
+    const a = Math.atan2(puntos[i - 1][1], puntos[i - 1][0] - cx);
+    const b = Math.atan2(puntos[i][1], puntos[i][0] - cx);
     let d = b - a;
     if (d > Math.PI) d -= Math.PI * 2;
     if (d < -Math.PI) d += Math.PI * 2;
-    giro += d;
+    suma += d;
   }
-  return Math.abs(giro) / (Math.PI * 2);
+  return suma / (Math.PI * 2);
+}
+// Las que da alrededor de su centro, sin importar el sentido.
+const vueltas = (puntos) => Math.abs(giro(puntos));
+
+// Un infinito rodea sus dos asas, una en cada sentido. Ninguna otra figura hace eso.
+const ASA = 0.27;
+function cruzado(puntos) {
+  const a = giro(puntos, -ASA);
+  const b = giro(puntos, ASA);
+  return a * b < 0 && Math.min(Math.abs(a), Math.abs(b)) > 0.66 && Math.max(Math.abs(a), Math.abs(b)) < 1.35;
 }
 
 // Qué tan lejos quedan las esquinas comparadas con el medio de los lados:
@@ -204,10 +233,14 @@ const parece = {
   circulo: (t) => { const v = vueltas(t); return v > 0.72 && v < 1.4; },
   onda: (t) => vaivenes(t) === 3 && vueltas(t) < 0.75,
   cuadro: (t) => { const v = vueltas(t); return v > 0.76 && v < 1.35 && esquinas(t) > ESQUINA; },
+  infinito: cruzado,
 };
 
-const plantillas = Object.entries(FIGURAS).flatMap(([figura, f]) =>
-  f.variantes.map((v) => ({ figura, aspecto: f.aspecto, nube: centrar(repartir(v)), largo: largo(repartir(v)) })));
+const plantillas = Object.entries(FIGURAS).flatMap(([figura, { aspecto, variantes, estira = 1 }]) =>
+  variantes.map((v) => {
+    const puntos = repartir(v.map(([x, y]) => [x * estira, y])).map(([x, y]) => [x / estira, y]);
+    return { figura, aspecto, nube: centrar(puntos), largo: largo(puntos) };
+  }));
 
 // Con esta distancia o menos el trazo es perfecto; con la otra ya no se reconoce.
 const PERFECTO = 0.028;
@@ -233,6 +266,8 @@ export function reconocer(puntos, permitidas = Object.keys(FIGURAS), minimo = 90
     const trazo = encajar(base, p.aspecto);
     const camino = largo(trazo) / p.largo;
     if (camino < CAMINO[0] || camino > CAMINO[1] || !parece[p.figura](trazo)) continue;
+    // Un infinito nunca vale por otra cosa, aunque aquí no se acepte.
+    if (p.figura !== 'infinito' && cruzado(trazo)) continue;
     // Si también se puede dibujar un cuadrado, lo que tiene esquinas ya no es un círculo.
     if (hayCuadro && p.figura === 'circulo' && esquinas(trazo) > ESQUINA) continue;
     const d = distancia(trazo, p.nube);

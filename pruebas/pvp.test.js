@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPANEROS, ORDEN_COMPANEROS } from '../src/datos/companeros.js';
-import { HECHIZOS, HECHIZOS_DE_MAGO } from '../src/datos/hechizos.js';
+import { CUANTOS_SE_LLEVAN, cuatroHechizos, HECHIZOS, HECHIZOS_DE_MAGO, HECHIZOS_DE_SIEMPRE } from '../src/datos/hechizos.js';
 import { ORDEN_PERSONAJES } from '../src/datos/personajes.js';
 import { RIVALES, rivalesPara, rivalSorpresa } from '../src/datos/rivales.js';
 import { CONJUNTOS, ORDEN_RANURAS } from '../src/datos/ropa.js';
@@ -26,6 +26,7 @@ function nuevo({ yo = {}, rival = {}, ...extra } = {}) {
   const avanzar = (s) => { for (let i = 0; i < Math.round(s * 60); i++) d.actualizar(1 / 60); };
   return { ...d, avisos, avanzar, hubo: (tipo) => avisos.some((a) => a.tipo === tipo) };
 }
+const CON_LAZO = ['chispa', 'halo', 'eco', 'lazo'];
 // Un choque ya empezado.
 const chocando = (extra) => { const d = nuevo(extra); d.lanzar('rival', 'chispa', 0.8); d.avanzar(0.3); d.lanzar('yo', 'chispa', 0.8); return d; };
 
@@ -33,8 +34,10 @@ const chocando = (extra) => { const d = nuevo(extra); d.lanzar('rival', 'chispa'
 test('Las reglas son las mismas para los dos lados', () => {
   for (const id of HECHIZOS_DE_MAGO) {
     const [a, b] = LADOS.map((lado) => {
-      const d = nuevo();
-      d.lanzar(lado, id, 0.9);
+      const hechizos = ['chispa', id];
+      const d = nuevo({ yo: { hechizos }, rival: { hechizos } });
+      d.estado.lados[lado].vida = 100;
+      assert.equal(d.lanzar(lado, id, 0.9).ok, true, id);
       d.avanzar(2);
       const { [lado]: mio, [otro(lado)]: suyo } = d.estado.lados;
       return [mio.vida, mio.luz, mio.carga, suyo.vida, suyo.luz];
@@ -110,6 +113,80 @@ test('Prisma rompe el Halo; sin Halo apenas pega', () => {
   chispa.avanzar(1.4);
   assert.ok(sin.estado.lados.rival.vida > chispa.estado.lados.rival.vida);
   assert.ok(con.estado.lados.rival.vida < chispa.estado.lados.rival.vida);
+});
+
+// ---------- Lazo ----------
+test('Lazo cura más con mejor trazo, gasta 30 de luz y no pasa de la vida completa', () => {
+  const cura = (p, vida = 100) => {
+    const d = nuevo({ yo: { hechizos: CON_LAZO } });
+    d.estado.lados.yo.vida = vida;
+    const r = d.lanzar('yo', 'lazo', p);
+    assert.equal(r.ok, true);
+    assert.equal(d.estado.lados.yo.luz, 70);
+    const ganada = d.estado.lados.yo.vida - vida;
+    assert.equal(d.avisos.find((a) => a.tipo === 'lazo').cura, ganada);
+    assert.equal(d.estado.lados.yo.cuentas.curado, ganada);
+    assert.equal(d.estado.lados.rival.vida, PVP.vida, 'no le hace nada al otro');
+    return ganada;
+  };
+  assert.ok(cura(1) > cura(0.6) && cura(0.6) > cura(0.2) && cura(0.2) > 0);
+  assert.equal(cura(1, PVP.vida - 5), 5);
+});
+
+test('Sin heridas, Lazo no sale ni gasta luz', () => {
+  const d = nuevo({ yo: { hechizos: CON_LAZO } });
+  assert.equal(d.lanzar('yo', 'lazo', 1).motivo, 'lleno');
+  assert.equal(d.estado.lados.yo.luz, 100);
+  assert.ok(d.hubo('lleno'));
+  assert.equal(d.estado.lados.yo.cuentas.trazos, 0);
+});
+
+test('Eco corta un Lazo a medio dibujar', () => {
+  const d = nuevo({ rival: { hechizos: CON_LAZO } });
+  d.estado.lados.rival.vida = 100;
+  assert.equal(d.trazar('rival', 'lazo', 1.2), true);
+  assert.equal(d.lanzar('yo', 'eco', 0.9).corta, true);
+  assert.equal(d.lanzar('rival', 'lazo', 1).motivo, 'mareo');
+  assert.ok(d.estado.lados.rival.vida < 100);
+});
+
+test('Las varitas cambian lo que pega, no lo que cura Lazo', () => {
+  const curas = ORDEN_VARITAS.map((id) => {
+    const d = nuevo({ yo: { varita: reglasDe(id), hechizos: CON_LAZO } });
+    d.estado.lados.yo.vida = 100;
+    d.lanzar('yo', 'lazo', 0.9);
+    return d.estado.lados.yo.vida;
+  });
+  assert.equal(new Set(curas).size, 1, String(curas));
+});
+
+test('Cada mago usa solo los cuatro hechizos que trae, también en el choque', () => {
+  const d = nuevo();
+  assert.deepEqual(d.estado.lados.yo.hechizos, HECHIZOS_DE_SIEMPRE);
+  d.estado.lados.yo.vida = 100;
+  assert.equal(d.lanzar('yo', 'lazo', 1).motivo, 'noLleva');
+  assert.equal(d.trazar('rival', 'lazo', 1), false);
+  assert.equal(d.estado.lados.yo.vida, 100);
+  const sinEco = ['chispa', 'halo', 'prisma', 'lazo'];
+  const c = chocando({ yo: { hechizos: sinEco }, azar: conSemilla(5) });
+  const pedidas = new Set();
+  for (let i = 0; i < 40 && c.estado.choque; i++) {
+    c.estado.choque.pos = 0;
+    pedidas.add(c.estado.choque.pide.yo);
+    assert.equal(c.lanzar('yo', c.estado.choque.pide.yo, 0.5).empuja, true);
+  }
+  assert.deepEqual([...pedidas].sort(), [...sinEco].sort());
+});
+
+test('Siempre quedan cuatro hechizos válidos, con Chispa, aunque la lista venga mal', () => {
+  for (const lista of [undefined, null, 'lazo', [], ['lazo'], ['lazo', 'lazo', 'nada'], [...HECHIZOS_DE_MAGO], [...HECHIZOS_DE_MAGO].reverse(), ['halo', 'eco', 'prisma', 'lazo']]) {
+    const van = cuatroHechizos(lista);
+    assert.equal(van.length, CUANTOS_SE_LLEVAN, JSON.stringify(lista));
+    assert.equal(new Set(van).size, CUANTOS_SE_LLEVAN);
+    assert.ok(van.includes('chispa') && van.every((id) => HECHIZOS[id]));
+  }
+  assert.ok(cuatroHechizos(['lazo']).includes('lazo'));
+  assert.deepEqual(cuatroHechizos(), HECHIZOS_DE_SIEMPRE);
 });
 
 test('Sin luz no sale nada, y tocar una ficha la deja descansando', () => {
@@ -236,9 +313,12 @@ test('Siempre hay tres rivales distintos, del más fácil al más difícil, y nu
       assert.notEqual(r.id, id);
       assert.ok(NIVELES[r.nivel] && VARITAS[r.varita] && COMPANEROS[r.companero] && r.sorpresa);
       for (const x of ORDEN_RANURAS) assert.ok(CONJUNTOS[r.ropa[x]]);
+      assert.deepEqual(r.hechizos, cuatroHechizos(r.hechizos));
       for (const [lugar, a] of Object.entries(r.accesorios)) assert.equal(ACCESORIOS[a].lugar, lugar);
     }
   }
+  for (const r of Object.values(RIVALES)) assert.deepEqual(r.hechizos, cuatroHechizos(r.hechizos));
+  for (const id of ORDEN_PERSONAJES) assert.ok(rivalesPara(id).some((r) => r.hechizos.includes('lazo')), `${id} se topa con Lazo`);
   for (const r of Object.values(RIVALES)) assert.ok([r.saludo, r.gana, r.pierde].every((t) => t && t.length <= 52));
 });
 
@@ -261,7 +341,9 @@ function jugar({ nivel, pulso, semilla, yo = {}, rival = {} }) {
     if (e.choque) { d.lanzar('yo', e.choque.pide.yo, p()); continue; }
     if (m.carga >= 100) d.llamarCompanero('yo');
     const viene = e.enCamino.some((x) => x.a === 'yo' && x.id === 'chispa');
-    d.lanzar('yo', viene && !m.escudo && azar() < 0.5 ? 'halo' : e.lados.rival.escudo && azar() < 0.4 ? 'prisma' : 'chispa', p());
+    const sale = (id, parte) => m.hechizos.includes(id) && azar() < parte;
+    const id = viene && !m.escudo && sale('halo', 0.5) ? 'halo' : e.lados.rival.escudo && sale('prisma', 0.4) ? 'prisma' : m.vida < 140 && sale('lazo', 0.5) ? 'lazo' : 'chispa';
+    d.lanzar('yo', id, p());
   }
   assert.ok(e.terminado, 'el duelo termina');
   return e;
@@ -299,7 +381,35 @@ test('Ninguna varita ni compañero gana por sí solo', () => {
   for (const lista of [varitas, animales]) assert.ok(Math.max(...lista) - Math.min(...lista) <= 0.4, JSON.stringify(lista));
 });
 
+test('Los bots que traen Lazo se curan, y con él no se vuelven más difíciles', () => {
+  const gana = (rival) => { let n = 0; for (let i = 1; i <= 120; i++) if (jugar({ nivel: 'dificil', pulso: 0.85, semilla: i * 31, rival }).terminado === 'yo') n++; return n / 120; };
+  let curado = 0;
+  for (let i = 1; i <= 20; i++) curado += jugar({ nivel: 'normal', pulso: 0.6, semilla: i * 31, rival: { hechizos: CON_LAZO } }).lados.rival.cuentas.curado;
+  assert.ok(curado > 0);
+  assert.equal(jugar({ nivel: 'normal', pulso: 0.6, semilla: 31 }).lados.rival.cuentas.curado, 0, 'sin traerlo no se cura');
+  const [sin, con] = [gana(), gana({ hechizos: CON_LAZO })];
+  assert.ok(Math.abs(sin - con) <= 0.15, `${sin} contra ${con}`);
+});
+
+test('Llevar Lazo es otra manera de jugar, no una ventaja', () => {
+  const gana = (hechizos) => { let n = 0; for (let i = 1; i <= 120; i++) if (jugar({ nivel: 'dificil', pulso: 0.85, semilla: i * 31, yo: { hechizos } }).terminado === 'yo') n++; return n / 120; };
+  const [sin, con] = [gana(HECHIZOS_DE_SIEMPRE), gana(CON_LAZO)];
+  assert.ok(Math.abs(sin - con) <= 0.15, `${sin} contra ${con}`);
+});
+
 // ---------- Nota ----------
+test('El consejo no habla de hechizos que no se llevaron', () => {
+  for (const fuera of HECHIZOS_DE_MAGO.filter((id) => id !== 'chispa')) {
+    const hechizos = HECHIZOS_DE_MAGO.filter((id) => id !== fuera);
+    for (let i = 1; i <= 24; i++) {
+      const r = calificarDuelo(jugar({ nivel: ORDEN_NIVELES[i % 3], pulso: 0.45 + (i % 6) / 10, semilla: i * 17, yo: { hechizos }, rival: { hechizos } }));
+      assert.ok(r.consejo.length <= 90);
+      if (r.consejo.includes(HECHIZOS[fuera].nombre)) assert.fail(`sin ${fuera}: ${r.consejo}`);
+    }
+  }
+});
+
+
 test('La nota va de 0 a 100, y el consejo siempre dice algo útil', () => {
   for (let i = 1; i <= 30; i++) {
     const e = jugar({ nivel: ORDEN_NIVELES[i % 3], pulso: 0.4 + (i % 6) / 10, semilla: i * 13 });

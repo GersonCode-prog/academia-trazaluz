@@ -3,6 +3,7 @@
 import { ACCESORIOS, ORDEN_LUGARES } from '../datos/accesorios.js';
 import { articulo, CLAVES, claveAccesorio, claveAnimal, claveVarita } from '../datos/catalogo.js';
 import { COMPANEROS } from '../datos/companeros.js';
+import { cuatroHechizos, HECHIZOS_DE_MAGO } from '../datos/hechizos.js';
 import { PERSONAJES, PERSONAJE_INICIAL } from '../datos/personajes.js';
 import { claveRopa, CONJUNTOS, ORDEN_RANURAS } from '../datos/ropa.js';
 import { VARITA_INICIAL, VARITAS } from '../datos/varitas.js';
@@ -28,7 +29,8 @@ const inicial = () => ({
   pisos: {}, // { biblioteca: { nota, rango, precision, tiempo } }
   monedas: 0,
   armario: [], // lo comprado, con las claves de datos/catalogo.js: le sirve a cualquier hechicero
-  // Además, cuando hacen falta: ropa, accesorios, varita, meta, duelos y diaGanado (ver abajo).
+  // Además, cuando hacen falta: ropa, accesorios, varita, meta, duelos, diaGanado, hechizos,
+  // sabeDuelo y sabeLazo (ver abajo).
   ajustes: { musica: true, efectos: true, vibracion: true, ritmo: 'normal' },
 });
 
@@ -132,6 +134,21 @@ export function comprarArticulos(claves) {
   if (lista.some((x) => x.tipo === 'accesorio')) ponerAccesorios(puestos);
   guardarPartida();
   return compra;
+}
+
+// ---------- Los cuatro hechizos que se llevan al duelo de magos ----------
+// Lazo se aprende en el salón ("sabeLazo"): antes de eso no se puede llevar.
+export const sabeHechizo = (id) => id !== 'lazo' || partida.sabeLazo === true;
+export const misHechizos = () => cuatroHechizos(Array.isArray(partida.hechizos) ? partida.hechizos.filter(sabeHechizo) : null);
+// Lo que se queda en casa.
+export const hechizosFuera = () => HECHIZOS_DE_MAGO.filter((id) => !misHechizos().includes(id));
+// Cambia uno de los que van por uno de los que se quedaron. Dice si se pudo.
+export function cambiarHechizo(sale, entra) {
+  const van = misHechizos();
+  const nuevos = cuatroHechizos(van.map((id) => (id === sale ? entra : id)));
+  if (!van.includes(sale) || van.includes(entra) || !sabeHechizo(entra) || nuevos.includes(sale)) return false;
+  guardarPartida({ hechizos: nuevos });
+  return true;
 }
 
 // Todo lo que cambia el dibujo de un hechicero además de la ropa.

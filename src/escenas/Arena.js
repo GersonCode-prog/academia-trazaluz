@@ -8,19 +8,19 @@ import { tableroDuelo } from '../interfaz/duelo.js';
 import { pantallaAjustes } from '../interfaz/inicio.js';
 import { DONDE } from '../interfaz/tienda.js';
 import { COMPANEROS } from '../datos/companeros.js';
-import { HECHIZOS, HECHIZOS_DE_MAGO } from '../datos/hechizos.js';
+import { HECHIZOS } from '../datos/hechizos.js';
 import { PERSONAJES } from '../datos/personajes.js';
 import { rivalesPara, rivalSorpresa } from '../datos/rivales.js';
 import { reglasDe, VARITAS } from '../datos/varitas.js';
 import { crearBot, NIVELES } from '../nucleo/bot.js';
-import { cobrarMago, guardarPartida, partida } from '../nucleo/guardado.js';
+import { cobrarMago, guardarPartida, misHechizos, partida } from '../nucleo/guardado.js';
 import { calificarDuelo, crearDuelo, PVP } from '../nucleo/pvp.js';
 import { ponerMusica, ponerTension, suena, vibrar } from '../nucleo/sonido.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
 
 const LENTO = 0.6; // velocidad del mundo mientras se dibuja; en el choque no hay ayuda
 const ATAJO = 0.3; // precisión fija al tocar una ficha
-const FIGURAS = HECHIZOS_DE_MAGO.map((id) => HECHIZOS[id].figura);
+const porFigura = (figura) => Object.values(HECHIZOS).find((h) => h.figura === figura);
 const ROJIZO = 0xff8f9a; // la luz del rival, para distinguirla de la tuya
 const VERDOSO = 0x7fe8b0; // y la tuya en los choques
 
@@ -49,8 +49,9 @@ function pintarRayo(g, x0, y0, x1, y1, color, t, grueso = 1) {
 export class Arena extends Base {
   constructor() { super('Arena'); }
 
-  // Con "rival" entra directo al duelo (revancha); sin él, primero se elige.
-  create({ rival = null, elegido = 0 } = {}) {
+  // Con "rival" entra directo al duelo (revancha); sin él, primero se elige. "verHechizos"
+  // abre la ventana de los hechizos (al volver de aprender uno).
+  create({ rival = null, elegido = 0, verHechizos = false } = {}) {
     this.preparar();
     this.t = 0;
     this.rival = null;
@@ -64,10 +65,11 @@ export class Arena extends Base {
     this.vistos = {};
     this.vuelos = new Map();
     this.ondas = [];
+    this.cintas = [];
     this.armarFondo();
     this.colocar();
     this.aparecer();
-    if (rival) this.entrar(rival); else this.elegir();
+    if (rival) this.entrar(rival); else this.elegir(verHechizos);
   }
 
   alSalir() {
@@ -149,13 +151,15 @@ export class Arena extends Base {
   }
 
   // ---------- Elegir y presentar ----------
-  elegir() {
+  elegir(verHechizos = false) {
     ponerMusica('faro');
     pantallaRivales({
       rivales: rivalesPara(partida.personaje),
       elegido: this.elegido,
+      verHechizos,
       alElegir: (rival, i) => { this.elegido = i; this.entrar(rival ?? rivalSorpresa(partida.personaje)); },
       alVolver: () => this.irA('Faro', { vista: 'mapa' }),
+      alAprender: (i) => this.irA('Salon', { desdeArena: { elegido: i } }),
     });
   }
 
@@ -194,6 +198,8 @@ export class Arena extends Base {
     this.suCompanero = COMPANEROS[this.rival.companero];
     this.varita = VARITAS[yo.varita];
     this.suVarita = VARITAS[this.rival.varita];
+    this.hechizos = misHechizos();
+    this.figuras = this.hechizos.map((id) => HECHIZOS[id].figura);
 
     // Rival
     this.sombraRival = this.add.ellipse(0, 0, 220, 34, 0x04191c, 0.5).setDepth(9);
@@ -235,7 +241,7 @@ export class Arena extends Base {
       rival: { nombre: PERSONAJES[this.rival.id].nombre },
       companero: this.companero,
       nombre: partida.nombre,
-      hechizos: HECHIZOS_DE_MAGO,
+      hechizos: this.hechizos,
       retratos: { rival: foto(this.rival), yo: foto(yo) },
       alPausar: () => this.pausar(),
       alCompanero: () => { if (this.enCurso && !this.pausado) this.duelo.llamarCompanero('yo'); },
@@ -258,14 +264,13 @@ export class Arena extends Base {
     this.trazador.activo = false;
 
     this.duelo = crearDuelo({
-      yo: { varita: reglasDe(yo.varita), companero: this.companero },
-      rival: { varita: reglasDe(this.rival.varita), companero: this.suCompanero },
+      yo: { varita: reglasDe(yo.varita), companero: this.companero, hechizos: this.hechizos },
+      rival: { varita: reglasDe(this.rival.varita), companero: this.suCompanero, hechizos: this.rival.hechizos },
       avisar: (tipo, d) => this[`al_${tipo}`]?.(d),
     });
     this.bot = crearBot({ duelo: this.duelo, nivel: this.rival.nivel });
 
-    const teclas = { ONE: 'chispa', TWO: 'halo', THREE: 'eco', FOUR: 'prisma' };
-    for (const [k, id] of Object.entries(teclas)) this.input.keyboard?.on(`keydown-${k}`, () => this.atajo(id));
+    ['ONE', 'TWO', 'THREE', 'FOUR'].forEach((k, i) => this.input.keyboard?.on(`keydown-${k}`, () => this.atajo(this.hechizos[i])));
     this.input.keyboard?.on('keydown-SPACE', () => { if (this.enCurso && !this.pausado) this.duelo.llamarCompanero('yo'); });
     this.input.keyboard?.on('keydown-ESC', () => this.pausar());
     this.alOcultar = () => { if (document.hidden) this.pausar(); };
@@ -393,18 +398,27 @@ export class Arena extends Base {
     this.tweens.add({ targets: this.sombra, alpha: 0, duration: 240 });
     if (!this.enCurso) return;
     const e = this.duelo.estado;
-    const r = reconocer(puntos, e.choque ? [HECHIZOS[e.choque.pide.yo].figura] : FIGURAS);
+    const r = reconocer(puntos, e.choque ? [HECHIZOS[e.choque.pide.yo].figura] : this.figuras);
+    // Si se parece más a uno que se quedó en casa, se le dice y no cuenta como falla.
+    const todas = e.choque ? r : reconocer(puntos);
+    if (todas.figura && !this.figuras.includes(todas.figura) && todas.precision > r.precision) {
+      const h = porFigura(todas.figura);
+      this.trazador.deshacer(puntos);
+      suena.sinLuz();
+      this.letrero(...puntos[Math.floor(puntos.length / 2)], `Hoy no llevas ${h.nombre}`, { medida: 36, color: h.css, sube: 50, ms: 1000 });
+      return;
+    }
     if (!r.figura) {
       this.trazador.deshacer(puntos);
       if (puntos.length < 5) return; // fue solo un toque
+      const [x, y] = puntos[Math.floor(puntos.length / 2)];
       this.duelo.fallar('yo');
       suena.falla();
-      const [x, y] = puntos[Math.floor(puntos.length / 2)];
       this.letrero(x, y, r.motivo === 'corto' ? 'Muy corto' : e.choque ? 'Esa no era' : 'No se entendió', { medida: 36, color: '#f3d9b8', sube: 50 });
       return;
     }
-    const h = Object.values(HECHIZOS).find((x) => x.figura === r.figura);
-    if (!e.choque && (e.lados.yo.mareo > 0 || e.lados.yo.luz < this.duelo.costo('yo', h.id))) {
+    const h = porFigura(r.figura);
+    if (this.duelo.impide('yo', h.id)) {
       this.trazador.deshacer(puntos);
       this.duelo.lanzar('yo', h.id, r.precision); // avisa por qué no salió
       return;
@@ -414,15 +428,15 @@ export class Arena extends Base {
 
   atajo(id) {
     if (!this.enCurso || this.pausado || this.trazador.dibujando) return;
-    const e = this.duelo.estado;
-    const { luz, descanso, mareo } = e.lados.yo;
-    if (e.choque ? e.choque.pide.yo !== id : mareo > 0 || luz < this.duelo.costo('yo', id)) { if (e.choque) suena.sinLuz(); else this.duelo.lanzar('yo', id, ATAJO, { atajo: true }); return; }
-    if (descanso[id] > 0) { this.duelo.lanzar('yo', id, ATAJO, { atajo: true }); return; }
+    const motivo = this.duelo.impide('yo', id, true);
+    if (motivo === 'otra') { suena.sinLuz(); return; }
+    if (motivo) { this.duelo.lanzar('yo', id, ATAJO, { atajo: true }); return; } // avisa por qué no salió
     const h = HECHIZOS[id];
     const { x, y } = this.guia;
     const g = this.add.graphics({ lineJoin: 'round' }).setDepth(61);
-    pintarLuz(g, figuraIdeal(h.figura, x, y, 140), h.color);
-    this.lanzar(h, ATAJO, { x, y, alto: 140, g }, true);
+    const alto = h.figura === 'infinito' ? 100 : 140;
+    pintarLuz(g, figuraIdeal(h.figura, x, y, alto), h.color);
+    this.lanzar(h, ATAJO, { x, y, alto, g }, true);
   }
 
   lanzar(h, precision, sitio, esAtajo = false) {
@@ -436,7 +450,7 @@ export class Arena extends Base {
     if (res.cadena >= 3 && !res.empuja) this.letrero(590, this.techo - 210, `Cadena ×${res.cadena}`, { medida: 34, color: '#ffe45c', sube: 36, ms: 760 });
     this.sacarBrazo();
     // El trazo viaja a la varita y desde ahí sale el hechizo.
-    const meta = h.id === 'halo' && !res.empuja ? this.pecho : this.punta;
+    const meta = (h.id === 'halo' || h.id === 'lazo') && !res.empuja ? this.pecho : this.punta;
     this.tweens.add({ targets: sitio.g, x: meta.x - sitio.x, y: meta.y - sitio.y, alpha: 0.2, duration: 150, ease: 'Quad.easeIn', onComplete: () => sitio.g.destroy() });
     this.tablero.resaltar(this.duelo.estado.choque?.pide.yo ?? null);
   }
@@ -456,17 +470,22 @@ export class Arena extends Base {
     if (lado !== 'rival') return;
     const h = HECHIZOS[id];
     const { x, y, alto } = this.sitioTrazo;
-    this.trazoRival = { h, p: figuraIdeal(h.figura, x, y, alto, 64) };
+    this.trazoRival = { h, p: figuraIdeal(h.figura, x, y, h.figura === 'infinito' ? alto * 0.72 : alto, 64) };
     suena.trazaRival(dura);
     this.vistos[id] = (this.vistos[id] ?? 0) + 1;
+    // El consejo habla solo de lo que se lleva puesto.
+    const llevo = (x) => this.hechizos.includes(x);
+    const conChispa = this.vistos.chispa === 2 || !llevo('halo');
     const que = {
-      chispa: ['Prepara Chispa', this.vistos[id] === 2 ? 'Respóndele con Chispa' : 'Cúbrete con Halo'],
-      eco: ['Prepara Eco', 'Un Halo lo para'],
-      halo: ['Se va a cubrir', 'Rómpelo con Prisma'],
-      prisma: ['Prepara Prisma', 'Rompe tu Halo'],
+      chispa: ['Prepara Chispa', conChispa ? 'Respóndele con Chispa' : 'Cúbrete con Halo'],
+      eco: ['Prepara Eco', llevo('halo') ? 'Un Halo lo para' : 'Te va a quitar luz'],
+      halo: ['Se va a cubrir', llevo('prisma') ? 'Rómpelo con Prisma' : 'Guarda tu Chispa'],
+      prisma: ['Prepara Prisma', llevo('halo') ? 'Rompe tu Halo' : 'Sin Halo, apenas pega'],
+      lazo: ['Se va a curar', llevo('eco') ? 'Córtalo con Eco' : 'Aprovecha y ataca'],
     }[id];
     if (this.vistos[id] <= 3) this.tablero.avisar(que[0], que[1], h); // se queda hasta que termina de trazar
-    this.tablero.resaltar(id === 'chispa' && this.vistos.chispa <= 2 ? (this.vistos.chispa === 2 ? 'chispa' : 'halo') : null);
+    const responde = { chispa: conChispa ? 'chispa' : 'halo', lazo: 'eco' }[id];
+    this.tablero.resaltar(responde && this.vistos[id] <= 2 ? responde : null);
   }
 
   pintarTrazoRival() {
@@ -564,6 +583,18 @@ export class Arena extends Base {
     if (lado === 'rival') { suena.hechizo('halo', 0.4); this.inclinarRival(); }
   }
 
+  // Una cinta de luz en forma de infinito le da vuelta a quien se cura.
+  al_lazo({ lado, cura }) {
+    const mio = lado === 'yo';
+    const p = mio ? this.pecho : this.pechoRival;
+    const alto = mio ? 118 * this.eHeroe / 1.5 + 24 : 140 * this.eRival;
+    this.cintas.push({ lado, p: figuraIdeal('infinito', 0, 0, alto, 72), t: 0, dura: 0.95 });
+    const o = this.brillo(p.x, p.y, 80, HECHIZOS.lazo.color, 0.7).setDepth(26.5);
+    this.tweens.add({ targets: o, scale: mio ? 2.9 : 1.9, alpha: 0, duration: 620, ease: 'Cubic.easeOut', onComplete: () => o.destroy() });
+    this.letrero(p.x + (mio ? 170 : -90), p.y - 70, `+${cura}`, { medida: mio ? 62 : 48, color: HECHIZOS.lazo.css, sube: 70, ms: 950 });
+    if (!mio) { suena.hechizo('lazo', 0.4); this.inclinarRival(); this.tablero.resaltar(null); }
+  }
+
   al_bloqueo({ lado, justo }) {
     suena.bloqueo(justo);
     const p = lado === 'yo' ? this.pecho : this.pechoRival;
@@ -614,6 +645,11 @@ export class Arena extends Base {
     this.letrero(420, this.techo - 60, 'Espera a tener luz', { medida: 34, color: '#ffe45c', sube: 40 });
   }
   al_descansa({ lado }) { if (lado === 'yo') suena.sinLuz(); }
+  al_lleno({ lado }) {
+    if (lado !== 'yo') return;
+    suena.sinLuz();
+    this.letrero(420, this.techo - 60, 'No tienes heridas', { medida: 34, color: HECHIZOS.lazo.css, sube: 40 });
+  }
 
   // ---------- Choque de luz ----------
   al_choque({ final, dura, pide }) {
@@ -647,7 +683,7 @@ export class Arena extends Base {
     if (!id) return;
     const h = HECHIZOS[id];
     const { x, y, alto } = this.guia;
-    const p = figuraIdeal(h.figura, x, y, h.figura === 'onda' ? alto * 0.72 : alto, 64);
+    const p = figuraIdeal(h.figura, x, y, alto * ({ onda: 0.72, infinito: 0.64 }[h.figura] ?? 1), 64);
     this.pGuia = p;
     g.fillStyle(COLOR.tinta, 0.34).fillCircle(x, y, alto * 0.86);
     g.lineStyle(5, h.color, 0.5).strokeCircle(x, y, alto * 0.86);
@@ -787,6 +823,7 @@ export class Arena extends Base {
     this.moverVuelos();
     this.pintarEscudos(e.lados);
     this.pintarOndas(real);
+    this.pintarCintas(real);
     this.pintarChoque(real);
     const queda = Math.max(0, Math.ceil(PVP.limite - e.tiempo));
     if (this.segundos !== queda) { this.segundos = queda; this.reloj.textContent = `${Math.floor(queda / 60)}:${String(queda % 60).padStart(2, '0')}`; this.reloj.classList.toggle('poco', queda <= 15); }
@@ -873,6 +910,29 @@ export class Arena extends Base {
       const k = o.t / o.dura;
       if (k >= 1) return false;
       g.lineStyle(12 * (1 - k * 0.6), o.color, 0.9 * (1 - k * 0.7)).strokeCircle(o.x + (o.hx - o.x) * k, o.y + (o.hy - o.y) * k, o.r0 + (o.r1 - o.r0) * k);
+      return true;
+    });
+  }
+
+  // La cinta se dibuja sola de punta a punta, sube un poco y se apaga. Va en la misma capa
+  // que las ondas, que ya quedó limpia en este cuadro.
+  pintarCintas(dt) {
+    const g = this.gOndas;
+    this.cintas = this.cintas.filter((c) => {
+      c.t += dt;
+      const k = c.t / c.dura;
+      if (k >= 1) return false;
+      const q = c.lado === 'yo' ? this.pecho : this.pechoRival;
+      const n = c.p.length;
+      const cabeza = Math.ceil(Math.min(1, k * 1.9) * n);
+      const cola = Math.floor(Math.max(0, k * 1.9 - 0.9) * n);
+      const tramo = c.p.slice(cola, Math.max(cola + 2, cabeza)).map(([x, y]) => ({ x: q.x + x, y: q.y + y - 46 * k }));
+      if (tramo.length < 2) return false;
+      const alfa = 1 - Math.max(0, k - 0.7) / 0.3;
+      for (const [w, a] of [[30, 0.16], [17, 0.5], [6, 1]]) g.lineStyle(w, w > 6 ? HECHIZOS.lazo.color : 0xfffef0, a * alfa).strokePoints(tramo, false);
+      const punta = tramo[tramo.length - 1];
+      g.fillStyle(0xfffef0, alfa).fillCircle(punta.x, punta.y, 8);
+      if (Math.random() < 0.5) this.estela.emitParticleAt(punta.x, punta.y, 1);
       return true;
     });
   }

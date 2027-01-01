@@ -2,6 +2,23 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Turno 5: Lazo y los cuatro hechizos (1 de enero de 2027, ronda 1)
+
+**Hecho**
+- **Lazo**, un infinito que cura según la precisión y gasta 30 de luz. Una cinta de luz le da vuelta a quien se cura. El rival se ve dibujarlo, y Eco se lo corta.
+- Lección corta en el salón con la maestra Ocre. La práctica libre ahora tiene los cinco.
+- Al duelo de magos se llevan cuatro de los cinco: Chispa siempre, y de los demás se queda uno. Se eligen en "Hechizos", junto a "¡A duelo!", donde también se ve qué trae el rival. Queda guardado en `partida.hechizos` y `partida.sabeLazo`.
+- Los bots lo usan cuando están heridos. Los avisos y los consejos hablan solo de los hechizos que se llevan.
+- Un infinito ya no vale por Halo ni por Eco donde Lazo no se usa.
+
+**Probado**
+- 16 pruebas automáticas nuevas (127 en total): la figura contra las otras cuatro, Lazo, los cuatro que se llevan, los bots, el consejo y las partidas de antes.
+- Con duelos simulados: llevar Lazo no da ventaja ni estorba, y los rivales que lo traen no son más difíciles.
+- En navegador: la ventana de hechizos en las cuatro medidas; lección completa, duelo ganado y revancha con Lazo en 375 x 553, 393 x 671 y 390 x 844. Sin errores en la consola.
+
+**Pendiente**
+- Probar el infinito en un teléfono real: es el trazo más largo de los cinco.
+
 ## Versión 0.2.0: duelo de magos, varitas y mercado (31 de diciembre de 2026, de día)
 
 Turnos 4, 6 y 7, el mercado (7b) y Prisma, todo de una vez y fuera de las rondas, porque Gerson lo pidió así.

@@ -2,11 +2,17 @@
 
 ## Ronda actual
 
-- Fecha y ronda: 31 de diciembre de 2026, de día. Fuera de las rondas: se hizo todo de una vez porque Gerson lo pidió así.
-- Programador: listo. Turnos 4, 6 y 7 de `PLAN.md`, el mercado (7b) y Prisma. También los cuatro errores y las dos mejoras que había en la lista. El detalle está en `ESTADO.md`.
-- QA: no la revisó el agente de QA (ver "Para la próxima ronda"). Lleva 44 pruebas automáticas nuevas y las 111 pasan.
-- Probador: aprobado. La jugó quien la programó, en un navegador con medidas de celular (ver `ESTADO.md`). No se probó en un teléfono real.
-- Publicado en main: sí, 31 de diciembre de 2026
+- Fecha y ronda: 1 de enero de 2027, ronda 1
+- Programador: listo. Turno 5 de `PLAN.md`: Lazo y los cuatro hechizos que se llevan al duelo de magos. No había errores ni mejoras en la lista.
+  - Lazo es un infinito, gasta 30 de luz y cura de 6 a 27 según la precisión. Sin heridas no sale ni gasta luz.
+  - Se aprende en el salón (dos trazos). La lección sale sola al entrar al salón desde el mapa, o con "Aprender Lazo" en la ventana de hechizos, y de ahí regresa a la azotea.
+  - En "Duelo de magos", el botón "Hechizos" abre la ventana para elegir. Chispa va siempre; al tocar uno de los otros, cambia de lugar con el que se había quedado.
+  - Nima y Bruno traen Lazo; Tadeo y Coralia, los de siempre; el rival sorpresa, cuatro al azar. En el choque, a cada quien se le piden solo figuras que trae.
+- Qué revisar: que el infinito se entienda con el dedo de verdad (grande, chico, torcido, sin cerrar) y no se confunda con Halo ni Eco; los avisos "No tienes heridas" y "Hoy no llevas..."; cortarle el Lazo al rival con Eco; duelos completos dejando fuera cada hechizo; dobles toques en la ventana de hechizos; salir a media lección con la flecha; y partidas guardadas de antes, que deben entrar con los cuatro de siempre y "Nuevo" en el botón. También cambió cómo se leen los trazos contra la polilla: un infinito ya no pasa por Halo ni por Eco.
+- QA: sin revisar
+- Commit que revisó QA: ninguno
+- Probador: sin revisar
+- Publicado en main: todavía no
 
 ## Para la próxima ronda
 

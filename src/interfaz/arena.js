@@ -1,17 +1,23 @@
-// Menús del duelo de magos: elegir rival, presentación y resultado.
-import { alTocar, contar, ICONO, montar, quitar } from './capa.js';
+// Menús del duelo de magos: elegir rival y hechizos, presentación y resultado.
+import { alTocar, contar, figura, ICONO, montar, quitar } from './capa.js';
 import { gananciaHtml, moverGanancia } from './duelo.js';
 import { imagenHechicero } from '../arte/cargar.js';
+import { HECHIZO_FIJO, HECHIZOS, HECHIZOS_DE_MAGO } from '../datos/hechizos.js';
 import { PERSONAJES } from '../datos/personajes.js';
 import { VARITAS } from '../datos/varitas.js';
 import { NIVELES } from '../nucleo/bot.js';
-import { extrasPuestos, misDuelos, partida, ropaPuesta } from '../nucleo/guardado.js';
+import { cambiarHechizo, extrasPuestos, hechizosFuera, misDuelos, misHechizos, partida, ropaPuesta, sabeHechizo } from '../nucleo/guardado.js';
 
 export const foto = (m) => imagenHechicero(m.id, m.ropa, { varita: m.varita, accesorios: m.accesorios });
 export const yoMago = () => ({ id: partida.personaje, ropa: ropaPuesta(), ...extrasPuestos() });
 
-// Los tres rivales y uno sorpresa. "elegido" es la posición marcada al abrir.
-export function pantallaRivales({ rivales, elegido = 0, alElegir, alVolver }) {
+// Las figuras de unos hechizos, en fila y cada una de su color.
+const figuras = (ids) => `<span class="trazos">${ids.map((id) => `<i style="--c:${HECHIZOS[id].css}">${figura(HECHIZOS[id].figura)}</i>`).join('')}</span>`;
+const nombrar = (ids) => ids.map((id) => HECHIZOS[id].nombre).join(', ');
+
+// Los tres rivales y uno sorpresa. "elegido" es la posición marcada al abrir. Con
+// "verHechizos" se abre de una vez la ventana de los cuatro hechizos.
+export function pantallaRivales({ rivales, elegido = 0, verHechizos = false, alElegir, alVolver, alAprender }) {
   let cual = elegido;
   const { ganados, racha, mejorRacha } = misDuelos();
   const cuenta = racha > 1 ? `Llevas ${racha} victorias seguidas` : ganados ? `${ganados} ${ganados === 1 ? 'duelo ganado' : 'duelos ganados'}${mejorRacha > 1 ? `, mejor racha: ${mejorRacha}` : ''}` : 'Elige a tu rival';
@@ -27,7 +33,20 @@ export function pantallaRivales({ rivales, elegido = 0, alElegir, alVolver }) {
         <span class="pose">${t.html}</span><b>${t.nombre}</b><small>${t.texto}</small>
       </button>`).join('')}
     </div>
-    <button class="boton" type="button" id="listo">¡A duelo!</button>`);
+    <div class="acciones">
+      <button class="boton segundo" type="button" id="hechizos"></button>
+      <button class="boton" type="button" id="listo">¡A duelo!</button>
+    </div>`);
+  const boton = raiz.querySelector('#hechizos');
+  const pintarBoton = () => {
+    boton.innerHTML = `${figuras(misHechizos())}<span>Hechizos</span>${hechizosFuera().every(sabeHechizo) ? '' : '<em>Nuevo</em>'}`;
+    boton.setAttribute('aria-label', `Tus hechizos: ${nombrar(misHechizos())}. Cambiar.`);
+  };
+  let ventana = null;
+  const abrir = () => {
+    if (ventana?.isConnected) return;
+    ventana = pantallaHechizos({ rival: rivales[cual], alCerrar: pintarBoton, alAprender: () => una(() => alAprender(cual))() });
+  };
   const botones = [...raiz.querySelectorAll('.retador')];
   const marcar = () => botones.forEach((b, i) => b.setAttribute('aria-pressed', String(i === cual)));
   botones.forEach((b, i) => alTocar(b, () => { cual = i; marcar(); }, 'pasa'));
@@ -35,7 +54,56 @@ export function pantallaRivales({ rivales, elegido = 0, alElegir, alVolver }) {
   const una = (accion) => () => { if (hecho) return; hecho = true; quitar(raiz); accion(); };
   alTocar(raiz.querySelector('#listo'), una(() => alElegir(cual < rivales.length ? rivales[cual] : null, cual)));
   alTocar(raiz.querySelector('#volver'), una(alVolver));
+  alTocar(boton, abrir);
   marcar();
+  pintarBoton();
+  if (verHechizos) abrir();
+  return raiz;
+}
+
+// Los cuatro hechizos que se llevan: Chispa va siempre, y de los demás se queda uno. Al tocar
+// uno de los que van, cambia de lugar con el que se había quedado, así que siempre hay cuatro.
+function pantallaHechizos({ rival, alCerrar, alAprender }) {
+  const sabe = HECHIZOS_DE_MAGO.every(sabeHechizo);
+  const raiz = montar('velo hechizos', `
+    <div class="panel" role="dialog" aria-label="Tus hechizos">
+      <h2>Tus hechizos</h2>
+      <p class="dato" aria-live="polite"></p>
+      <div class="cartas" role="group" aria-label="Hechizos">${HECHIZOS_DE_MAGO.map((id) => {
+    const h = HECHIZOS[id];
+    return `<button type="button" class="carta${id === HECHIZO_FIJO ? ' fija' : ''}" data-id="${id}" style="--c:${h.css}">${figura(h.figura)}<b>${h.nombre}</b><small>${h.contraMago}</small><em></em></button>`;
+  }).join('')}</div>
+      <p class="trae">${rival ? `${PERSONAJES[rival.id].nombre} trae ${figuras(rival.hechizos)}` : 'No se sabe qué trae tu rival'}</p>
+      <div class="acciones">${sabe ? '' : '<button class="boton" type="button" id="aprender">Aprender Lazo</button>'}<button class="boton${sabe ? '' : ' segundo'}" type="button" id="cerrar">Listo</button></div>
+    </div>`);
+  const dato = raiz.querySelector('.dato');
+  const cartas = [...raiz.querySelectorAll('.carta')];
+  const pintar = () => {
+    const van = misHechizos();
+    for (const c of cartas) {
+      const { id } = c.dataset;
+      const va = van.includes(id);
+      c.setAttribute('aria-pressed', String(va));
+      c.querySelector('em').textContent = id === HECHIZO_FIJO ? 'Va siempre' : va ? '' : sabeHechizo(id) ? 'Se queda' : 'Nuevo';
+    }
+  };
+  const invitar = () => `Llevas cuatro. Toca el que quieras cambiar por ${HECHIZOS[hechizosFuera()[0]].nombre}.`;
+  dato.textContent = sabe ? invitar() : 'Hay uno nuevo: Lazo. La maestra te lo enseña en el salón.';
+  cartas.forEach((c) => alTocar(c, () => {
+    const { id } = c.dataset;
+    const [fuera] = hechizosFuera();
+    if (id === HECHIZO_FIJO) dato.textContent = 'Chispa va siempre: sin ella no hay choque de luz.';
+    else if (!sabeHechizo(fuera)) dato.textContent = 'Cuando aprendas Lazo podrás cambiarlo por otro.';
+    else if (id === fuera) dato.textContent = invitar();
+    else if (cambiarHechizo(id, fuera)) dato.textContent = `Ahora llevas ${HECHIZOS[fuera].nombre}. ${HECHIZOS[id].nombre} se queda.`;
+    pintar();
+  }, 'pasa'));
+  let hecho = false;
+  const una = (accion) => () => { if (hecho) return; hecho = true; quitar(raiz); accion(); };
+  alTocar(raiz.querySelector('#cerrar'), una(alCerrar));
+  const aprender = raiz.querySelector('#aprender');
+  if (aprender) alTocar(aprender, una(alAprender));
+  pintar();
   return raiz;
 }
 

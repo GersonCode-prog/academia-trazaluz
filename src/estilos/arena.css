@@ -51,6 +51,8 @@
 .de-magos .ficha-hechizo .figura { grid-row: auto; width: calc(var(--u) * 58); height: calc(var(--u) * 58); }
 .de-magos .ficha-hechizo b { align-self: auto; }
 .de-magos .ficha-hechizo small { display: none; }
+.libre.de-magos .fichas { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(var(--u) * 10); }
+.libre.de-magos .ficha-hechizo b { font-size: calc(var(--u) * 25); }
 .libre.de-magos .ficha-hechizo small { display: block; }
 .ficha-hechizo.descansa { color: rgb(255 243 225 / .55); }
 .ficha-hechizo.descansa .figura { opacity: .7; }
@@ -99,3 +101,30 @@
 .resultado .acciones .boton { padding-inline: calc(var(--u) * 10); font-size: calc(var(--u) * 32); white-space: nowrap; }
 #capa .resultado .enlace { min-height: calc(var(--u) * 64); }
 #capa .resultado .meta { background: #f9e3c0; }
+
+/* ---------- Los cuatro hechizos que se llevan ---------- */
+.trazos { display: inline-flex; align-items: center; gap: calc(var(--u) * 12); }
+.trazos .figura { width: calc(var(--u) * 40); height: calc(var(--u) * 40); color: var(--c); }
+.trazos .figura path { stroke-width: 12; }
+#capa .rivales #hechizos { position: relative; flex: 0 0 calc(var(--u) * 268); display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * 6); padding: calc(var(--u) * 8) calc(var(--u) * 10) calc(var(--u) * 16); font-size: calc(var(--u) * 29); }
+#hechizos em { position: absolute; right: calc(var(--u) * -6); top: calc(var(--u) * -22); padding: calc(var(--u) * 4) calc(var(--u) * 16) calc(var(--u) * 7); font: 400 calc(var(--u) * 24)/1.2 var(--titulo); color: #3a1a14; background: #ff9fd0; border-radius: calc(var(--u) * 20); }
+.hechizos .panel { padding: calc(var(--u) * 38) calc(var(--u) * 34) calc(var(--u) * 42); gap: calc(var(--u) * 20); }
+.hechizos .dato { min-height: 2.7em; font-weight: 500; }
+.cartas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--u) * 14); }
+#capa .carta { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: center; column-gap: calc(var(--u) * 16); min-height: calc(var(--u) * 138); padding: calc(var(--u) * 14) calc(var(--u) * 12) calc(var(--u) * 20) calc(var(--u) * 16); text-align: left; color: var(--crema); background: var(--teal); border-radius: calc(var(--u) * 26); box-shadow: inset 0 calc(var(--u) * -7) 0 #0a2f33, inset 0 0 0 calc(var(--u) * 5) var(--c); transition: transform .12s; }
+#capa .carta:active { transform: scale(.97); }
+#capa .carta.fija { grid-column: 1 / -1; min-height: calc(var(--u) * 116); }
+.carta .figura { grid-row: 1 / 3; width: calc(var(--u) * 70); height: calc(var(--u) * 70); color: var(--c); }
+.carta b { font: 400 calc(var(--u) * 32)/1.15 var(--titulo); }
+.carta small { align-self: start; font-size: calc(var(--u) * 24); line-height: 1.2; color: #cfe6da; }
+.carta em { position: absolute; right: calc(var(--u) * 14); top: calc(var(--u) * 14); padding: calc(var(--u) * 3) calc(var(--u) * 14) calc(var(--u) * 5); font: 700 calc(var(--u) * 23)/1.25 var(--texto); color: #3a1a14; background: var(--c); border-radius: calc(var(--u) * 16); }
+.carta em:empty { display: none; }
+/* En las cartas angostas va montada en el borde, para no tapar el nombre. */
+.carta:not(.fija) em { top: calc(var(--u) * -22); }
+/* El que se queda: apagado y con el borde punteado. */
+#capa .carta[aria-pressed=false] { color: #6b4a3c; background: #f6e4cb; box-shadow: none; outline: calc(var(--u) * 4) dashed #c79a72; outline-offset: calc(var(--u) * -4); }
+.carta[aria-pressed=false] .figura { color: #b07f5c; }
+.carta[aria-pressed=false] small { color: #7a5848; }
+.hechizos .trae { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 14); font-size: calc(var(--u) * 27); }
+.hechizos .trae .trazos { padding: calc(var(--u) * 8) calc(var(--u) * 16); background: var(--teal); border-radius: calc(var(--u) * 18); }
+.hechizos .acciones .boton { padding-inline: calc(var(--u) * 14); font-size: calc(var(--u) * 32); }

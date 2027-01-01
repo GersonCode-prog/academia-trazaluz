@@ -143,12 +143,13 @@ export const suena = {
     v.a.stop(t + 0.4); v.b.stop(t + 0.4);
   },
   hechizo(id, p) {
-    const acordes = { chispa: [76, 81, 88], halo: [64, 71, 76], eco: [62, 69, 74], prisma: [73, 80, 85] };
+    const acordes = { chispa: [76, 81, 88], halo: [64, 71, 76], eco: [62, 69, 74], prisma: [73, 80, 85], lazo: [69, 76, 81] };
     acordes[id].forEach((m, i) => tono(nota(m), { t: i * 0.035, dura: 0.38, tipo: 'triangle', vol: 0.1 + p * 0.07, sala: 0.5 }));
     if (p > 0.88) tono(nota(100), { t: 0.12, dura: 0.5, vol: 0.06, sala: 0.8 });
     if (id === 'chispa') soplo({ dura: 0.22, vol: 0.16, de: 900, a: 5200, q: 1.4 });
     if (id === 'halo') tono(nota(52), { dura: 0.7, vol: 0.18, hasta: nota(59), sala: 0.4 });
     if (id === 'prisma') [0, 0.06, 0.12, 0.18].forEach((t, i) => tono(nota(85 + [0, 4, 7, 12][i]), { t, dura: 0.22, tipo: 'square', vol: 0.03, filtro: 3600, sala: 0.6 }));
+    if (id === 'lazo') [81, 85, 88, 85, 81, 88].forEach((m, i) => tono(nota(m), { t: 0.08 + i * 0.075, dura: 0.42, vol: 0.07, sala: 0.8 }));
     if (id === 'eco') [0, 0.08, 0.16].forEach((t) => tono(nota(57), { t, dura: 0.3, tipo: 'sawtooth', vol: 0.05, hasta: nota(69), filtro: 1500 }));
   },
   falla() { tono(nota(52), { dura: 0.16, tipo: 'triangle', vol: 0.16, hasta: nota(47) }); soplo({ dura: 0.18, vol: 0.07, de: 600, a: 200 }); },

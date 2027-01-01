@@ -37,6 +37,7 @@ Desde el celular, "Agregar a pantalla de inicio" lo instala como app y funciona 
 | Halo | Círculo | Te cubre. Si lo haces justo antes del golpe, además devuelve daño |
 | Eco | Onda, como una W | Corta lo que el otro prepara y lo deja mareado |
 | Prisma | Cuadrado | Rompe el Halo de otro mago. Solo se usa en los duelos de magos |
+| Lazo | Infinito, como un ocho acostado | Te devuelve vida: mientras más limpio, más cura. Se aprende en el salón y solo se usa en los duelos de magos |
 
 - Mientras dibujas, el tiempo va más lento.
 - Los trazos precisos cargan a tu compañero. Cuando brille, tócalo.
@@ -47,6 +48,7 @@ Desde el celular, "Agregar a pantalla de inicio" lo instala como app y funciona 
 
 En el mapa, "Duelo de magos" abre la azotea. Hay tres rivales (fácil, normal y difícil) y uno sorpresa, manejados por el juego: dibujan, se cubren y llaman a su animal con las mismas reglas que tú.
 
+- Llevas cuatro de los cinco hechizos. Con el botón "Hechizos", antes de entrar, eliges cuál se queda y ves cuáles trae tu rival. Chispa va siempre.
 - Mira la varita del rival: lo que dibuja se ve antes de que salga.
 - **Choque de luz:** si dos Chispas se encuentran en el aire, los dos empujan la misma luz. Traza la figura que aparece, limpio y seguido: la luz se va contra quien dibuja peor.
 - El duelo dura 90 segundos. Si nadie ha caído, hay un último choque y quien lo gane, gana.

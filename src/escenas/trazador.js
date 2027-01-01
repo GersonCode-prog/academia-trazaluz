@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLOR } from '../config.js';
-import { figuraIdeal, repartir, caja } from '../nucleo/trazos.js';
+import { caja, FIGURAS, figuraIdeal, repartir } from '../nucleo/trazos.js';
 import { suena } from '../nucleo/sonido.js';
 
 // Sigue el dedo, pinta el trazo de luz y entrega los puntos al soltar.
@@ -94,8 +94,10 @@ export class Trazador {
   transformar(puntos, hechizo, precision, despues) {
     const { escena } = this;
     const c = caja(puntos);
-    const alto = Phaser.Math.Clamp(Math.max(c.alto, c.ancho / 1.5), 130, 330);
-    const cx = Phaser.Math.Clamp(c.cx, 130, 590);
+    const ancha = FIGURAS[hechizo.figura].dibujo >= 2; // el infinito: el doble de ancho que de alto
+    const alto = Phaser.Math.Clamp(Math.max(c.alto, c.ancho / (ancha ? 2 : 1.5)), ancha ? 100 : 130, ancha ? 250 : 330);
+    const borde = ancha ? Math.max(130, alto + 20) : 130;
+    const cx = Phaser.Math.Clamp(c.cx, borde, 720 - borde);
     const n = 64;
     const de = repartir(puntos, n);
     const a = emparejarInicio(de, figuraIdeal(hechizo.figura, cx, c.cy, alto, n));

@@ -18,12 +18,15 @@ export function elogio(p) {
   return 'Tembló';
 }
 
-// Salón de trazos: la maestra enseña cada hechizo y después se practica libre.
+// Salón de trazos: la maestra enseña los tres primeros hechizos y después se practica libre.
+// Lazo se enseña aparte, la siguiente vez que se entra.
 export class Salon extends Base {
   constructor() { super('Salon'); }
 
-  create({ primera = false } = {}) {
+  // "desdeArena" ({ elegido }) es para venir a aprender Lazo desde el duelo de magos y volver.
+  create({ primera = false, desdeArena = null } = {}) {
     this.preparar();
+    this.desdeArena = desdeArena;
     ponerMusica('faro');
     this.t = 0;
     this.meta = null;
@@ -53,11 +56,11 @@ export class Salon extends Base {
     this.ui = montar('practica', `
       <div class="cabeza"><button class="redondo" id="volver" type="button" aria-label="Volver al faro">${ICONO.atras}</button><h2>Salón de trazos</h2></div>
       <div class="indica" aria-live="polite"><h3></h3><p></p><div class="veces"></div></div>`);
-    alTocar(this.ui.querySelector('#volver'), () => this.irA('Faro', { vista: partida.practica ? 'mapa' : 'titulo' }));
+    alTocar(this.ui.querySelector('#volver'), () => (desdeArena ? this.irA('Arena', desdeArena) : this.irA('Faro', { vista: partida.practica ? 'mapa' : 'titulo' })));
 
     this.colocar();
     this.aparecer();
-    if (primera) this.leccion(); else this.libre();
+    if (primera) this.leccion(); else if (!partida.sabeLazo) this.leccionLazo(); else this.libre();
   }
 
   colocar() {
@@ -93,7 +96,7 @@ export class Salon extends Base {
     this.guia = null;
     this.luzGuia.setVisible(false);
     if (!h) return;
-    const p = figuraIdeal(h.figura, 360, this.centro + (h.figura === 'triangulo' ? -14 : 0), h.figura === 'onda' ? 210 : 300, 72);
+    const p = figuraIdeal(h.figura, 360, this.centro + (h.figura === 'triangulo' ? -14 : 0), { onda: 210, infinito: 205 }[h.figura] ?? 300, 72);
     this.guia = { h, p };
     this.gGuia.fillStyle(h.color, 0.55);
     p.forEach(([x, y], i) => { if (i % 2 === 0) this.gGuia.fillCircle(x, y, 5.5); });
@@ -121,6 +124,24 @@ export class Salon extends Base {
       ['ocre', 'Entonces ya empezó. Vayan a la biblioteca, yo cuido la escalera.'],
     ]);
     if (this.scene.isActive()) this.irA('Duelo', { piso: 'biblioteca' });
+  }
+
+  async leccionLazo() {
+    const h = HECHIZOS.lazo;
+    this.ponerGuia(h);
+    await conversar([
+      ['ocre', 'Ya tienes pulso para uno más. Este lo inventé una noche de tormenta, para no apagarme.'],
+      ['ocre', h.leccion],
+    ]);
+    if (!this.scene.isActive()) return;
+    await this.ensenar(h);
+    if (!this.scene.isActive()) return;
+    guardarPartida({ sabeLazo: true });
+    this.ponerGuia(null);
+    this.indicar('', '', null);
+    await conversar([['ocre', 'A un duelo de magos llevas cuatro hechizos. Si quieres llevar Lazo, otro se queda conmigo.']]);
+    if (!this.scene.isActive()) return;
+    if (this.desdeArena) this.irA('Arena', { ...this.desdeArena, verHechizos: true }); else this.libre();
   }
 
   // Dos aciertos por hechizo: el primero con guía y el segundo de memoria.
@@ -184,7 +205,7 @@ export class Salon extends Base {
 
   libre() {
     this.trazador.activo = true;
-    this.indicar('Práctica libre', 'Dibuja cualquiera de los cuatro. Toca una ficha para ver su guía.', null);
+    this.indicar('Práctica libre', 'Dibuja cualquiera de los cinco. Toca una ficha para ver su guía.', null);
     const pie = document.createElement('div');
     pie.className = 'libre de-magos';
     pie.innerHTML = `<div class="fichas">${fichas((h) => h.efecto, HECHIZOS_DE_MAGO)}</div>`;

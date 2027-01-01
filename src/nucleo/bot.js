@@ -14,6 +14,8 @@ export const NIVELES = {
 };
 export const ORDEN_NIVELES = ['facil', 'normal', 'dificil'];
 
+const HERIDO = 150; // con esta vida o menos, piensa en curarse
+
 export function crearBot({ duelo, nivel, lado = 'rival', azar = Math.random }) {
   const n = typeof nivel === 'string' ? NIVELES[nivel] : nivel;
   const e = duelo.estado;
@@ -31,7 +33,7 @@ export function crearBot({ duelo, nivel, lado = 'rival', azar = Math.random }) {
   let animo = 1; // en unos choques le sale mejor que en otros
   let choques = 0;
 
-  const alcanza = (id) => yo.luz >= duelo.costo(lado, id);
+  const alcanza = (id) => yo.hechizos.includes(id) && yo.luz >= duelo.costo(lado, id);
   const dibujar = (id, rapido = 1) => duelo.trazar(lado, id, n.traza * rapido * (0.85 + azar() * 0.3));
 
   function elegir() {
@@ -40,6 +42,8 @@ export function crearBot({ duelo, nivel, lado = 'rival', azar = Math.random }) {
       eco: 1.1 + (enfrente.luz < 40 ? 0.8 : 0),
       halo: yo.escudo ? 0 : 0.6 + (yo.vida < enfrente.vida ? 0.5 : 0),
       prisma: enfrente.escudo && !enfrente.escudo.total ? 6 * n.rompe : 0.35,
+      // Se cura cuando ya le duele, y más si el otro está ocupado en otra cosa.
+      lazo: yo.vida < HERIDO ? 1.4 + (enfrente.escudo || enfrente.mareo > 0 ? 1.4 : 0) : 0,
     };
     const lista = Object.entries(pesos).filter(([id, p]) => p > 0 && alcanza(id));
     let r = azar() * lista.reduce((s, [, p]) => s + p, 0);
