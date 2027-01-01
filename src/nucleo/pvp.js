@@ -18,7 +18,9 @@ export const PVP = {
   halo: { dura: 3.2, base: 0.6, extra: 0.4, justo: 0.75, reflejo: 10 },
   eco: { vuelo: 0.5, base: 4, extra: 5, apaga: 26, mareo: 1.7 },
   prisma: { vuelo: 1, base: 5, extra: 6, rompe: 14, mareo: 0.9 },
-  lazo: { base: 6, extra: 21 }, // vida que devuelve
+  // Vida que devuelve. Después descansa unos segundos, se haya dibujado o tocado: así saca de
+  // un apuro, pero no gana quien se cura sin parar.
+  lazo: { base: 6, extra: 21, descanso: 15 },
   mareado: 1.35, // los golpes duelen más a quien está mareado
   choque: { dura: 6, final: 8, base: 0.13, extra: 0.25, golpe: 18, premio: 20, parejo: 0.05, empate: 6, cerca: 0.12 },
   porCadena: 0.05,
@@ -48,7 +50,8 @@ function mago({ varita = {}, companero, hechizos }) {
     gratis: 0, // Fogata de Lumbre
     carga: 0,
     cadena: 0,
-    descanso: {},
+    descanso: {}, // fichas tocadas
+    lazo: 0, // lo que le falta a Lazo para volver a salir
     cuentas: { trazos: 0, toques: 0, perfectos: 0, fallados: 0, precision: 0, danoRecibido: 0, bloqueos: 0, cortes: 0, rotos: 0, curado: 0, choques: 0, mejorCadena: 0 },
   };
 }
@@ -110,10 +113,11 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
 
   // ---------- Trazos ----------
   // Avisa que ese lado empezó a dibujar algo que el otro puede ver. Quien no lo use
-  // (la persona que juega) simplemente lanza.
+  // (la persona que juega contra un bot) simplemente lanza. Si todavía no se sabe qué figura
+  // será, como con el dedo de una persona, "id" es null.
   function trazar(lado, id, dura) {
     const m = e.lados[lado];
-    if (e.terminado || e.choque || m.mareo > 0 || !m.hechizos.includes(id)) return false;
+    if (e.terminado || e.choque || m.mareo > 0 || (id !== null && !m.hechizos.includes(id))) return false;
     m.trazo = { id, t: 0, dura };
     avisar('traza', { lado, id, dura });
     return true;
@@ -138,6 +142,7 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
     if (atajo && m.descanso[id] > 0) return 'descansa';
     if (e.choque) return null; // en el choque la luz es de los dos
     if (id === 'lazo' && m.vida >= PVP.vida) return 'lleno'; // curarse sin heridas sería tirar la luz
+    if (id === 'lazo' && m.lazo > 0) return 'descansa';
     return m.luz < costo(lado, id) ? 'luz' : null;
   }
   const AVISO = { mareo: 'mareado', descansa: 'descansa', lleno: 'lleno', luz: 'sinLuz' };
@@ -188,6 +193,7 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
       // Las varitas cambian lo que pega, no lo que cura.
       const cura = Math.min(PVP.vida - m.vida, Math.round(PVP.lazo.base + PVP.lazo.extra * p));
       m.vida += cura;
+      m.lazo = PVP.lazo.descanso;
       m.cuentas.curado += cura;
       avisar('lazo', { ...datos, cura });
     }
@@ -326,6 +332,9 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
     return true;
   }
 
+  // Alguien se fue a media pelea: gana el otro.
+  const abandonar = (lado) => acabar(otro(lado));
+
   // ---------- Cada cuadro ----------
   function actualizar(dt) {
     if (e.terminado) return;
@@ -341,6 +350,7 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
       m.lento = Math.max(0, m.lento - dt);
       m.luz = Math.min(PVP.luz, m.luz + PVP.luzPorSegundo * (m.varita.luz ?? 1) * paso);
       m.gratis = Math.max(0, m.gratis - dt);
+      m.lazo = Math.max(0, m.lazo - dt);
       for (const id of Object.keys(m.descanso)) m.descanso[id] = Math.max(0, m.descanso[id] - dt);
       if (m.trazo) m.trazo.t += paso;
       if (m.mareo > 0) {
@@ -368,7 +378,7 @@ export function crearDuelo({ yo, rival, limite = PVP.limite, azar = Math.random,
     }
   }
 
-  return { estado: e, actualizar, trazar, soltarTrazo, lanzar, impide, costo, fallar, llamarCompanero };
+  return { estado: e, actualizar, trazar, soltarTrazo, lanzar, impide, costo, fallar, llamarCompanero, abandonar };
 }
 
 // Nota del duelo, de 0 a 100: precisión 50, vida que te quedó 30 y choques 20.

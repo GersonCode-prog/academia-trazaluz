@@ -13,7 +13,7 @@ import { PERSONAJES } from '../datos/personajes.js';
 import { rivalesPara, rivalSorpresa } from '../datos/rivales.js';
 import { reglasDe, VARITAS } from '../datos/varitas.js';
 import { crearBot, NIVELES } from '../nucleo/bot.js';
-import { cobrarMago, guardarPartida, misHechizos, partida } from '../nucleo/guardado.js';
+import { abandonarMago, cobrarMago, guardarPartida, misHechizos, partida } from '../nucleo/guardado.js';
 import { calificarDuelo, crearDuelo, PVP } from '../nucleo/pvp.js';
 import { ponerMusica, ponerTension, suena, vibrar } from '../nucleo/sonido.js';
 import { figuraIdeal, reconocer } from '../nucleo/trazos.js';
@@ -66,6 +66,13 @@ export class Arena extends Base {
     this.vuelos = new Map();
     this.ondas = [];
     this.cintas = [];
+    // La escena se reutiliza: nada del duelo anterior se queda a medias.
+    this.saltando = false;
+    this.saltaRival = false;
+    this.vencido = false;
+    this.remate = null;
+    this.empujon = 0;
+    this.segundos = null;
     this.armarFondo();
     this.colocar();
     this.aparecer();
@@ -184,9 +191,11 @@ export class Arena extends Base {
   // La primera vez, la maestra cuenta lo que cambia contra otro mago.
   async explicar() {
     if (partida.sabeDuelo) return;
+    // Habla solo de los hechizos que se llevan.
+    const llevo = (x) => this.hechizos.includes(x);
     await conversar([
-      ['ocre', 'Otro mago no es una polilla: también se cubre. Prisma, un cuadrado, le rompe el Halo.'],
-      ['ocre', 'Mira su varita. Si dibuja un triángulo, cúbrete con Halo… o respóndele con otra Chispa.'],
+      ['ocre', `Otro mago no es una polilla: también se cubre. ${llevo('prisma') ? 'Prisma, un cuadrado, le rompe el Halo.' : 'Si lo ves dentro de un Halo, guarda tu Chispa.'}`],
+      ['ocre', `Mira su varita. Si dibuja un triángulo, ${llevo('halo') ? 'cúbrete con Halo… o respóndele' : 'respóndele'} con otra Chispa.`],
       ['ocre', 'Si las dos Chispas chocan, traza lo que aparezca, limpio y seguido. La luz se va contra quien dibuja peor.'],
     ]);
     guardarPartida({ sabeDuelo: true });
@@ -296,9 +305,11 @@ export class Arena extends Base {
 
   numeros() {
     const { yo, rival } = this.duelo.estado.lados;
+    // Mientras Lazo descansa, su ficha se vuelve a trazar sola, como las que se tocan.
+    const lazo = Math.max(yo.descanso.lazo ?? 0, this.duelo.estado.choque ? 0 : (yo.lazo / PVP.lazo.descanso) * PVP.descanso);
     return {
       rival: rival.vida / PVP.vida, vida: yo.vida / PVP.vida, luz: yo.luz / PVP.luz, carga: yo.carga / PVP.cargaMax,
-      costo: (id) => (this.duelo.estado.choque ? 0 : this.duelo.costo('yo', id)), descanso: yo.descanso,
+      costo: (id) => (this.duelo.estado.choque ? 0 : this.duelo.costo('yo', id)), descanso: { ...yo.descanso, lazo },
     };
   }
 
@@ -334,7 +345,13 @@ export class Arena extends Base {
       this.time.paused = false;
       if (this.duelo.estado.choque) suena.choque(this.duelo.estado.choque.t);
     };
-    pantallaAjustes({ enDuelo: true, conRitmo: false, alCerrar: seguir, alSalir: () => { seguir(); this.enCurso = false; suena.cortaChoque(); this.irA('Faro', { vista: 'mapa' }); } });
+    pantallaAjustes({
+      enDuelo: true,
+      conRitmo: false,
+      alSalirSePierde: 'Cuenta como un duelo perdido.',
+      alCerrar: seguir,
+      alSalir: () => { seguir(); this.enCurso = false; suena.cortaChoque(); abandonarMago(); this.irA('Faro', { vista: 'mapa' }); },
+    });
   }
 
   al_fin({ gana }) {
@@ -376,7 +393,7 @@ export class Arena extends Base {
     this.tweens.add({ targets: this.luzRival, alpha: 0, duration: 300 });
     this.tweens.add({ targets: this.magoRival, rotation: 0.26, x: this.xRival + 46, duration: 420, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: this.magoRival, y: this.pieRival + 26, scaleY: this.eRival * 0.86, delay: 420, duration: 260, ease: 'Bounce.easeOut' });
-    this.dibujoRival.setTint(0xb9a6c9);
+    this.vencido = true; // se queda apagado: ver "al_golpe"
     this.brazoArriba(1400);
   }
 
@@ -558,7 +575,7 @@ export class Arena extends Base {
       this.estallido.explode(fuerte ? 34 : 14, p.x, p.y);
       suena.impacto(fuerte);
       this.dibujoRival.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-      this.time.delayedCall(80, () => this.dibujoRival.active && this.dibujoRival.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+      this.time.delayedCall(80, () => this.dibujoRival.active && this.dibujoRival.setTint(this.vencido ? 0xb9a6c9 : 0xffffff).setTintMode(Phaser.TintModes.MULTIPLY));
       this.empujon = 1;
       this.sacudir(fuerte ? 0.011 : 0.005, fuerte ? 220 : 110);
       if (!MENOS_MOVIMIENTO) this.congelado = fuerte ? 0.09 : 0.04;
@@ -644,7 +661,12 @@ export class Arena extends Base {
     this.tablero.temblarLuz();
     this.letrero(420, this.techo - 60, 'Espera a tener luz', { medida: 34, color: '#ffe45c', sube: 40 });
   }
-  al_descansa({ lado }) { if (lado === 'yo') suena.sinLuz(); }
+  al_descansa({ lado, hechizo }) {
+    if (lado !== 'yo') return;
+    suena.sinLuz();
+    // Las demás solo descansan si se tocan; Lazo, también dibujado: hay que decirlo.
+    if (hechizo.id === 'lazo') this.letrero(420, this.techo - 60, 'Lazo está descansando', { medida: 34, color: hechizo.css, sube: 40 });
+  }
   al_lleno({ lado }) {
     if (lado !== 'yo') return;
     suena.sinLuz();

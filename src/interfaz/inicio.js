@@ -178,7 +178,8 @@ export function pantallaFaro({ alPiso, alArena, alPersonaje, alMercado, alRopa, 
 }
 
 // Ajustes. Con "enDuelo" también sirve de pausa.
-export function pantallaAjustes({ enDuelo = false, conRitmo = true, alCerrar, alSalir, alBorrar }) {
+// "alSalirSePierde" es lo que se avisa junto al botón de salir.
+export function pantallaAjustes({ enDuelo = false, conRitmo = true, alSalirSePierde = '', alCerrar, alSalir, alBorrar }) {
   const a = partida.ajustes;
   const marca = (id, texto) => `<li><button type="button" role="switch" id="aj-${id}" aria-checked="${a[id]}"><span>${texto}</span><i></i></button></li>`;
   const raiz = montar(enDuelo ? 'velo pausa' : 'velo', `
@@ -189,6 +190,7 @@ export function pantallaAjustes({ enDuelo = false, conRitmo = true, alCerrar, al
       <div class="ritmos" role="group" aria-label="Ritmo del enemigo">${Object.entries(RITMOS).map(([k, r]) => `<button type="button" data-ritmo="${k}" aria-pressed="${a.ritmo === k}">${r.nombre}</button>`).join('')}</div>` : ''}
       <button class="boton" type="button" id="seguir">${enDuelo ? 'Seguir' : 'Listo'}</button>
       ${enDuelo ? '<button class="enlace" type="button" id="salir">Salir al faro</button>' : ''}
+      ${alSalirSePierde ? `<p class="se-pierde">${alSalirSePierde}</p>` : ''}
       ${!enDuelo && partida.nombre ? '<button class="enlace" type="button" id="borrar">Empezar de cero</button>' : ''}
     </div>`);
   for (const id of ['musica', 'efectos', 'vibracion']) {

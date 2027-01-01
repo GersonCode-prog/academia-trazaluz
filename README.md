@@ -37,7 +37,7 @@ Desde el celular, "Agregar a pantalla de inicio" lo instala como app y funciona 
 | Halo | Círculo | Te cubre. Si lo haces justo antes del golpe, además devuelve daño |
 | Eco | Onda, como una W | Corta lo que el otro prepara y lo deja mareado |
 | Prisma | Cuadrado | Rompe el Halo de otro mago. Solo se usa en los duelos de magos |
-| Lazo | Infinito, como un ocho acostado | Te devuelve vida: mientras más limpio, más cura. Se aprende en el salón y solo se usa en los duelos de magos |
+| Lazo | Infinito, como un ocho acostado | Te devuelve vida: mientras más limpio, más cura. Después descansa 15 segundos. Se aprende en el salón y solo se usa en los duelos de magos |
 
 - Mientras dibujas, el tiempo va más lento.
 - Los trazos precisos cargan a tu compañero. Cuando brille, tócalo.
@@ -70,7 +70,8 @@ El contador de monedas del mapa abre el mercado, con cuatro tiendas. Todo se pru
 
 ```
 src/
-  nucleo/      reglas sin dibujos: trazos, combate, pvp, bot, calificación, monedas, guardado, sonido
+  nucleo/      reglas sin dibujos: trazos, combate, pvp, bot, calificación, monedas, guardado, sonido,
+               y red y enlinea (duelos entre dos teléfonos; todavía sin pantallas)
   datos/       hechizos, hechiceros, rivales, ropa, accesorios, varitas, compañeros, catálogo, pisos y música
   escenas/     pantallas del juego (Phaser): Faro, Salon, Duelo (la polilla) y Arena (otros magos)
   interfaz/    menús y textos (HTML)

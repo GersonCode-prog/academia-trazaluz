@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ANCHO, COLOR, MENOS_MOVIMIENTO, NITIDEZ } from '../config.js';
 import { vaciarCapa } from '../interfaz/capa.js';
+import { buscarSitio, cajaLetrero } from '../nucleo/sitio.js';
 
 // Lo que comparten todas las escenas: cámara, medidas y piezas de dibujo.
 export class Base extends Phaser.Scene {
@@ -9,6 +10,7 @@ export class Base extends Phaser.Scene {
 
   preparar() {
     vaciarCapa();
+    this.letreros = []; // los que se están leyendo
     this.cameras.main.setOrigin(0, 0).setZoom(NITIDEZ).setScroll(0, 0);
     let antes = this.scale.height;
     const alCambiar = () => {
@@ -37,8 +39,9 @@ export class Base extends Phaser.Scene {
     return this.pieza(x, y, 'brillo').setScale(radio / 128).setTint(color).setAlpha(alfa).setBlendMode(Phaser.BlendModes.ADD);
   }
 
-  // Oscurece y cambia de escena.
-  irA(escena, datos) {
+  // Oscurece y cambia de escena. Siempre manda datos: sin ellos, Phaser le repetiría a la
+  // escena los de la vez anterior.
+  irA(escena, datos = {}) {
     if (this.saliendo) return;
     this.saliendo = true;
     this.cameras.main.fadeOut(260, 11, 42, 46);
@@ -57,13 +60,20 @@ export class Base extends Phaser.Scene {
     if (!MENOS_MOVIMIENTO) this.cameras.main.shake(ms, fuerza, true);
   }
 
-  // Número o palabra que salta y se desvanece.
+  // Número o palabra que salta y se desvanece. Si hay otro en su lugar, se hace a un lado.
   letrero(x, y, texto, { color = '#fff3e1', medida = 44, sube = 90, ms = 850, borde = '#0b2a2e' } = {}) {
     const t = this.add.text(x, y, texto, {
       fontFamily: '"Dela Gothic One", sans-serif', fontSize: `${medida}px`, color, stroke: borde, strokeThickness: medida * 0.2,
     }).setResolution(NITIDEZ).setOrigin(0.5).setDepth(80);
     const medio = Math.max(110, t.width / 2 + 10); // que quepa completo, por largo que sea
-    t.setX(Phaser.Math.Clamp(x, medio, ANCHO - medio)).setScale(0.4);
+    const mide = { ancho: t.width, alto: t.height };
+    const px = Phaser.Math.Clamp(x, medio, ANCHO - medio);
+    this.letreros = this.letreros.filter((l) => l.t.active && l.t.alpha > 0.3);
+    const ocupadas = this.letreros.map((l) => cajaLetrero({ x: l.t.x, y: l.t.y, ...l.mide, sube: l.t.y - l.fin }));
+    const { dx, dy } = buscarSitio(cajaLetrero({ x: px, y, ...mide, sube }), ocupadas, { x0: 10, x1: ANCHO - 10, y0: 0, y1: this.alto });
+    y += dy;
+    t.setPosition(px + dx, y).setScale(0.4);
+    this.letreros.push({ t, mide, fin: y - sube });
     this.tweens.add({ targets: t, scale: 1, duration: 170, ease: 'Back.easeOut' });
     this.tweens.add({ targets: t, y: y - sube, duration: ms, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: t, alpha: 0, delay: ms * 0.6, duration: ms * 0.4, onComplete: () => t.destroy() });

@@ -1,6 +1,6 @@
 import { ANCHO, Base, COLOR } from './Base.js';
 import { Trazador, pintarLuz } from './trazador.js';
-import { alTocar, conversar, ICONO, montar } from '../interfaz/capa.js';
+import { alTocar, callarDialogo, conversar, ICONO, montar } from '../interfaz/capa.js';
 import { fichas } from '../interfaz/duelo.js';
 import { HECHIZOS, HECHIZOS_DE_MAGO, ORDEN_HECHIZOS } from '../datos/hechizos.js';
 import { VARITAS } from '../datos/varitas.js';
@@ -56,7 +56,10 @@ export class Salon extends Base {
     this.ui = montar('practica', `
       <div class="cabeza"><button class="redondo" id="volver" type="button" aria-label="Volver al faro">${ICONO.atras}</button><h2>Salón de trazos</h2></div>
       <div class="indica" aria-live="polite"><h3></h3><p></p><div class="veces"></div></div>`);
-    alTocar(this.ui.querySelector('#volver'), () => (desdeArena ? this.irA('Arena', desdeArena) : this.irA('Faro', { vista: partida.practica ? 'mapa' : 'titulo' })));
+    alTocar(this.ui.querySelector('#volver'), () => {
+      if (desdeArena) this.irA('Arena', desdeArena); else this.irA('Faro', { vista: partida.practica ? 'mapa' : 'titulo' });
+      callarDialogo(); // la clase se queda donde iba
+    });
 
     this.colocar();
     this.aparecer();
@@ -81,6 +84,9 @@ export class Salon extends Base {
   }
 
   alSalir() { this.trazador?.soltar(); }
+
+  // La clase sigue mientras nadie se vaya del salón.
+  get enClase() { return this.scene.isActive() && !this.saliendo; }
 
   indicar(titulo, texto, h, veces = null) {
     const caja = this.ui.querySelector('.indica');
@@ -110,9 +116,9 @@ export class Salon extends Base {
       this.ponerGuia(h);
       this.indicar('', '', null); // que no siga hablando del hechizo anterior
       await conversar([['ocre', h.leccion]]);
-      if (!this.scene.isActive()) return;
+      if (!this.enClase) return;
       await this.ensenar(h);
-      if (!this.scene.isActive()) return;
+      if (!this.enClase) return;
     }
     this.ponerGuia(null);
     this.indicar('', '', null);
@@ -123,7 +129,7 @@ export class Salon extends Base {
       [c.id, c.antes],
       ['ocre', 'Entonces ya empezó. Vayan a la biblioteca, yo cuido la escalera.'],
     ]);
-    if (this.scene.isActive()) this.irA('Duelo', { piso: 'biblioteca' });
+    if (this.enClase) this.irA('Duelo', { piso: 'biblioteca' });
   }
 
   async leccionLazo() {
@@ -133,14 +139,14 @@ export class Salon extends Base {
       ['ocre', 'Ya tienes pulso para uno más. Este lo inventé una noche de tormenta, para no apagarme.'],
       ['ocre', h.leccion],
     ]);
-    if (!this.scene.isActive()) return;
+    if (!this.enClase) return;
     await this.ensenar(h);
-    if (!this.scene.isActive()) return;
     guardarPartida({ sabeLazo: true });
+    if (!this.enClase) return;
     this.ponerGuia(null);
     this.indicar('', '', null);
     await conversar([['ocre', 'A un duelo de magos llevas cuatro hechizos. Si quieres llevar Lazo, otro se queda conmigo.']]);
-    if (!this.scene.isActive()) return;
+    if (!this.enClase) return;
     if (this.desdeArena) this.irA('Arena', { ...this.desdeArena, verHechizos: true }); else this.libre();
   }
 

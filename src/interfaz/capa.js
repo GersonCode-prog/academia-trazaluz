@@ -101,6 +101,8 @@ const RETRATOS = {
 };
 
 let dialogoAbierto = null;
+// Cierra la conversación que haya, como si ya se hubiera leído.
+export const callarDialogo = () => dialogoAbierto?.();
 
 // Muestra una conversación. Cada línea es [quien, texto]. Se resuelve al terminar.
 export function conversar(lineas) {

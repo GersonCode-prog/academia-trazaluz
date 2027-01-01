@@ -176,18 +176,54 @@ test('En el choque, un infinito empuja la luz: no cura ni gasta', () => {
   assert.equal(d.lanzar('yo', 'lazo', 0.5).ok, true);
 });
 
-test('Tocar la ficha de Lazo cura menos que dibujarlo y la deja descansando', () => {
+test('Tocar la ficha de Lazo cura menos que dibujarlo', () => {
+  const cura = (precision, extra) => {
+    const d = nuevo({ yo: { hechizos: CON_LAZO } });
+    const { yo } = d.estado.lados;
+    yo.vida = 100;
+    assert.equal(d.lanzar('yo', 'lazo', precision, extra).ok, true);
+    return [yo.vida - 100, yo.cadena];
+  };
+  const [tocado, cadena] = cura(0.3, { atajo: true });
+  assert.equal(cadena, 0);
+  assert.ok(cura(0.9)[0] > tocado);
+});
+
+test('Después de usarlo, Lazo descansa: no sale, no gasta luz y lo demás sigue igual', () => {
+  for (const extra of [{}, { atajo: true }]) {
+    for (const lado of LADOS) {
+      const d = nuevo({ [lado]: { hechizos: CON_LAZO } });
+      const m = d.estado.lados[lado];
+      m.vida = 100;
+      assert.equal(d.lanzar(lado, 'lazo', 0.5, extra).ok, true);
+      const { vida } = m;
+      m.luz = 100;
+      for (const otra of [{}, { atajo: true }]) assert.equal(d.lanzar(lado, 'lazo', 1, otra).motivo, 'descansa');
+      assert.ok(d.avisos.some((a) => a.tipo === 'descansa' && a.lado === lado && a.hechizo.id === 'lazo'));
+      assert.deepEqual([m.vida, m.luz], [vida, 100]);
+      assert.equal(d.lanzar(lado, 'eco', 0.8).ok, true, 'los otros sí salen');
+      d.avanzar(PVP.lazo.descanso - 0.2);
+      assert.equal(d.impide(lado, 'lazo'), 'descansa');
+      d.avanzar(0.3);
+      assert.equal(d.lanzar(lado, 'lazo', 1).ok, true);
+    }
+  }
+});
+
+test('En el choque Lazo empuja aunque esté descansando', () => {
   const d = nuevo({ yo: { hechizos: CON_LAZO } });
   const { yo } = d.estado.lados;
   yo.vida = 100;
-  assert.equal(d.lanzar('yo', 'lazo', 0.3, { atajo: true }).ok, true);
-  const tocado = yo.vida - 100;
-  assert.equal(yo.cadena, 0);
+  d.lanzar('yo', 'lazo', 0.9);
   yo.luz = 100;
-  assert.equal(d.lanzar('yo', 'lazo', 0.3, { atajo: true }).motivo, 'descansa');
-  const antes = yo.vida;
-  assert.equal(d.lanzar('yo', 'lazo', 0.9).ok, true, 'dibujado sí sale aunque la ficha descanse');
-  assert.ok(yo.vida - antes > tocado);
+  d.lanzar('rival', 'chispa', 0.8);
+  d.avanzar(0.3);
+  d.lanzar('yo', 'chispa', 0.8);
+  d.estado.choque.pide.yo = 'lazo';
+  const { lazo } = yo;
+  assert.ok(lazo > 0);
+  assert.equal(d.lanzar('yo', 'lazo', 0.9).empuja, true);
+  assert.equal(yo.lazo, lazo, 'y el choque no lo cansa más');
 });
 
 test('Lazo no sale estando mareado ni sin luz, y con la Fogata de Lumbre sale gratis', () => {
@@ -380,8 +416,10 @@ test('Siempre hay tres rivales distintos, del más fácil al más difícil, y nu
   for (const r of Object.values(RIVALES)) assert.ok([r.saludo, r.gana, r.pierde].every((t) => t && t.length <= 52));
 });
 
-// Alguien que juega "como persona": dibuja con un pulso y se cubre a veces.
-function jugar({ nivel, pulso, semilla, yo = {}, rival = {} }) {
+// Alguien que juega "como persona": dibuja con un pulso y se cubre a veces. Con "aguanta" se
+// cubre de cada Chispa, le corta el trazo al rival una de cada tres veces si trae Eco, y usa
+// Lazo cada vez que le falta más de esa vida.
+function jugar({ nivel, pulso, semilla, yo = {}, rival = {}, aguanta = 0 }) {
   const azar = conSemilla(semilla);
   const d = crearDuelo({ yo: { varita: {}, companero: COMPANEROS.tizne, ...yo }, rival: { varita: {}, companero: COMPANEROS.gota, ...rival }, azar });
   const bot = crearBot({ duelo: d, nivel, azar });
@@ -400,6 +438,11 @@ function jugar({ nivel, pulso, semilla, yo = {}, rival = {} }) {
     if (m.carga >= 100) d.llamarCompanero('yo');
     const viene = e.enCamino.some((x) => x.a === 'yo' && x.id === 'chispa');
     const sale = (id, parte) => m.hechizos.includes(id) && azar() < parte;
+    if (aguanta) {
+      const que = viene && !m.escudo && sale('halo', 1) ? 'halo' : PVP.vida - m.vida > aguanta && !d.impide('yo', 'lazo') ? 'lazo' : e.lados.rival.trazo && sale('eco', 0.33) ? 'eco' : 'chispa';
+      d.lanzar('yo', que, p());
+      continue;
+    }
     const id = viene && !m.escudo && sale('halo', 0.5) ? 'halo' : e.lados.rival.escudo && sale('prisma', 0.4) ? 'prisma' : m.vida < 140 && sale('lazo', 0.5) ? 'lazo' : 'chispa';
     d.lanzar('yo', id, p());
   }
@@ -453,6 +496,18 @@ test('Llevar Lazo es otra manera de jugar, no una ventaja', () => {
   const gana = (hechizos) => { let n = 0; for (let i = 1; i <= 120; i++) if (jugar({ nivel: 'dificil', pulso: 0.85, semilla: i * 31, yo: { hechizos } }).terminado === 'yo') n++; return n / 120; };
   const [sin, con] = [gana(HECHIZOS_DE_SIEMPRE), gana(CON_LAZO)];
   assert.ok(Math.abs(sin - con) <= 0.15, `${sin} contra ${con}`);
+});
+
+test('Curarse sin parar no es la mejor manera de ganar', () => {
+  const coralia = { varita: reglasDe('vidrio'), companero: COMPANEROS.lumbre };
+  const gana = (varita, hechizos, aguanta) => { let n = 0; for (let i = 1; i <= 150; i++) if (jugar({ nivel: 'dificil', pulso: 0.75, semilla: i * 31, yo: { varita: reglasDe(varita), hechizos }, rival: coralia, aguanta }).terminado === 'yo') n++; return n / 150; };
+  for (const varita of ['laton', 'nube']) {
+    const sin = gana(varita, HECHIZOS_DE_SIEMPRE, 25);
+    for (const aguanta of [25, 60, 100]) {
+      const con = gana(varita, ['chispa', 'halo', 'prisma', 'lazo'], aguanta);
+      assert.ok(con <= sin + 0.12, `${varita}, desde ${aguanta}: ${con} con Lazo y ${sin} sin él`);
+    }
+  }
 });
 
 // ---------- Nota ----------

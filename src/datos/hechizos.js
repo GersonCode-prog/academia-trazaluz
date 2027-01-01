@@ -56,7 +56,7 @@ export const HECHIZOS = {
     trazo: 'un infinito, como un ocho acostado',
     luz: 30,
     efecto: 'Cura',
-    contraMago: 'Te devuelve vida.',
+    contraMago: 'Te devuelve vida y luego descansa.',
     color: 0xff9fd0,
     css: '#ff9fd0',
     leccion: 'Lazo es un infinito, como un ocho acostado. Te devuelve vida: mientras más limpio, más cura.',

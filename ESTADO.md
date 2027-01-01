@@ -2,6 +2,23 @@
 
 Lo más reciente va arriba. Cada entrada dice qué se hizo, qué se probó y qué quedó pendiente.
 
+## Turno 8a: conexión para retar a un amigo, y correcciones (1 de enero de 2027, ronda 2)
+
+**Hecho**
+- Se corrigieron los dos errores normales y los seis leves de la lista.
+- **Lazo descansa 15 segundos** después de usarse, dibujado o tocado. Mientras tanto no sale ni gasta luz, y su ficha se vuelve a trazar sola. Cura lo mismo que antes (de 6 a 27).
+- **Salirse de un duelo de magos cuenta como perdido:** corta la racha y no paga. La pausa lo dice.
+- Los letreros que saltan en los duelos y en el salón se hacen a un lado si ya hay otro en su lugar (`src/nucleo/sitio.js`).
+- El turno 8 se dividió en tres. La primera parte, 8a, es la conexión: salas con código (`src/nucleo/red.js`) y el duelo entre dos teléfonos (`src/nucleo/enlinea.js`), con las mismas reglas de siempre. Todavía no hay botón para usarlo: eso es 8b.
+
+**Probado**
+- 31 pruebas automáticas nuevas (165 en total). Entre ellas, duelos completos entre dos personas simuladas, con mensajes que tardan y se pierden.
+- Con duelos simulados contra el difícil y el mismo pulso (0.75), curarse sin parar gana 51% con Latón y 47% con Nube. La misma defensa con Eco en vez de Lazo gana 61% y 53%.
+- En navegador: los errores corregidos en 390 x 844; los letreros también en 375 x 553; la ventana de hechizos, la pausa y un tramo de duelo en 375 x 553, 393 x 671 y 412 x 915. La conexión, con un duelo corto entre dos ventanas. Sin errores en la consola.
+
+**Pendiente**
+- Las pantallas (8b) y el canal por internet (8c), que necesita los datos de Supabase.
+
 ## Turno 5: Lazo y los cuatro hechizos (1 de enero de 2027, ronda 1)
 
 **Hecho**

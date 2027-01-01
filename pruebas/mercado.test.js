@@ -10,7 +10,7 @@ import { ORDEN_PERSONAJES } from '../src/datos/personajes.js';
 import { ORDEN_RANURAS } from '../src/datos/ropa.js';
 import { fuerzaVarita, ORDEN_VARITAS, reglasDe, VARITA_INICIAL, VARITAS } from '../src/datos/varitas.js';
 import {
-  accesoriosDe, borrarPartida, cobrarDuelo, cobrarMago, comprarArticulos, esMiaVarita, esMio, extrasPuestos, guardarPartida, misDuelos,
+  abandonarMago, accesoriosDe, borrarPartida, cobrarDuelo, cobrarMago, comprarArticulos, esMiaVarita, esMio, extrasPuestos, guardarPartida, misDuelos,
   partida, ponerAccesorios, ponerMeta, ropaPuesta, varitaPuesta, verMeta,
 } from '../src/nucleo/guardado.js';
 
@@ -172,6 +172,16 @@ test('La meta cuenta lo que falta, sirve para un conjunto y se va al comprarla',
 });
 
 // ---------- Monedas con lo que se lleva puesto ----------
+test('Salirse de un duelo de magos lo cuenta como perdido: corta la racha y no paga', () => {
+  borrarPartida();
+  for (let i = 0; i < 3; i++) cobrarMago({ gana: true }, { pago: 40 });
+  const { monedas } = partida;
+  abandonarMago();
+  assert.deepEqual(misDuelos(), { jugados: 4, ganados: 3, racha: 0, mejorRacha: 3 });
+  assert.equal(partida.monedas, monedas);
+  assert.equal(cobrarMago({ gana: true }, { pago: 40 }).total, 40, 'el siguiente triunfo empieza de cero');
+});
+
 test('Ganarles a otros magos lleva la cuenta de la racha y perder la corta', () => {
   nueva();
   const gana = { gana: true };

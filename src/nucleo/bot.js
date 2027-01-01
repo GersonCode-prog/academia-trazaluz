@@ -33,7 +33,7 @@ export function crearBot({ duelo, nivel, lado = 'rival', azar = Math.random }) {
   let animo = 1; // en unos choques le sale mejor que en otros
   let choques = 0;
 
-  const alcanza = (id) => yo.hechizos.includes(id) && yo.luz >= duelo.costo(lado, id);
+  const alcanza = (id) => yo.hechizos.includes(id) && yo.luz >= duelo.costo(lado, id) && !(id === 'lazo' && yo.lazo > 0);
   const dibujar = (id, rapido = 1) => duelo.trazar(lado, id, n.traza * rapido * (0.85 + azar() * 0.3));
 
   function elegir() {

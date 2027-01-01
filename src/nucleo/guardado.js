@@ -205,6 +205,12 @@ export function cobrarMago(resumen, { pago, sorpresa = false }, dia = hoy()) {
   return pagar(pagoMago({ gana: resumen.gana, pago, racha: d.racha, sorpresa }), resumen, dia);
 }
 
+// Salirse de un duelo de magos ya empezado: cuenta como perdido y no paga.
+export function abandonarMago() {
+  const d = misDuelos();
+  return guardarPartida({ duelos: { ...d, jugados: d.jugados + 1, racha: 0 } });
+}
+
 // Empieza la partida. Quien no escribe nombre usa el de su hechicero ("nombrePrestado").
 export function empezarPartida({ nombre, companero }) {
   const escrito = nombre.trim();
