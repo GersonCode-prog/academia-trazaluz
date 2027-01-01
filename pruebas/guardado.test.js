@@ -247,3 +247,15 @@ test('Una lista de hechizos dañada no deja a nadie sin duelo', async () => {
     }
   }
 });
+
+test('Los hechizos elegidos son los mismos con cualquier hechicero, y empezar de cero los olvida', async () => {
+  const juego = await abrir({ ...DE_LA_0_1_0, sabeLazo: true, hechizos: ['chispa', 'halo', 'eco', 'lazo'] });
+  juego.elegirPersonaje('bruno');
+  assert.deepEqual((await abrir()).misHechizos(), ['chispa', 'halo', 'eco', 'lazo']);
+  const otra = await abrir();
+  otra.borrarPartida();
+  const nueva = await abrir();
+  assert.deepEqual(nueva.misHechizos(), ['chispa', 'halo', 'eco', 'prisma']);
+  assert.equal(nueva.sabeHechizo('lazo'), false);
+  assert.ok(!('hechizos' in enCaja()) && !('sabeLazo' in enCaja()));
+});

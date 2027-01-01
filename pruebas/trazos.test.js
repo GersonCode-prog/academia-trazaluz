@@ -97,6 +97,23 @@ test('un infinito no se confunde con las otras figuras, ni ellas con él', () =>
   }
 });
 
+test('un infinito vale igual chico o grande, hacia los dos lados y se empiece donde se empiece', () => {
+  for (let k = 0; k < 16; k++) {
+    for (const escala of [0.35, 1, 2]) {
+      const p = infinito({ inicio: (k / 16) * Math.PI * 2, desigual: 0.1 }).map(([x, y]) => [360 + (x - 360) * escala, 500 + (y - 500) * escala]);
+      for (const trazo of [p, [...p].reverse()]) {
+        const r = reconocer(trazo);
+        assert.equal(r.figura, 'infinito', `inicio ${k}, escala ${escala}`);
+        assert.ok(r.precision > 0.6, `inicio ${k}, escala ${escala}: ${r.precision}`);
+      }
+    }
+  }
+});
+
+test('un ocho parado o medio infinito no pasan por Lazo', () => {
+  for (const o of [{ giro: Math.PI / 2 }, { cierre: 0.5 }, { cierre: 0.5, inicio: 1.57 }]) assert.notEqual(reconocer(infinito(o)).figura, 'infinito', JSON.stringify(o));
+});
+
 test('contra la polilla, un cuadrado redondeado sigue valiendo como Halo', () => {
   // Ahí no existe Prisma: solo se aceptan las tres figuras de siempre.
   const redondeado = Array.from({ length: 60 }, (_, i) => {

@@ -160,6 +160,64 @@ test('Las varitas cambian lo que pega, no lo que cura Lazo', () => {
   assert.equal(new Set(curas).size, 1, String(curas));
 });
 
+test('En el choque, un infinito empuja la luz: no cura ni gasta', () => {
+  const d = chocando({ yo: { hechizos: CON_LAZO } });
+  const { yo } = d.estado.lados;
+  yo.vida = 100;
+  const { luz } = yo;
+  const { pos } = d.estado.choque;
+  d.estado.choque.pide.yo = 'lazo';
+  assert.equal(d.lanzar('yo', 'lazo', 0.9).empuja, true);
+  assert.ok(d.estado.choque.pos > pos);
+  assert.deepEqual([yo.vida, yo.luz, yo.cuentas.curado], [100, luz, 0]);
+  // También con la vida completa, cuando afuera del choque no saldría.
+  yo.vida = PVP.vida;
+  d.estado.choque.pide.yo = 'lazo';
+  assert.equal(d.lanzar('yo', 'lazo', 0.5).ok, true);
+});
+
+test('Tocar la ficha de Lazo cura menos que dibujarlo y la deja descansando', () => {
+  const d = nuevo({ yo: { hechizos: CON_LAZO } });
+  const { yo } = d.estado.lados;
+  yo.vida = 100;
+  assert.equal(d.lanzar('yo', 'lazo', 0.3, { atajo: true }).ok, true);
+  const tocado = yo.vida - 100;
+  assert.equal(yo.cadena, 0);
+  yo.luz = 100;
+  assert.equal(d.lanzar('yo', 'lazo', 0.3, { atajo: true }).motivo, 'descansa');
+  const antes = yo.vida;
+  assert.equal(d.lanzar('yo', 'lazo', 0.9).ok, true, 'dibujado sí sale aunque la ficha descanse');
+  assert.ok(yo.vida - antes > tocado);
+});
+
+test('Lazo no sale estando mareado ni sin luz, y con la Fogata de Lumbre sale gratis', () => {
+  const d = nuevo({ yo: { hechizos: CON_LAZO, companero: COMPANEROS.lumbre } });
+  const { yo } = d.estado.lados;
+  yo.vida = 100;
+  yo.mareo = 1;
+  assert.equal(d.lanzar('yo', 'lazo', 1).motivo, 'mareo');
+  yo.mareo = 0;
+  yo.luz = HECHIZOS.lazo.luz - 1;
+  assert.equal(d.lanzar('yo', 'lazo', 1).motivo, 'luz');
+  assert.equal(yo.vida, 100);
+  yo.carga = PVP.cargaMax;
+  assert.equal(d.llamarCompanero('yo'), true);
+  const { luz } = yo;
+  assert.equal(d.lanzar('yo', 'lazo', 1).ok, true);
+  assert.equal(yo.luz, luz);
+  assert.equal(yo.vida, 100 + PVP.lazo.base + PVP.lazo.extra, 'la Fogata hace pegar más, no curar más');
+});
+
+test('El rival sorpresa puede dejar en casa cualquiera menos Chispa', () => {
+  const azar = conSemilla(3);
+  const dejados = new Set();
+  for (let i = 0; i < 200; i++) {
+    const { hechizos } = rivalSorpresa('nima', azar);
+    dejados.add(HECHIZOS_DE_MAGO.find((id) => !hechizos.includes(id)));
+  }
+  assert.deepEqual([...dejados].sort(), HECHIZOS_DE_MAGO.filter((id) => id !== 'chispa').sort());
+});
+
 test('Cada mago usa solo los cuatro hechizos que trae, también en el choque', () => {
   const d = nuevo();
   assert.deepEqual(d.estado.lados.yo.hechizos, HECHIZOS_DE_SIEMPRE);
