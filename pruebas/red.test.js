@@ -420,3 +420,90 @@ test('Lo que viaja es chico y se entiende de ida y vuelta', () => {
   assert.deepEqual(copia.estado.lados.yo.hechizos, FICHAS.beto.hechizos, 'lo fijo no viaja ni cambia');
   assert.ok(HECHIZOS_DE_MAGO.includes(copia.estado.enCamino[0].id));
 });
+
+// ---------- Mala señal y mensajes raros ----------
+test('Con muy mala señal, dibujando y tocando fichas, los dos ven el mismo final y una sola vez', () => {
+  for (let semilla = 1; semilla <= 10; semilla++) {
+    const azar = conSemilla(semilla * 77);
+    const x = empezadoComoSea({ tarda: 0.4, pierde: 0.2, azar: conSemilla(semilla) });
+    const juega = (q) => {
+      let espera = 1;
+      return (dt) => {
+        espera -= dt;
+        const { estado: e } = q.d;
+        if (espera > 0 || e.terminado) return;
+        espera = 0.8 + azar() * 0.6;
+        if (e.choque) { q.d.lanzar('yo', e.choque.pide.yo, 0.7); return; }
+        q.d.llamarCompanero('yo');
+        const { hechizos } = e.lados.yo;
+        q.d.lanzar('yo', hechizos[Math.floor(azar() * hechizos.length)], 0.5 + azar() * 0.5, { atajo: azar() < 0.2 });
+      };
+    };
+    const [ja, jb] = [juega(x.a), juega(x.b)];
+    x.avanzar(170, (dt) => {
+      ja(dt);
+      jb(dt);
+      for (const q of [x.a, x.b]) for (const m of Object.values(q.d.estado.lados)) assert.ok(m.vida >= 0 && m.vida <= PVP.vida && m.luz > -0.01 && m.luz <= PVP.luz + 0.01);
+    });
+    assert.ok(x.a.d.estado.terminado, `duelo ${semilla} termina`);
+    iguales(x);
+    for (const q of [x.a, x.b]) assert.equal(q.avisos.filter((v) => v.tipo === 'fin').length, 1);
+  }
+});
+// Como "empezado", pero dando tiempo a que la mala señal deje entrar a los dos.
+function empezadoComoSea(opciones) {
+  const m = mundo(opciones);
+  const [ana, beto] = [entrar(m, 'ana', true), entrar(m, 'beto', false)];
+  m.avanzar(10);
+  assert.deepEqual([ana.sala.estado, beto.sala.estado], ['juntos', 'juntos']);
+  const x = duelo({ m, ana, beto });
+  x.a.d.listo();
+  x.b.d.listo();
+  return x;
+}
+
+test('Si el final se pierde en el camino, el invitado lo pide y le llega aunque el otro ya no actualice', () => {
+  const x = empezado({ tarda: 0.05 });
+  x.m.sinSenal.add('beto');
+  x.a.d.abandonar('yo');
+  x.m.avanzar(1, (dt) => x.b.d.actualizar(dt));
+  assert.equal(x.b.d.estado.terminado, null);
+  x.m.sinSenal.clear();
+  x.m.avanzar(3, (dt) => x.b.d.actualizar(dt)); // la azotea de quien llevaba las reglas ya se cerró
+  assert.equal(x.b.d.estado.terminado, 'yo');
+  assert.equal(x.b.avisos.filter((v) => v.tipo === 'fin').length, 1);
+});
+
+test('La luz y el descanso de Lazo del invitado no brincan mientras su trazo va en camino', () => {
+  const x = empezado({ tarda: 0.3 });
+  x.a.d.estado.lados.rival.vida = 100;
+  x.avanzar(1);
+  const { yo } = x.b.d.estado.lados;
+  assert.equal(x.b.d.lanzar('yo', 'lazo', 0.9).ok, true);
+  let antes = yo.luz;
+  x.avanzar(2, (dt) => {
+    assert.ok(yo.luz - antes <= PVP.luzPorSegundo * 1.5 * dt + 2, `de ${antes} a ${yo.luz}`);
+    assert.ok(yo.lazo > PVP.lazo.descanso - 3, String(yo.lazo));
+    antes = yo.luz;
+  });
+  assert.ok(yo.vida > 100);
+  assert.equal(x.b.d.lanzar('yo', 'lazo', 0.9).motivo, 'descansa');
+});
+
+test('Muchos mensajes revueltos no tiran el duelo de ninguno de los dos', () => {
+  const azar = conSemilla(9);
+  const cosas = [null, 1e99, -5, 'x', {}, [], 'chispa', 'yo', '__proto__', true, { id: 'chispa' }, [['golpe']], ['yo']];
+  const algo = () => cosas[Math.floor(azar() * cosas.length)];
+  const x = empezado();
+  for (let i = 0; i < 1500; i++) {
+    const m = {
+      r: 1, t: ['estado', 'lanza', 'traza', 'suelta', 'falla', 'llama', 'repite', 'listo'][i % 8], k: azar() < 0.5 ? i : algo(), id: algo(), p: algo(), va: algo(),
+      e: { tiempo: algo(), choque: algo(), enCamino: algo(), lados: { yo: { vida: algo(), escudo: algo(), trazo: algo(), descanso: algo(), cuentas: algo() }, rival: algo() } },
+      avisos: azar() < 0.5 ? algo() : [[i, ['golpe', 'vuela', 'lazo', 'choque', 'empuja'][i % 5], algo()]],
+    };
+    (azar() < 0.5 ? x.ana : x.beto).sala.mandar(m);
+    x.avanzar(0.034);
+    for (const q of [x.a, x.b]) for (const l of Object.values(q.d.estado.lados)) assert.ok(Number.isFinite(l.vida) && Number.isFinite(l.luz));
+  }
+  assert.equal({}.vida, undefined);
+});

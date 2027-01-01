@@ -475,6 +475,47 @@ test('Un bot juega con lo mismo que una persona: gasta luz, descansa y no lanza 
   }
 });
 
+test('Un bot herido no se pone a dibujar Lazo mientras descansa', () => {
+  for (const nivel of ORDEN_NIVELES) {
+    const d = nuevo({ rival: { hechizos: CON_LAZO }, azar: conSemilla(41) });
+    const bot = crearBot({ duelo: d, nivel, azar: conSemilla(43) });
+    let curas = 0;
+    for (let i = 0; i < 60 * 80; i++) {
+      const { rival, yo } = d.estado.lados;
+      const { length } = d.avisos;
+      if (!d.estado.choque) { rival.vida = 90; yo.vida = PVP.vida; }
+      const descansa = rival.lazo > 0;
+      d.actualizar(1 / 60);
+      bot.actualizar(1 / 60);
+      for (const a of d.avisos.slice(length)) {
+        if (a.tipo === 'traza' && a.id === 'lazo') assert.equal(descansa, false, nivel);
+        if (a.tipo === 'lazo') curas++;
+        assert.notEqual(a.tipo, 'descansa', nivel);
+      }
+    }
+    assert.ok(curas >= 1 && curas <= Math.ceil(80 / PVP.lazo.descanso), `${nivel}: ${curas}`);
+  }
+});
+
+test('Se puede avisar que alguien dibuja sin saber qué, y Eco lo corta igual', () => {
+  const d = nuevo();
+  assert.equal(d.trazar('rival', null, 3), true);
+  assert.equal(d.trazar('yo', 'nada', 1), false);
+  assert.equal(d.lanzar('yo', 'eco', 0.9).corta, true);
+  assert.equal(d.trazar('rival', null, 3), false, 'mareado no dibuja');
+});
+
+test('Si alguien se va a media pelea gana el otro, también en un choque, y solo una vez', () => {
+  for (const d of [nuevo(), chocando()]) {
+    d.abandonar('yo');
+    d.abandonar('rival');
+    d.avanzar(1);
+    assert.equal(d.estado.terminado, 'rival');
+    assert.equal(d.avisos.filter((a) => a.tipo === 'fin').length, 1);
+    assert.equal(d.estado.choque, null);
+  }
+});
+
 test('Ninguna varita ni compañero gana por sí solo', () => {
   const parte = (yo) => { let n = 0; for (let i = 1; i <= 80; i++) if (jugar({ nivel: 'normal', pulso: 0.74, semilla: i * 57, yo }).terminado === 'yo') n++; return n / 80; };
   const varitas = ORDEN_VARITAS.map((id) => parte({ varita: reglasDe(id) }));

@@ -211,6 +211,15 @@ test('Varita, animal, accesorios, meta y racha siguen ahí al cerrar y abrir', a
   for (const k of ['varita', 'accesorios', 'meta', 'duelos', 'diaGanado', 'sabeDuelo', 'ropa']) assert.equal(k in enCaja(), false, k);
 });
 
+test('Salirse de un duelo de magos queda guardado, también en una partida que nunca había jugado uno', async () => {
+  const antes = await abrir({ ...DE_LA_0_1_0, personaje: 'tadeo', monedas: 120, armario: [] });
+  antes.abandonarMago();
+  const juego = await abrir();
+  assert.deepEqual(juego.misDuelos(), { jugados: 1, ganados: 0, racha: 0, mejorRacha: 0 });
+  assert.equal(juego.partida.monedas, 120);
+  assert.equal('diaGanado' in enCaja(), false, 'no gasta la primera victoria del día');
+});
+
 test('Lo que se guardó pero no es suyo no se usa: ni la varita, ni el animal, ni los accesorios', async () => {
   const juego = await abrir({ ...DE_LA_0_1_0, personaje: 'nima', companero: 'vela', monedas: 0, armario: ['varita.coral'], varita: 'tormenta', accesorios: { nima: { cabeza: 'corona' } } });
   assert.equal(juego.partida.companero, 'tizne');
