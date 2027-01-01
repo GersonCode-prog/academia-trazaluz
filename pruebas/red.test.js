@@ -604,3 +604,85 @@ test('Muchos mensajes revueltos no tiran el duelo de ninguno de los dos', () => 
   }
   assert.equal({}.vida, undefined);
 });
+
+test('El choque también espera a quien cambia de aplicación, y sigue donde iba', () => {
+  for (const quien of ['ana', 'beto']) {
+    const x = empezado({ tarda: 0.05 });
+    x.a.d.lanzar('yo', 'chispa', 0.9);
+    x.b.d.lanzar('yo', 'chispa', 0.9);
+    x.avanzar(0.4);
+    assert.ok(x.a.d.estado.choque && x.b.d.estado.choque);
+    // Su página deja de dibujar cuadros; la del otro sigue.
+    const deja = quien === 'ana' ? x.b.d : x.a.d;
+    x[quien].sala.ausente(true);
+    x.m.avanzar(0.3, (dt) => deja.actualizar(dt));
+    const antes = [x.a, x.b].map((q) => q.d.estado.choque.t);
+    x.m.avanzar(10, (dt) => deja.actualizar(dt));
+    assert.deepEqual([x.a, x.b].map((q) => q.d.estado.choque?.t), antes, 'el reloj del choque no corre');
+    assert.equal(deja.lanzar('yo', 'chispa', 1).ok, false, 'ni se puede empujar a solas');
+    x[quien].sala.ausente(false);
+    x.avanzar(0.5);
+    assert.ok(x.a.d.lanzar('yo', x.a.d.estado.choque.pide.yo, 0.9).ok);
+    assert.ok(x.b.d.lanzar('yo', x.b.d.estado.choque.pide.yo, 0.9).ok);
+    x.avanzar(PVP.choque.dura + 1);
+    assert.ok(x.a.hubo('finChoque') && x.b.hubo('finChoque'));
+    iguales(x);
+  }
+});
+
+test('Si alguien se va justo antes de empezar, el duelo arranca para los dos cuando vuelve', () => {
+  for (const quien of ['ana', 'beto']) {
+    const x = duelo({ tarda: 0.05 });
+    const [suyo, otra] = quien === 'ana' ? [x.a, x.b] : [x.b, x.a];
+    suyo.d.listo();
+    x.avanzar(0.3);
+    x[quien].sala.ausente(true);
+    x.m.avanzar(0.3, (dt) => otra.d.actualizar(dt));
+    otra.d.listo();
+    x.m.avanzar(5, (dt) => otra.d.actualizar(dt));
+    assert.equal(otra.d.estado.tiempo, 0, 'el tiempo no corre para quien espera');
+    x[quien].sala.ausente(false);
+    x.avanzar(2);
+    for (const q of [x.a, x.b]) assert.equal(q.avisos.filter((v) => v.tipo === 'empieza').length, 1, quien);
+    assert.ok(Math.abs(x.a.d.estado.tiempo - x.b.d.estado.tiempo) < 0.3);
+    iguales(x);
+  }
+});
+
+test('Varias revanchas seguidas: da igual quién la pide primero o quién tarda en llegar a la azotea', () => {
+  let x = duelo({ tarda: 0.08 });
+  for (let ronda = 1; ronda <= 5; ronda++) {
+    const [pronto, tarde] = ronda % 2 ? [x.a, x.b] : [x.b, x.a];
+    pronto.d.listo();
+    x.avanzar(2);
+    tarde.d.listo();
+    x.avanzar(1.5);
+    for (const q of [x.a, x.b]) {
+      assert.equal(q.avisos.filter((v) => v.tipo === 'empieza').length, 1, `ronda ${ronda}`);
+      assert.equal(q.d.estado.lados.yo.vida, PVP.vida);
+    }
+    x.a.d.estado.lados.rival.vida = 1; // quien abrió la sala lleva las reglas
+    x.a.d.lanzar('yo', 'eco', 0.9);
+    x.avanzar(1.5);
+    for (const q of [x.a, x.b]) assert.equal(q.avisos.filter((v) => v.tipo === 'fin').length, 1, `ronda ${ronda}`);
+    iguales(x);
+    const [uno, dos] = ronda % 2 ? [x.ana, x.beto] : [x.beto, x.ana];
+    uno.sala.pedirRevancha(ronda + 1);
+    x.m.avanzar(0.5);
+    assert.deepEqual([dos.sala.suRevancha, uno.sala.suRevancha], [ronda + 1, ronda === 1 ? 0 : ronda], 'todavía falta uno');
+    dos.sala.pedirRevancha(ronda + 1);
+    x.m.avanzar(0.5);
+    assert.equal(uno.sala.suRevancha, ronda + 1);
+    x = duelo(x, { ronda: ronda + 1 });
+  }
+});
+
+test('El enlace sirve aunque llegue en minúsculas, y quien pierde por irse no recibe nota', () => {
+  assert.equal(salaDelEnlace('https://ejemplo.com/juego/?sala=bcdfg'), 'BCDFG');
+  const x = empezado();
+  x.b.d.lanzar('yo', 'chispa', 1);
+  x.avanzar(0.3);
+  x.b.d.abandonar('yo');
+  const r = calificarDuelo(x.b.d.estado, { persona: true });
+  assert.deepEqual([r.gana, r.empate, r.nota], [false, false, 0]);
+});
