@@ -32,13 +32,16 @@ PARTIDA = """(peor) => { const k = 'trazaluz.arena.v1', p = JSON.parse(localStor
   p.misiones.lista = peor ? [m('dano', 24500), m('llamas', 5), m('conmago', 1, 'lua')] : [m('vence', 6), m('faro', 30), m('conmago', 1, 'coralia')]; localStorage[k] = JSON.stringify(p); }"""
 CHOQUES = """() => {
   const se_ve = (e) => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 2 && q.height > 2 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, velo = document.querySelector('.velo');
-  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas, #marco .luces, #marco .mision > *, #marco .tira .caja > *, #marco .lograda')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno') && (!velo || velo.contains(e)));
+  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas, #marco .luces, #marco .mision > *, #marco .tira .caja > *, #marco .lograda, #marco .desde')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno:not(.veredicto)') && (!velo || velo.contains(e)));
   const nombre = (e) => (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ').slice(0, 2).join('.') : e.tagName) + ' «' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 20) + '»', fallas = [];
   piezas.forEach((e, i) => {
     const a = e.getBoundingClientRect(); if ((a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) && !e.closest('.estantes, .via, .hoja-c, .cuadro, .tabla')) fallas.push('se sale: ' + nombre(e));
     if (e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).overflowX === 'hidden' && e.clientWidth && !e.querySelector('img')) fallas.push('texto cortado: ' + nombre(e));
     for (const o of piezas.slice(i + 1)) { if (e.contains(o) || o.contains(e)) continue; const b = o.getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 3 && y > 3) fallas.push(`encimados ${Math.round(x)}x${Math.round(y)}: ${nombre(e)} con ${nombre(o)}`); }
-  }); return fallas; }"""
+  });
+  for (const e of document.querySelectorAll('.cuadro.ajustes, .hoja-c.cuatro, .tabla')) if (e.scrollHeight > e.clientHeight + 6) fallas.push(`no cabe: ${nombre(e)} pide ${e.scrollHeight} de alto y tiene ${e.clientHeight}`);
+  for (const e of document.querySelectorAll('.escalera')) if (Math.max(e.offsetWidth, e.offsetHeight) < 0.2 * Math.max(innerWidth, innerHeight)) fallas.push('aplastada: ' + nombre(e));
+  return fallas; }"""
 
 
 class Servidor(http.server.SimpleHTTPRequestHandler):
@@ -90,6 +93,15 @@ def revisa(tarea):
                     fallas += 1
                     avisos.append(f'  {caso} {x}: el botón de atrás no volvió al inicio')
                     abre()
+            # un mago que todavía no es tuyo, con sus tres hojas; se sale tocando atrás dos veces
+            for x, q in (('falta-lista', '[data-ir=magos]'), ('falta', '.carta-mago.falta'), ('falta-ropa', '[data-hoja=ropa]'), ('falta-amuleto', '[data-hoja=amuleto]')):
+                pg.evaluate('(q) => document.querySelector(q).click()', q)
+                pg.wait_for_timeout(450)
+                if x != 'falta-lista':
+                    mira(x)
+            for _ in range(2):
+                pg.evaluate("document.querySelector('.volver').click()")
+                pg.wait_for_timeout(350)
             pg.evaluate("document.querySelector('#b-jugar').click()")
             pg.wait_for_selector('.versus', timeout=30000)
             pg.wait_for_timeout(1200)
@@ -105,11 +117,14 @@ def revisa(tarea):
             pg.wait_for_timeout(400)
             mira('batalla')
             for _ in range(90):  # termina la batalla y espera los resultados; sin tarjeta gráfica puede tardar
-                pg.evaluate("() => { const w = __app.juego?.w; if (!w || w.fin) return; if (w.modo.puntos) { w.modo.puntos[0] = 44.9; w.modo.duenio = 0; w.modo.quedan = 0.3; } else { for (const m of w.magos) if (!m.jugador) { m.vida = 0; m.vivo = false; m.lugar ??= 8; } w.magos[0].lugar = 1; w.modo.termina(w.magos[0].eq); } }")
+                pg.evaluate("() => { const w = __app.juego?.w; if (!w || w.fin) return; if (w.modo.id !== 'ultimo') { w.modo.puntos[0] = 44.9; w.modo.duenio = 0; w.modo.quedan = 0.3; } else if (w.magos[0].vivo) { w.magos[0].cuenta.dano += 21000; w.magos.slice(1).filter((m) => m.vivo).forEach((m, i, l) => { m.vivo = false; m.lugar = l.length + 1 - i; }); w.magos[0].lugar = 1; w.modo.termina(w.magos[0].eq); } }")
                 pg.wait_for_timeout(1000)
                 if pg.query_selector('.cuentas'):
                     pg.wait_for_timeout(1500)
                     mira('final')
+                    if not pg.query_selector('.veredicto.si'):
+                        fallas += 1
+                        avisos.append(f'  {caso}: la batalla no acabó en victoria, así que no se revisó ese título')
                     if len(pg.query_selector_all('.tira .lista')) != 2:
                         fallas += 1
                         avisos.append(f'  {caso}: la tira de misiones no mostró las dos cumplidas')

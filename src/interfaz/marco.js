@@ -23,3 +23,4 @@ export const $ = (s, d = document) => d.querySelector(s);
 export const $$ = (s, d = document) => [...d.querySelectorAll(s)];
 export const limpio = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const miles = (n) => Math.round(n).toLocaleString('es-GT');
+export const plural = (n, uno, varios) => (Math.abs(n) === 1 ? uno : varios);

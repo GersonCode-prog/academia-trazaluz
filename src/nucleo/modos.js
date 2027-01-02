@@ -97,4 +97,8 @@ class Ultimo extends Base {
   }
 }
 
+// Si la batalla de «Último mago en pie» se acaba para ti antes que para los demás, los que siguen peleando
+// todavía no tienen puesto: van arriba de la tabla y dicen «En pie».
+export function repartePuestos(magos) { magos.filter((m) => !m.lugar).sort((a, b) => b.vida - a.vida).forEach((m, i) => { m.lugar = i + 1; m.enPie = true; }); }
+
 export const crearModo = (id, w) => new { faro: Faro, estrellas: Estrellas, ultimo: Ultimo }[id](w);

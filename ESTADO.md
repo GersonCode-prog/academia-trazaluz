@@ -1,5 +1,14 @@
 # Estado
 
+## Publicado: misiones de hoy y 22 correcciones (2 de enero de 2027, madrugada)
+
+- Se publicaron las misiones de hoy (abajo está cómo funcionan).
+- En el resultado ya nada tapa a tu mago: se esconden bloques, plantas, llamas, faroles y bases. Sale entero aunque estuvieras en un arbusto, y al perder se le ve la cara. El título cabe siempre y «Destacado» no se corta.
+- En la batalla: el marcador no tapa el nombre de ningún mago, «Regresas en» se lee, y al salir con una misión cumplida el juego avisa que no cuenta. En «Último mago en pie», quien sigue peleando dice «En pie».
+- En los menús: la escalera de un mago que no tienes se ve completa, Amuletos dice desde qué nivel, y «¡Nivel 2!» sale sobre el mago.
+- Las cuentas de la cámara están en `src/vista/camara.js` y se prueban en `pruebas/vista.test.js`.
+- `herramientas/revisar-pantallas.py` ahora también gana «Último mago en pie», abre un mago que no tienes y avisa si algo no cabe.
+
 ## Misiones de hoy (2 de enero de 2027)
 
 - Tres misiones que cambian cada día, con pantalla propia, señal en el inicio, aviso en la batalla y una tira en el resultado. Dan monedas; las tres juntas dan 15 comodines y el faro del inicio gira con luz dorada.

@@ -29,7 +29,7 @@ const POSA = {
   lua: { brazoD: [-0.6, -0.2, -0.95], manoD: [-0.95, -0.1, 0.3], vara: [0, -0.6, 0], brazoI: [0.15, 0.1, 0.45], manoI: [-1.2, 0, -1.0], cadera: [0, 0, 0.06], torso: [0.02, 0.14, -0.04], cabeza: [0.1, 0.2, -0.1], piernaI: [-0.1, 0.35, 0.14], piernaD: [0.06, -0.1, -0.06] },
 };
 const GANA = { brazoD: [-2.8, 0, 0.42], manoD: [-0.15, 0, 0], brazoI: [-2.7, 0, -0.55], manoI: [-0.25, 0, 0], torso: [-0.12, 0, 0], cabeza: [-0.18, 0, 0.08] };
-const PIERDE = { brazoD: [0.05, 0, -0.16], manoD: [-0.25, 0, 0], brazoI: [0.05, 0, 0.16], manoI: [-0.2, 0, 0], torso: [0.34, 0, 0], cabeza: [0.42, 0, 0.06] };
+const PIERDE = { brazoD: [0.05, 0, -0.16], manoD: [-0.25, 0, 0], brazoI: [0.05, 0, 0.16], manoI: [-0.2, 0, 0], torso: [0.2, 0, 0], cabeza: [-0.08, 0, 0.16] }; // la cara se tiene que ver desde la cámara del resultado
 // Ataques: [segundo, pose]. Una pose vacía es volver a lo normal.
 const C0 = { brazoD: [-2.6, 0, 0.25], manoD: [-0.5, 0, 0], brazoI: [-2.6, 0, -0.25], manoI: [-0.5, 0, 0], torso: [-0.28, 0, 0], cadera: [-0.1, 0, 0], cabeza: [0.15, 0, 0] };
 const ATAQUES = {

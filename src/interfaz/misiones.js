@@ -11,7 +11,7 @@ import { avisa, confirmar, inicio } from './menus.js';
 // Si cambió la fecha salen tres nuevas y se paga lo que quedó cumplido sin cobrar.
 export function alDia() {
   const r = renovar(partida); if (!r) return false; guardar();
-  if (r.monedas || r.comodines) avisa(`Cobramos tus misiones ${r.ayer ? 'de ayer' : 'anteriores'}: +${miles(r.monedas)} monedas${r.comodines ? ` y +${r.comodines} comodines` : ''}`, 4200);
+  if (r.monedas || r.comodines) avisa(`Misiones ${r.ayer ? 'de ayer' : 'anteriores'}: +${miles(r.monedas)} monedas${r.comodines ? ` y +${r.comodines} comodines` : ''}`, 4200);
   return true;
 }
 const falta = () => { const m = Math.max(1, Math.ceil(faltaParaManana() / 6e4)), h = Math.floor(m / 60); return `Nuevas en ${h ? `${h} h ` : ''}${m % 60 || !h ? `${m % 60} min` : ''}`.trim(); };
@@ -26,7 +26,7 @@ export function pantallaMisiones(app, nueva = -1) {
     <aside class="luces${q.luces ? ' si' : ''}"><h2>Las tres luces</h2>${ico('faro', '')}<div class="focos">${q.lista.map((m) => `<i class="${m.cobrada ? 'si' : ''}"></i>`).join('')}</div><p class="dan">${ico('comodin')}${PAGO_LUCES} comodines</p><p class="nuevas">${falta()}</p></aside></section>`; app.ocultarInicio();
   clearInterval(reloj); reloj = setInterval(() => { const n = $('.misiones .nuevas'); if (!n) clearInterval(reloj); else if (!$('.velo') && alDia()) pantallaMisiones(app); else n.textContent = falta(); }, 5000);
   $('.tres-mis').addEventListener('click', (e) => { // una sola escucha: las tarjetas se vuelven a pintar al cobrar
-    const b = e.target.closest('button'), c = b?.closest('.mision'); if (!c) return; const i = +c.dataset.i; if (alDia()) return pantallaMisiones(app); if (b.matches('[data-cobra]')) cobra(app, c, i); else if (b.matches('[data-va]')) ir(i); else if (b.matches('.cambia')) confirmar('¿Cambiar esta misión?', 'Puedes cambiar una al día.', 'Cambiar', () => { if (alDia() || !cambiar(partida, i)) return pantallaMisiones(app); guardar(); suena('carta'); pantallaMisiones(app, i); });
+    const b = e.target.closest('button'), c = b?.closest('.mision'); if (!c) return; const i = +c.dataset.i; if (alDia()) return pantallaMisiones(app); if (b.matches('[data-cobra]')) cobra(app, c, i); else if (b.matches('[data-va]')) ir(i); else if (b.matches('.cambia')) confirmar('¿Cambiar esta misión?', `${partida.misiones.lista[i].va ? `Llevas ${avanceMision(partida.misiones.lista[i])} y la nueva empieza de cero. ` : ''}Puedes cambiar una al día.`, 'Cambiar', () => { if (alDia() || !cambiar(partida, i)) return pantallaMisiones(app); guardar(); suena('carta'); pantallaMisiones(app, i); });
   });
 }
 // Deja puesto el modo o el mago que pide y vuelve al inicio, listo para tocar Jugar.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { Mundo, PASO } from '../src/nucleo/mundo.js';
 import { Cerebro } from '../src/nucleo/bots.js';
 import { MAPAS, leerMapa } from '../src/nucleo/mapas.js';
+import { repartePuestos } from '../src/nucleo/modos.js';
 import { MAGOS, PODERES, ORDEN } from '../src/datos/magos.js';
 const mundo = (a = 'bruno', b = 'nima', o = {}) => new Mundo({ mapa: 'terraza', semilla: 4, magos: [{ id: a, equipo: 0, ...o }, { id: b, equipo: 1 }] });
 const junta = (w, d = 2) => { const [a, b] = w.magos; a.x = 12.5; a.z = 7.5; b.x = 12.5 + d; b.z = 7.5; };
@@ -19,6 +20,10 @@ test('el muro de zarzas frena a los rivales y deja pasar a los amigos', () => { 
 test('escondido en un arbusto no te ven de lejos', () => { const w = mundo(); const [a, b] = w.magos; b.x = 7.5; b.z = 1.5; a.x = 12.5; a.z = 2.5; w.paso(); assert.ok(b.enArbusto); assert.ok(!w.visible(b, 0)); a.x = 9; assert.ok(w.visible(b, 0)); });
 test('nadie atraviesa paredes ni sale del mapa', () => { const w = mundo('tadeo', 'lua'); const r = w.azar; for (let i = 0; i < 4000; i++) { if (i % 20 === 0) for (const m of w.magos) { m.mx = r() * 2 - 1; m.mz = r() * 2 - 1; if (r() < 0.1) { m.kx = r() * 20 - 10; m.kz = r() * 20 - 10; } } w.paso(); for (const m of w.magos) if (m.vivo) assert.ok(w.pisable(m.x, m.z), `${m.x},${m.z}`); } });
 test('el nivel mejora vida y daño, pero poquito', () => { const a = mundo().magos[0], b = mundo('bruno', 'nima', { nivel: 10 }).magos[0]; assert.ok(b.max / a.max > 1.3 && b.max / a.max < 1.4); });
+test('si caes pronto en «Último mago en pie», los que siguen peleando no tienen puesto: están en pie', () => {
+  const w = new Mundo({ mapa: 'niebla', semilla: 3, magos: [...ORDEN, 'bruno', 'nima'].map((id, i) => ({ id, equipo: i })) }), [yo, otro] = w.magos; w.danar(otro, 1e5, null); w.danar(yo, 1e5, null); assert.equal(otro.lugar, 8); assert.equal(yo.lugar, 7);
+  repartePuestos(w.magos); assert.ok(!yo.enPie && !otro.enPie); const l = w.magos.slice(2); assert.ok(l.every((m) => m.enPie)); assert.deepEqual(w.magos.map((m) => m.lugar).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
 for (const mapa of Object.keys(MAPAS)) test(`se puede jugar completo: ${MAPAS[mapa].nombre}`, () => {
   const solo = MAPAS[mapa].modo === 'ultimo', ids = solo ? [...ORDEN, 'bruno', 'nima'] : [...ORDEN]; for (let s = 1; s <= 3; s++) { const w = new Mundo({ mapa, semilla: s, magos: ids.map((id, i) => ({ id, equipo: solo ? i : i % 2, destreza: 0.5, poder: MAGOS[id].poderes[s % 3] })) }), c = w.magos.map((m) => new Cerebro(w, m)); while (!w.fin && w.t < 260) { c.forEach((b) => b.paso(PASO)); w.paso(); w.eventos.length = 0; } assert.ok(w.fin, 'no terminó'); if (solo) assert.deepEqual(w.magos.map((m) => m.lugar).sort((x, y) => x - y), [1, 2, 3, 4, 5, 6, 7, 8]); }
 });
