@@ -23,9 +23,11 @@ Una cosa por noche. Conviene alternar para que el juego crezca parejo:
 
 Ideas anotadas, sin orden:
 
-- Animales que acompañan al mago y varitas distintas, cada uno con un plus pequeño.
-- Misiones del día.
+- Animales que acompañan al mago y varitas distintas, cada uno con un plus pequeño. Se puede partir: primero tres animales que te siguen en la batalla y se compran con monedas; después las varitas.
+- Misiones del día. Encargadas el 2 de enero de 2027; cuando estén publicadas se quitan de aquí.
 - Más magos y más mapas. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa.
+- Racha de luces: se cuentan los días con las tres misiones hechas y hay premio al llegar a 3, 7 y 14. Si faltas un día la cuenta se queda donde iba, no vuelve a cero. Necesita las misiones.
+- Gestos en la batalla: un toque muestra un dibujo sobre la cabeza de tu mago (risa, ayuda, enojo, gracias) y los bots contestan. Hace que se sientan vivos y da algo más para coleccionar.
 
 ## Lo que decide Gerson
 
