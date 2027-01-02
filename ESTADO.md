@@ -10,7 +10,7 @@ Lo pidió Gerson después de probar el juego en su teléfono.
 - **Fondos:** mar, nieve, lava, arrecife, dunas, bosque y nubes, con islas, barcos, montañas, aves o peces que se mueven. El inicio muestra el mismo lugar que el mapa de la hora. Cuesta lo mismo que antes: los mismos triángulos y el mismo tiempo por cuadro. Y los modelos se guardan de otra forma, sin perder nada, así que con todo lo nuevo la descarga completa bajó de 7.1 a 6.4 MB.
 - **Corregido:** el lado izquierdo, que es el del jugador, ganaba solo 4 de cada 10 batallas parejas en algunos mapas; ahora los dos lados son iguales. Al bajar la nitidez en un celular lento ya no parpadea en negro.
 
-Cuánto gana alguien que nunca ha jugado, medido con `npm run reto`: todas al empezar, 8 de 10 con 200 copas y la mitad con 350.
+Cuánto gana alguien que nunca ha jugado, medido con `npm run reto`: todas las primeras, 8 de 10 con 140 copas, 7 de 10 con 220 y la mitad con 350. En «Último mago en pie», donde ganar es quedar entre los tres primeros de ocho, empieza en 7 de 10.
 
 ## Publicado: misiones de hoy y 22 correcciones (2 de enero de 2027, madrugada)
 
