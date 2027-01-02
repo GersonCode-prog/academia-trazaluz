@@ -4,6 +4,8 @@ Aquí se pasan el trabajo los cinco agentes de [EQUIPO.md](EQUIPO.md).
 
 ## Ronda de hoy
 
+**En la tarde del 2 de enero** se publicaron además las categorías de los magos, el pase del mes y el competitivo: están en [ESTADO.md](ESTADO.md). Las misiones ya no tienen pantalla propia: están en el pase, y ahora también hay de la semana.
+
 **Después de esta ronda,** en la mañana del 2 de enero, Gerson probó el juego y pidió cambios que ya están publicados: mapas que rotan, poder al instante, rivales según copas y nivel, y fondos nuevos. Están en [ESTADO.md](ESTADO.md). Lo que aquí dice de dibujar poderes ya no aplica: la misión es «Lanza 5 poderes».
 
 Fecha: 2 de enero de 2027
@@ -133,6 +135,8 @@ Formato: `- [ ] (grave, normal o leve) Qué pasa. Cómo repetirlo. Qué debería
 - Volumen de la música contra los efectos, y el sonido nuevo de «¡Misión lista!».
 - Si la dificultad se siente justa. Gerson la sintió muy alta al empezar y ya se bajó (`npm run reto`); falta que diga cómo quedó.
 - Que los fondos nuevos no lo hagan más lento. Aquí cuestan lo mismo que los de antes.
+- Que la letra de las misiones en el pase se lea cómoda.
+- Si subir en el competitivo se siente justo.
 
 ## Para decidir con Gerson
 

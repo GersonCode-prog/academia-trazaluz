@@ -2,6 +2,7 @@ import '@fontsource/dela-gothic-one/latin-400.css';
 import '@fontsource/zen-maru-gothic/latin-700.css';
 import './estilos/base.css';
 import './estilos/menus.css';
+import './estilos/temporada.css';
 import './estilos/batalla.css';
 import { Motor } from './vista/motor.js';
 import { Inicio3D } from './vista/inicio3d.js';
@@ -18,7 +19,7 @@ const app = {
   mostrarInicio() { app.motor.escala3d = 1; if (app.motor.escena !== app.inicio3d) app.motor.poner(app.inicio3d); },
   ocultarInicio(batalla) { if (!batalla) app.motor.poner(null); },
   irInicio() { app.juego = null; musica('inicio'); inicio(); },
-  async jugar(fijo) { if (app.juego) return; app.juego = new Juego(app, (app.mapas && MAPAS[fijo]) ? fijo : mapaActual()); const j = app.juego; app.motor.poner(null); try { await j.correr(); } catch (e) { console.error(e); if (app.juego === j) { j.fuera = true; app.irInicio(); avisa('No se pudo cargar la batalla. Revisa tu conexión e intenta otra vez.'); } } },
+  async jugar(fijo) { if (app.juego) return; const prueba = app.mapas && MAPAS[fijo]; app.juego = new Juego(app, prueba ? fijo : mapaActual(), !prueba && partida.modo === 'liga'); const j = app.juego; app.motor.poner(null); try { await j.correr(); } catch (e) { console.error(e); if (app.juego === j) { j.fuera = true; app.irInicio(); avisa('No se pudo cargar la batalla. Revisa tu conexión e intenta otra vez.'); } } },
   calidad(c) { app.motor.calidad = c; app.motor.escala = 1; app.motor.ajusta(); },
 };
 async function arranca() {

@@ -25,7 +25,7 @@ Lo decide Gerson, y se anota en "Para decidir con Gerson" de `PENDIENTES.md`:
 
 - Jugar en línea, cuentas, servidores, pagos, anuncios o cualquier servicio de afuera.
 - Quitar o cambiar de nombre magos, modos o mapas que ya existen.
-- Cambiar lo que él definió: copas por mago que se suman, tres sobres al día que pueden salir sin mago, niveles del 1 al 10 y una skin distinta en el 10; mapas de estilos distintos que cambian cada pocas horas, poder que se lanza al instante y rivales que se ponen más difíciles según las copas y el nivel.
+- Cambiar lo que él definió: copas por mago que se suman, tres sobres al día que pueden salir sin mago, niveles del 1 al 10 y una skin distinta en el 10; mapas de estilos distintos que cambian cada pocas horas, poder que se lanza al instante y rivales que se ponen más difíciles según las copas y el nivel; categorías de Normal a Legendario que no dan más fuerza, pase de un mes gratis con misiones, y competitivo con ligas de Chispa a Aurora.
 - Cambiar el estilo del juego o la forma de controlarlo.
 - Cualquier cosa que le quite a un jugador algo que ya ganó.
 
@@ -67,7 +67,7 @@ Si lo nuevo no queda bien a tiempo, se saca de `desarrollo` con `git revert` y s
 
 - Chrome está en `/usr/bin/google-chrome`; con Playwright, usar `--use-angle=swiftshader --enable-unsafe-swiftshader`. Aquí el 3D va lento porque no hay tarjeta gráfica: eso no es un error del juego.
 - Abrir con `#prueba` al final de la dirección deja `window.__app` a mano para llegar rápido a una situación. Lo nuevo se prueba también jugando normal, con toques.
-- En Ajustes, tocar cinco veces la versión abre un taller que da magos, sobres y copas.
+- En Ajustes, tocar cinco veces la versión abre un taller que da magos, sobres, copas, niveles del pase y luces.
 - Un teléfono de verdad tiene menos alto que su pantalla, por las barras del navegador, y avisa márgenes por la muesca. `herramientas/revisar-pantallas.py` ya los imita.
 - El sonido se revisa midiendo: [ESTADO.md](ESTADO.md) dice qué niveles usar.
 

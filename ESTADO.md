@@ -1,5 +1,20 @@
 # Estado
 
+## Categorías, pase del mes y competitivo (2 de enero de 2027, tarde)
+
+Lo pidió Gerson y aprobó los bocetos.
+
+- **Categorías:** Normal (Bruno y Tadeo), Raro (Nima y Coralia), Épico (Fanal) y Legendario (Lúa). Se ven en la carta: marco, fondo y cinta. Solo cambian qué tan difícil es conseguir al mago; nadie pega más fuerte por su categoría. Si un sobre trae un mago, la pantalla de sobres dice qué tan seguido es de cada categoría entre los que te faltan. En el camino de premios se elige hasta raro con 30 y 120 copas, hasta épico con 300 y 500, y cualquiera con 700; si ya tienes a todos los de abajo, se abre la que sigue. Quien ya tenía a Fanal o a Lúa los conserva.
+- **Pase:** uno por mes, gratis, con 30 niveles de 35 puntos. Las misiones del día dan 10 puntos (y sus 40 monedas de siempre) y las de la semana 50. Con todas las de la semana bastan unos quince días de misiones para terminarlo. El último premio es una ropa exclusiva; si te falta ese mago, también te lo llevas. Ya hay ropa para seis meses: de enero a junio. Las misiones dejaron su pantalla y ahora viven aquí: un toque cobra o cuenta de qué va, con «Cambiar» e «Ir a jugar».
+- **Competitivo:** se abre con 60 copas en total. Ganar da una luz, desde la tercera victoria seguida dos, y perder quita una. Son seis ligas: Chispa, Vela, Farol, Faro, Estrella y Aurora, las primeras cinco con tres pasos de tres luces. Perder no te saca de la liga a la que ya llegaste ese mes. Todos pelean como si fueran de nivel 10 y no cambian las copas. Cada día toca uno de los dos modos de equipos. Salir a media batalla cuenta como derrota.
+- **Cambio de mes:** lo que quedó sin cobrar se entrega solo, se paga la liga más alta del mes y se empieza una liga más abajo. El inicio lo cuenta una vez.
+- **Partidas de antes:** abren igual y reciben su pase, sus misiones de la semana y su liga. Si el reloj del teléfono se atrasa, no se reinicia nada.
+
+Simulando tres meses de 150 batallas para cada tipo de jugador: quien nunca ha jugado llega a Faro, quien ya le agarró la onda se mueve dentro de Faro y quien juega muy bien llega a Estrella o Aurora. Todos ganan cerca de la mitad. `npm run reto liga` lo vuelve a medir.
+
+**Cómo se probó:** 124 pruebas automáticas; `revisar-pantallas.py` en los diez tamaños, que ahora también abre el pase, el competitivo, el anuncio de que subiste, el cierre del mes y la ropa ganada; los menús completos con toques desde una partida nueva; y batallas del competitivo en el navegador.
+
+
 ## Mapas que rotan, poder al instante y rivales a tu medida (2 de enero de 2027)
 
 Lo pidió Gerson después de probar el juego en su teléfono.
@@ -67,6 +82,7 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 - Si el celular va lento, `src/vista/motor.js` baja la nitidez y actualiza menos las sombras.
 - Lo que se ve alrededor de la batalla (`src/vista/fondo.js`) se pinta después de lo sólido, para no gastar en lo que queda tapado. Nada se pone delante del mapa: taparía a los magos.
 - Con `#prueba`, `__app.jugar('caldera')` abre ese mapa aunque no le toque.
-- En Ajustes, tocar cinco veces la versión abre un taller para probar rápido: da magos, sobres y copas.
-- La partida se guarda en `trazaluz.arena.v1`.
+- En Ajustes, tocar cinco veces la versión abre un taller para probar rápido: da magos, sobres, copas, niveles del pase y luces.
+- La partida se guarda en `trazaluz.arena.v1`. Lo que cambia con la fecha pasa todo por `ponAlDia` (`src/nucleo/calendario.js`).
+- Para probar otro mes basta cambiar la fecha del teléfono, o `pase.mes` y `liga.mes` en la partida guardada por uno anterior.
 - El volumen se mide en LUFS. Filtrando desde 400 Hz se sabe qué se oye en un celular: la música anda por -19 y los golpes entre -23 y -15. Un efecto nuevo necesita sonido entre 400 y 4000 Hz.

@@ -1,8 +1,10 @@
 // Las tres misiones del día. Son reglas puras: reciben la partida, la cambian y devuelven lo que pasó.
 // En la partida: misiones = { dia, lista: [{ k, mago, va, cobrada }], cambio, luces }.
 import { MAGOS, ORDEN } from '../datos/magos.js';
-import { GRUPOS, MISIONES, PAGO_LUCES, PAGO_MISION } from '../datos/misiones.js';
+import { GRUPOS, MISIONES, PAGO_LUCES, PAGO_MISION, SEMANALES } from '../datos/misiones.js';
+import { PUNTOS_DIA } from '../datos/pase.js';
 import { diaDe, numeroDeDia } from './dias.js';
+import { cuentaSemana, sumaPuntos } from './pase.js';
 
 export const sinMisiones = () => ({ dia: '', lista: [], cambio: false, luces: false });
 const mios = (p) => ORDEN.filter((id) => p.magos[id]);
@@ -23,7 +25,7 @@ export function delDia(p, d = new Date()) { const n = numeroDeDia(d), l = mios(p
 // Si cambió el día pone tres nuevas y paga lo que quedó cumplido sin cobrar. Devuelve null si no había nada que cambiar.
 export function renovar(p, d = new Date()) {
   const m = p.misiones, hoy = diaDe(d); if (!mios(p).length || (m.dia === hoy && m.lista.length)) return null;
-  const pago = { monedas: porCobrar(p) * PAGO_MISION, comodines: m.lista.length && !m.luces && m.lista.every(cumplida) ? PAGO_LUCES : 0, ayer: m.dia === diaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)) }; p.monedas += pago.monedas; p.comodin += pago.comodines;
+  const pago = { monedas: porCobrar(p) * PAGO_MISION, comodines: m.lista.length && !m.luces && m.lista.every(cumplida) ? PAGO_LUCES : 0, ayer: m.dia === diaDe(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1)) }; p.monedas += pago.monedas; p.comodin += pago.comodines; const n = porCobrar(p); if (n) { sumaPuntos(p, n * PUNTOS_DIA); cuentaSemana(p, 'cumple', n); }
   p.misiones = { dia: hoy, lista: delDia(p, d), cambio: false, luces: false }; return pago;
 }
 
@@ -44,8 +46,8 @@ export function avanzar(p, b) {
 }
 
 export function cobrar(p, i) {
-  const q = p.misiones, m = q.lista[i]; if (!m || m.cobrada || !cumplida(m)) return null; m.cobrada = true; p.monedas += PAGO_MISION; const luces = !q.luces && q.lista.every((x) => x.cobrada);
-  if (luces) { q.luces = true; p.comodin += PAGO_LUCES; } return { monedas: PAGO_MISION, comodines: luces ? PAGO_LUCES : 0, luces };
+  const q = p.misiones, m = q.lista[i]; if (!m || m.cobrada || !cumplida(m)) return null; m.cobrada = true; p.monedas += PAGO_MISION; cuentaSemana(p, 'cumple'); const pase = sumaPuntos(p, PUNTOS_DIA), luces = !q.luces && q.lista.every((x) => x.cobrada);
+  if (luces) { q.luces = true; p.comodin += PAGO_LUCES; } return { ...pase, monedas: PAGO_MISION, comodines: luces ? PAGO_LUCES : 0, luces };
 }
 
 // Una vez al día se cambia una sin terminar por la siguiente de su grupo, desde cero.
@@ -55,6 +57,7 @@ export function cambiar(p, i) {
   q.lista[i] = m.mago && l.length > 1 ? nueva(m.k, l[(l.indexOf(m.mago) + 1) % l.length]) : nueva(otra, m.mago); q.cambio = true; return q.lista[i];
 }
 
-// ---------- Textos ----------
-export const textoMision = (m) => MISIONES[m.k].texto.replace('(nombre)', MAGOS[m.mago]?.nombre || '');
-export const avanceMision = (m) => { const d = MISIONES[m.k]; return d.miles ? `${Math.floor(m.va / 1000)}/${d.meta / 1000} mil` : `${m.va}/${d.meta}`; };
+// ---------- Textos, también para las de la semana ----------
+export const defMision = (k) => MISIONES[k] || SEMANALES[k];
+export const textoMision = (m, corto) => { const d = defMision(m.k); return ((corto && d.corto) || d.texto).replace('(nombre)', MAGOS[m.mago]?.nombre || ''); };
+export const avanceMision = (m) => { const d = defMision(m.k); return d.miles ? `${Math.floor(m.va / 1000)}/${d.meta / 1000} mil` : `${m.va}/${d.meta}`; };

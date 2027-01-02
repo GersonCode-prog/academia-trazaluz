@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as P from '../src/nucleo/progreso.js';
 import { crearAzar } from '../src/nucleo/azar.js';
-import { MAGOS, PODERES, ORDEN } from '../src/datos/magos.js';
+import { CATEGORIAS, CATS, MAGOS, PODERES, ORDEN } from '../src/datos/magos.js';
 import { SKINS } from '../src/datos/skins.js';
 const nueva = (id = 'bruno') => { const p = P.partidaNueva(); p.magos[id] = P.magoNuevo(id); p.mago = id; return p; };
 
@@ -37,3 +37,14 @@ test('una partida rota o vieja se arregla sola', () => {
 });
 test('cada mago tiene tres poderes propios y ropa con precio', () => { for (const id of ORDEN) { assert.equal(MAGOS[id].poderes.length, 3); for (const x of MAGOS[id].poderes) assert.equal(PODERES[x].mago, id); assert.ok(SKINS[id].maestra.maestra && !SKINS[id].maestra.precio); } });
 test('la oferta del día se compra una sola vez', () => { const p = nueva(); p.monedas = 500; const o = P.ofertas(p, '2027-01-01')[0]; assert.ok(P.comprarOferta(p, o.k, '2027-01-01')); assert.equal(P.comprarOferta(p, o.k, '2027-01-01'), null); });
+
+test('cada mago tiene su categoría y los pesos suman 100', () => { assert.equal(Object.values(CATEGORIAS).reduce((s, c) => s + c.peso, 0), 100); let a = -1; for (const id of ORDEN) { const i = CATS.indexOf(MAGOS[id].cat); assert.ok(i >= a, `${id}: las cartas van de la más común a la más rara`); a = i; } for (const c of CATS) assert.ok(ORDEN.some((id) => MAGOS[id].cat === c), c); let p = 101; for (const c of CATS) { assert.ok(CATEGORIAS[c].peso < p); p = CATEGORIAS[c].peso; } });
+test('los magos salen en los sobres con la probabilidad anunciada', () => {
+  const r = crearAzar(21), c = {}; let n = 0; for (let i = 0; i < 60000; i++) { const p = nueva(); p.sobres.guardados = 1; const x = P.abrirSobre(p, r)[2]; if (x.t === 'mago') { n++; c[MAGOS[x.mago].cat] = (c[MAGOS[x.mago].cat] || 0) + 1; } } for (const q of P.probMagos(nueva())) assert.ok(Math.abs((c[q.cat] / n) * 100 - q.p) < 3, `${q.cat}: ${(c[q.cat] / n) * 100} y se anuncia ${q.p}`);
+  const p = nueva(); p.magos.tadeo = P.magoNuevo('tadeo'); assert.deepEqual(P.probMagos(p).map((q) => q.cat), ['raro', 'epico', 'legendario']); assert.ok(Math.abs(P.probMagos(p).reduce((s, q) => s + q.p, 0) - 100) < 1e-9); ORDEN.forEach((id) => { p.magos[id] = P.magoNuevo(id); }); assert.deepEqual(P.probMagos(p), []);
+});
+test('en el camino se elige hasta la categoría que dice, y siempre hay a quién elegir', () => {
+  const con = (...l) => { const p = P.partidaNueva(); l.forEach((id) => { p.magos[id] = P.magoNuevo(id); }); p.mago = l[0]; return p; }; assert.deepEqual(P.paraElegir(con('bruno'), 'raro'), ['tadeo', 'nima', 'coralia']); assert.deepEqual(P.paraElegir(con('bruno', 'tadeo', 'nima', 'coralia'), 'raro'), ['fanal']); assert.deepEqual(P.paraElegir(con('bruno', 'tadeo', 'nima', 'coralia', 'fanal'), 'raro'), ['lua']); assert.deepEqual(P.paraElegir(con('bruno', 'tadeo'), 'legendario'), ['nima', 'coralia', 'fanal', 'lua']); assert.deepEqual(P.paraElegir(con(...ORDEN), 'raro'), []);
+  const p = con('bruno'); p.magos.bruno.max = 30; p.camino = 2; assert.deepEqual(P.cobrarCamino(p, 'lua').elige, ['tadeo', 'nima', 'coralia'], 'a la legendaria no se llega con 30 copas'); assert.ok(!p.magos.lua); assert.equal(P.cobrarCamino(p, 'nima').mago, 'nima'); for (const c of P.CAMINO) if (c.t === 'mago') assert.ok(CATS.includes(c.hasta)); assert.equal(P.CAMINO.filter((c) => c.t === 'mago').length, 5);
+});
+test('quien ya tenía a un épico o a una legendaria los conserva', () => { const p = nueva('lua'); p.magos.fanal = { ...P.magoNuevo('fanal'), n: 5, c: 90, max: 90 }; const q = P.revisar(JSON.parse(JSON.stringify(p))); assert.equal(q.magos.fanal.n, 5); assert.ok(q.magos.lua); assert.equal(q.mago, 'lua'); });

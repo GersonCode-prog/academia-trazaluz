@@ -1,43 +1,48 @@
-// Los magos: cómo pegan, cuánto aguantan y qué poderes pueden llevar.
+// Las categorías, de la más común a la más rara. Solo cambian qué tan difícil es conseguir al mago y cómo se ve
+// su carta: nadie pega más fuerte por su categoría. peso: qué tan seguido sale cuando un sobre trae un mago nuevo.
+export const CATEGORIAS = { normal: { nombre: 'Normal', peso: 50 }, raro: { nombre: 'Raro', peso: 30 }, epico: { nombre: 'Épico', peso: 14 }, legendario: { nombre: 'Legendario', peso: 6 } };
+export const CATS = Object.keys(CATEGORIAS);
+
+// Los magos: cómo pegan, cuánto aguantan y qué poderes pueden llevar. 'cat' es su categoría.
 // Distancias en casillas, tiempos en segundos. La vida y el daño son del nivel 1.
 export const MAGOS = {
   bruno: {
-    nombre: 'Bruno', titulo: 'Jardinero del faro', papel: 'Resistente', color: '#46a94c', claro: '#d9f26c', hondo: '#12563f',
+    nombre: 'Bruno', cat: 'normal', titulo: 'Jardinero del faro', papel: 'Resistente', color: '#46a94c', claro: '#d9f26c', hondo: '#12563f',
     frase: 'Sin prisa. Las plantas tampoco la tienen.', lema: 'Aguanta golpes y manda de cerca.',
     vida: 5800, velocidad: 3.0, recarga: 1.5, radio: 0.47,
     ataque: { nombre: 'Golpe de raíces', tipo: 'abanico', alcance: 3.15, arco: 0.66, dano: 1090, empuja: 0.5, texto: 'Levanta raíces en abanico. Corto alcance, mucho daño.' },
     necesita: 4900, poderes: ['zarzas', 'raices', 'jardin'], maestra: 'Guardián del bosque', distancia: 1.7,
   },
   tadeo: {
-    nombre: 'Tadeo', titulo: 'Vigía del viento', papel: 'Veloz', color: '#2b7fd4', claro: '#a8ecff', hondo: '#163a73',
+    nombre: 'Tadeo', cat: 'normal', titulo: 'Vigía del viento', papel: 'Veloz', color: '#2b7fd4', claro: '#a8ecff', hondo: '#163a73',
     frase: 'Ya pasé por ahí. Dos veces.', lema: 'Corre más que nadie y pega de lejos.',
     vida: 3200, velocidad: 3.55, recarga: 1.5, radio: 0.4,
     ataque: { nombre: 'Ráfagas', tipo: 'rafaga', alcance: 8.4, tiros: 3, cada: 0.1, velocidad: 15, ancho: 0.32, dano: 372, texto: 'Tres cuchillas de aire seguidas, muy lejos y muy rápidas.' },
     necesita: 4600, poderes: ['remolino', 'brisa', 'corriente'], maestra: 'Señor de la tormenta', distancia: 6.6,
   },
   nima: {
-    nombre: 'Nima', titulo: 'Inventora de chispas', papel: 'Daño', color: '#ff8a2a', claro: '#ffe97a', hondo: '#8f2a18',
+    nombre: 'Nima', cat: 'raro', titulo: 'Inventora de chispas', papel: 'Daño', color: '#ff8a2a', claro: '#ffe97a', hondo: '#8f2a18',
     frase: '¿Explotó? ¡Entonces funcionó!', lema: 'Poca vida y mucha chispa.',
     vida: 2950, velocidad: 3.1, recarga: 1.7, radio: 0.4,
     ataque: { nombre: 'Chispas locas', tipo: 'chispas', alcance: 7.4, tiros: 3, abre: 0.17, velocidad: 11.5, ancho: 0.27, rebotes: 2, dano: 430, texto: 'Tres chispas que rebotan en las paredes.' },
     necesita: 5000, poderes: ['lluvia', 'prisma', 'cometa'], maestra: 'Reina cometa', distancia: 5.8,
   },
   coralia: {
-    nombre: 'Coralia', titulo: 'Voz de la marea', papel: 'Apoyo', color: '#f2679a', claro: '#9af5dc', hondo: '#74205a',
+    nombre: 'Coralia', cat: 'raro', titulo: 'Voz de la marea', papel: 'Apoyo', color: '#f2679a', claro: '#9af5dc', hondo: '#74205a',
     frase: 'Respira. Ahora empuja.', lema: 'Cura a su equipo con cada ola.',
     vida: 3900, velocidad: 3.1, recarga: 1.55, radio: 0.43,
     ataque: { nombre: 'Ola', tipo: 'ola', alcance: 6.4, velocidad: 9.5, ancho: 0.75, crece: 0.13, dano: 670, cura: 300, empuja: 0.55, texto: 'Una ola ancha que empuja rivales y cura aliados.' },
     necesita: 4700, poderes: ['marea', 'burbujas', 'geiser'], maestra: 'Reina del arrecife', distancia: 4.9,
   },
   fanal: {
-    nombre: 'Fanal', titulo: 'Farol que camina', papel: 'Control', color: '#1f9f9a', claro: '#ffe27e', hondo: '#124c5c',
+    nombre: 'Fanal', cat: 'epico', titulo: 'Farol que camina', papel: 'Control', color: '#1f9f9a', claro: '#ffe27e', hondo: '#124c5c',
     frase: '…(parpadea dos veces)…', lema: 'Su luz quema todo lo que apunta.',
     vida: 5000, velocidad: 2.75, recarga: 1.75, radio: 0.48,
     ataque: { nombre: 'Haz de luz', tipo: 'haz', alcance: 5.5, dura: 0.55, pulsos: 5, ancho: 0.37, dano: 202, texto: 'Un rayo continuo que sigue tu puntería y atraviesa rivales.' },
     necesita: 5000, poderes: ['fogonazo', 'coraza', 'iman'], maestra: 'Gran Faro', distancia: 4.1,
   },
   lua: {
-    nombre: 'Lúa', titulo: 'Búho de medianoche', papel: 'Sigilo', color: '#7c5cf0', claro: '#fff2b0', hondo: '#2c2268',
+    nombre: 'Lúa', cat: 'legendario', titulo: 'Búho de medianoche', papel: 'Sigilo', color: '#7c5cf0', claro: '#fff2b0', hondo: '#2c2268',
     frase: 'Me viste porque quise.', lema: 'Aparece, pega y desaparece.',
     vida: 3700, velocidad: 3.5, recarga: 1.55, radio: 0.4,
     ataque: { nombre: 'Medialuna', tipo: 'medialuna', alcance: 5.6, velocidad: 12, ancho: 0.48, dano: 660, texto: 'Una luna que va y regresa: puede pegar dos veces.' },

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearAzar } from '../src/nucleo/azar.js';
-import { GRADOS, grado, preparaBot, reto } from '../src/nucleo/rivales.js';
+import { GRADOS, grado, preparaBot, reto, retoLiga } from '../src/nucleo/rivales.js';
 import { batalla } from '../herramientas/reto.mjs';
 import { ORDEN } from '../src/datos/magos.js';
 
@@ -13,3 +13,5 @@ test('los rivales de principiante pegan y aguantan menos; los tuyos no', () => {
 const gana = (o, n = 30) => { const az = crearAzar(o.semilla || 9); let g = 0; for (let i = 0; i < n; i++) g += batalla({ mano: 0.1, ...o, mapa: o.mapas[i % o.mapas.length], mago: ORDEN[i % 6], semilla: az.entero(1, 1e9) }).gana; return g / n; };
 test('quien nunca ha jugado gana casi todas las primeras batallas', () => { assert.ok(gana({ mapas: ['terraza', 'caldera'], copas: 0, nivel: 1 }) >= 0.9); assert.ok(gana({ mapas: ['muelle', 'oasis'], copas: 20, nivel: 1 }) >= 0.9); assert.ok(gana({ mapas: ['niebla', 'lago'], copas: 0, nivel: 1 }) >= 0.5); });
 test('más adelante la misma persona ya no gana siempre', () => { const a = gana({ mapas: ['terraza', 'cumbre'], copas: 500, nivel: 8 }); assert.ok(a < 0.65, `${a}`); });
+test('en el competitivo cada liga trae rivales más hábiles y todos son del mismo nivel', () => { let a = 0; for (let l = 0; l <= 160; l++) { const r = retoLiga(l); assert.ok(r >= a && r <= 1, l); a = r; } assert.ok(retoLiga(0) < 0.15); assert.ok(retoLiga(18) < retoLiga(36) - 0.1); const az = crearAzar(8); for (let i = 0; i < 100; i++) for (const r of [0.1, 0.5, 1]) assert.equal(preparaBot(r, 10, az, i % 2 === 0, true).nivel, 10); });
+test('en Chispa se gana casi siempre y en Estrella ya no', () => { assert.ok(gana({ mapas: ['terraza', 'muelle'], luces: 0 }, 20) >= 0.9); assert.ok(gana({ mapas: ['terraza', 'muelle'], luces: 40 }, 30) < 0.6); });

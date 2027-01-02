@@ -12,11 +12,12 @@ import { INICIOS, PAISAJES } from '../src/vista/fondo.js';
 import { abrirMalla } from '../src/vista/modelos.js';
 import { AIRES } from '../src/vista/aires.js';
 import { CANCIONES } from '../src/sonido/canciones.js';
-import { MISIONES } from '../src/datos/misiones.js';
+import { MISIONES, SEMANALES } from '../src/datos/misiones.js';
+import { LIGAS } from '../src/datos/ligas.js';
 const hay = (f) => assert.ok(existsSync(new URL(`../public/${f}`, import.meta.url)), `falta public/${f}`);
 const malla = (n) => { const b = gunzipSync(readFileSync(new URL(`../public/modelos/${n}.bin.gz`, import.meta.url))); const l = b.readUInt32LE(4); return { c: JSON.parse(b.subarray(8, 8 + l).toString()), total: b.length, l }; };
 
-test('cada mago tiene su modelo, sus colores y sus fotos', () => { for (const id of ORDEN) for (const n of [id, `${id}-maestra`]) { hay(`modelos/${n}-alto.bin.gz`); hay(`modelos/${n}-bajo.bin.gz`); hay(`modelos/${n}.json`); hay(`imagenes/${n}.webp`); } for (const id of ORDEN) for (const [k, s] of Object.entries(SKINS[id])) if (s.precio) hay(`imagenes/${id}-${k}.webp`); });
+test('cada mago tiene su modelo, sus colores y sus fotos', () => { for (const id of ORDEN) for (const n of [id, `${id}-maestra`]) { hay(`modelos/${n}-alto.bin.gz`); hay(`modelos/${n}-bajo.bin.gz`); hay(`modelos/${n}.json`); hay(`imagenes/${n}.webp`); } for (const id of ORDEN) for (const [k, s] of Object.entries(SKINS[id])) if (s.precio || s.pase) hay(`imagenes/${id}-${k}.webp`); });
 test('los modelos tienen los huesos que usa la animación y son livianos', () => { for (const id of ORDEN) for (const n of [id, `${id}-maestra`]) { const { c } = malla(`${n}-bajo`); const h = c.huesos.map((x) => x.n); for (const b of ['raiz', 'cadera', 'torso', 'cabeza', 'brazoI', 'brazoD', 'manoI', 'manoD', 'vara', 'piernaI', 'piernaD', 'parpI', 'parpD', 'bocaA', 'bocaB', 'bocaC']) assert.ok(h.includes(b), `${n}: falta ${b}`); assert.ok(c.i / 3 < 10500, `${n}: ${c.i / 3} triángulos`); assert.ok(c.mats.length <= 32); } });
 test('todos los modelos se abren bien', () => {
   for (const f of readdirSync(new URL('../public/modelos', import.meta.url)).filter((x) => x.endsWith('.bin.gz'))) {
@@ -26,7 +27,8 @@ test('todos los modelos se abren bien', () => {
   }
 });
 test('la ropa solo pinta materiales que existen', () => { for (const id of ORDEN) { const t = JSON.parse(readFileSync(new URL(`../public/modelos/${id}.json`, import.meta.url))); for (const s of Object.values(SKINS[id])) for (const [k, v] of Object.entries(s.tonos || {})) { assert.ok(t[k], `${id}: ${k}`); for (const h of cuatro(v)) assert.match(h, /^#[0-9a-f]{6}$/); } } });
-test('cada misión tiene su dibujo, o la cara del mago que pide', () => { hay('imagenes/i-mision.webp'); for (const [k, d] of Object.entries(MISIONES)) if (d.grupo === 2) assert.ok(!d.dibujo, k); else hay(`imagenes/i-${d.dibujo}.webp`); });
+test('cada liga tiene su emblema y el competitivo y el pase su icono', () => { for (const g of LIGAS) hay(`imagenes/l-${g.id}.webp`); hay('imagenes/i-competir.webp'); hay('imagenes/i-pase.webp'); });
+test('cada misión tiene su dibujo, o la cara del mago que pide', () => { for (const [k, d] of Object.entries(SEMANALES)) { hay(`imagenes/i-${d.dibujo}.webp`); assert.ok((d.corto || d.texto).length <= 20, `${k}: no cabe en un renglón`); } for (const [k, d] of Object.entries(MISIONES)) if (d.grupo === 2) assert.ok(!d.dibujo, k); else hay(`imagenes/i-${d.dibujo}.webp`); });
 test('todo lo que se descarga pesa menos de 8 MB', () => { let n = 0; for (const d of ['modelos', 'imagenes', 'musica']) for (const f of readdirSync(new URL(`../public/${d}`, import.meta.url))) n += statSync(new URL(`../public/${d}/${f}`, import.meta.url)).size; assert.ok(n < 8e6, `${(n / 1e6).toFixed(1)} MB`); });
 test('cada poder tiene su sello', () => { for (const [k, p] of Object.entries(PODERES)) { assert.ok(FIGURAS[p.figura], k); assert.match(figuraSvg(p.figura, 100, 80, 12), /^M[\d. ]+(L[\d. ]+)+Z?$/); } });
 test('los tres poderes de un mago tienen sellos distintos', () => { for (const id of ORDEN) assert.equal(new Set(MAGOS[id].poderes.map((k) => PODERES[k].figura)).size, 3, id); });

@@ -14,18 +14,22 @@ Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUI
 8. Que siga siendo liviano: todo lo que se descarga pesa menos de 8 MB.
 9. El poder se lanza al instante: nada de dibujar ni de frenar la batalla para usarlo. Así lo pidió Gerson.
 
+10. La categoría de un mago solo cambia qué tan difícil es conseguirlo y cómo se ve su carta. Nunca su fuerza.
+11. El pase y el competitivo son gratis y duran un mes. Lo que alguien ya ganó no se le quita al cambiar de mes.
+
 ## De dónde escoge el Analizador
 
 Una cosa por noche. Conviene alternar para que el juego crezca parejo:
 
 - **Para jugar:** mapas, modos, magos, poderes, amuletos, ropa.
-- **Para volver:** misiones del día, racha, metas por mago, sorpresas de fin de semana.
+- **Para volver:** misiones del día y de la semana, pase, racha, metas por mago, sorpresas de fin de semana.
 - **Para que se sienta mejor:** controles, cámara, golpes, bots más vivos, lección para quien empieza, velocidad en el celular.
 
 Ideas anotadas, sin orden:
 
 - Animales que acompañan al mago y varitas distintas, cada uno con un plus pequeño. Se puede partir: primero tres animales que te siguen en la batalla y se compran con monedas; después las varitas.
-- Más magos. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa.
+- Más magos. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa. Lleva su categoría (`cat`); hoy solo hay un épico y una legendaria.
+- Ropa exclusiva para el pase de julio en adelante. La lista (`TEMPORADAS`, en `src/datos/pase.js`) llega hasta junio y después se repite; quien ya la tenga recibe cinco sobres. Una ropa son sus colores y su foto, y cabe en una noche junto con otra cosa.
 - Racha de luces: se cuentan los días con las tres misiones hechas y hay premio al llegar a 3, 7 y 14. Si faltas un día la cuenta se queda donde iba, no vuelve a cero. Las misiones ya están.
 - Gestos en la batalla: un toque muestra un dibujo sobre la cabeza de tu mago (risa, ayuda, enojo, gracias) y los bots contestan. Hace que se sientan vivos y da algo más para coleccionar.
 
