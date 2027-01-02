@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Recorre todas las pantallas en tamaños reales de teléfono y avisa si algo queda encimado o se sale.
+
+  npm run build
+  python3 herramientas/revisar-pantallas.py             todos los tamaños
+  python3 herramientas/revisar-pantallas.py iphone      solo los que empiezan así
+  (las capturas quedan en /tmp/pantallas: hay que mirarlas)
+
+Un teléfono de verdad le quita alto a la página con las barras del navegador y avisa los márgenes de la
+muesca; probar solo en 390x844 no basta. Cada tamaño se revisa con una partida nueva y con el peor caso:
+nombre larguísimo, nivel 10, muchas monedas y varios magos. Necesita Playwright y Google Chrome.
+"""
+import functools
+import http.server
+import multiprocessing
+import os
+import sys
+import threading
+
+from playwright.sync_api import sync_playwright
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SALIDA = '/tmp/pantallas'
+# página (ancho, alto), pantalla del teléfono (corto, largo) y márgenes que avisa: izquierda, derecha, arriba, abajo
+TAMANOS = {
+    'iphone-chrome': (725, 331, 393, 852, 59, 0, 0, 21), 'iphone-safari': (852, 340, 393, 852, 59, 59, 0, 21), 'iphone-app': (852, 393, 393, 852, 59, 59, 0, 21), 'iphone-parado': (393, 664, 393, 852, 0, 0, 0, 0),
+    'se-acostado': (667, 325, 375, 667, 0, 0, 0, 0), 'se-parado': (375, 553, 375, 667, 0, 0, 0, 0), 'android-acostado': (800, 312, 360, 800, 0, 0, 0, 0), 'android-parado': (360, 672, 360, 800, 0, 0, 0, 0),
+    'tableta': (1024, 704, 768, 1024, 0, 0, 0, 0), 'compu': (1366, 650, 768, 1366, 0, 0, 0, 0),
+}
+PARTIDA = """(peor) => { const k = 'trazaluz.arena.v1', p = JSON.parse(localStorage[k]), c = p.magos.coralia; p.sobres.hechos = ['entrar', 'jugar']; p.sobres.guardados = peor ? 12 : 0; c.skins.push('noche'); c.skin = 'noche'; c.n = peor ? 10 : 4; c.c = c.max = peor ? 1204 : 3;
+  if (peor) { p.nombre = 'WWWWWWMMMMMM'; p.modo = 'ultimo'; p.monedas = 123450; p.comodin = 1220; for (const i of ['bruno', 'lua', 'nima']) p.magos[i] = { ...structuredClone(c), skin: 'base', skins: ['base'], p: [] }; p.mago = 'lua'; p.magos.lua.skins = ['base', 'menta']; p.magos.lua.skin = 'menta'; } localStorage[k] = JSON.stringify(p); }"""
+CHOQUES = """() => {
+  const se_ve = (e) => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 2 && q.height > 2 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, velo = document.querySelector('.velo');
+  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno') && (!velo || velo.contains(e)));
+  const nombre = (e) => (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ').slice(0, 2).join('.') : e.tagName) + ' «' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 20) + '»', fallas = [];
+  piezas.forEach((e, i) => {
+    const a = e.getBoundingClientRect(); if ((a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) && !e.closest('.estantes, .via, .hoja-c, .cuadro, .tabla')) fallas.push('se sale: ' + nombre(e));
+    if (e.scrollWidth > e.clientWidth + 3 && getComputedStyle(e).overflowX === 'hidden' && e.clientWidth && !e.querySelector('img')) fallas.push('texto cortado: ' + nombre(e));
+    for (const o of piezas.slice(i + 1)) { if (e.contains(o) || o.contains(e)) continue; const b = o.getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (x > 3 && y > 3) fallas.push(`encimados ${Math.round(x)}x${Math.round(y)}: ${nombre(e)} con ${nombre(o)}`); }
+  }); return fallas; }"""
+
+
+class Servidor(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.gz': 'application/gzip', '.js': 'application/javascript'}
+
+    def log_message(self, *a):
+        pass
+
+
+def revisa(tarea):
+    """Un tamaño completo, en su propio navegador."""
+    nom, url = tarea
+    (w, h, corto, largo, izq, der, arr, aba), fallas, avisos = TAMANOS[nom], 0, []
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        for peor in (False, True):
+            cx = nav.new_context(viewport={'width': w, 'height': h}, screen={'width': largo if w > h else corto, 'height': corto if w > h else largo}, has_touch=True, is_mobile=nom != 'compu', device_scale_factor=2 if nom.startswith('iphone') else 1)
+            pg, errores, caso = cx.new_page(), [], f'{nom}-{"peor" if peor else "normal"}'
+            pg.on('pageerror', lambda e: errores.append(str(e)[:200]))
+            cx.new_cdp_session(pg).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'left': izq, 'right': der, 'top': arr, 'bottom': aba}})
+            pg.add_init_script("localStorage['trazaluz.v1'] ??= JSON.stringify({ version: 1, nombre: 'Nova', personaje: 'coralia', monedas: 61, ajustes: { musica: false, efectos: false, vibracion: false } })")
+
+            def abre():
+                pg.goto(url) if pg.url == 'about:blank' else pg.reload()
+                pg.wait_for_function('window.__listo', timeout=90000)
+                pg.wait_for_timeout(450)
+
+            def mira(x):
+                nonlocal fallas
+                pg.screenshot(path=f'{SALIDA}/{caso}-{x}.png')
+                c = pg.evaluate(CHOQUES)
+                fallas += len(c)
+                for f in c[:6]:
+                    avisos.append(f'  {caso} {x}: {f}')
+
+            abre()
+            pg.evaluate(PARTIDA, peor)
+            abre()
+            mira('inicio')
+            for x in ('magos', 'ficha', 'mercado', 'camino', 'modos', 'sobres', 'ajustes'):
+                pg.evaluate('(x) => document.querySelector(`[data-ir="${x}"]`).click()', x)
+                pg.wait_for_timeout(450)
+                mira(x)
+                for _ in range(3):  # atrás, como el jugador: la ficha vuelve a Magos y de ahí al inicio
+                    if pg.evaluate("() => { const b = document.querySelector('.velo [data-cierra], .volver'); b?.click(); return !b; }"):
+                        break
+                    pg.wait_for_timeout(350)
+                if not pg.evaluate("!!document.querySelector('.inicio') && !document.querySelector('.velo')"):
+                    fallas += 1
+                    avisos.append(f'  {caso} {x}: el botón de atrás no volvió al inicio')
+                    abre()
+            pg.evaluate("document.querySelector('#b-jugar').click()")
+            pg.wait_for_selector('.versus', timeout=30000)
+            pg.wait_for_timeout(1200)
+            mira('versus')
+            pg.wait_for_selector('.hud', timeout=60000)
+            pg.wait_for_timeout(4500)
+            mira('batalla')
+            for _ in range(40):  # termina la batalla y espera los resultados
+                pg.evaluate("() => { const w = __app.juego?.w; if (!w || w.fin) return; if (w.modo.puntos) { w.modo.puntos[0] = 44.9; w.modo.duenio = 0; w.modo.quedan = 0.3; } else { for (const m of w.magos) if (!m.jugador) { m.vida = 0; m.vivo = false; m.lugar ??= 8; } w.magos[0].lugar = 1; w.modo.termina(w.magos[0].eq); } }")
+                pg.wait_for_timeout(1000)
+                if pg.query_selector('.cuentas'):
+                    pg.wait_for_timeout(1500)
+                    mira('final')
+                    break
+            else:
+                fallas += 1
+                avisos.append(f'  {caso}: no se llegó a los resultados')
+            if errores:
+                fallas += len(errores)
+                avisos.append(f'  {caso} ERRORES: {errores[:3]}')
+            cx.close()
+        nav.close()
+    return nom, fallas, avisos
+
+
+def main():
+    filtro, total = (sys.argv[1] if len(sys.argv) > 1 else ''), 0
+    os.makedirs(SALIDA, exist_ok=True)
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Servidor, directory=os.path.join(RAIZ, 'dist')))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{srv.server_port}/#prueba'
+    with multiprocessing.get_context('spawn').Pool(max(1, min(4, (os.cpu_count() or 2) // 2))) as grupo:
+        for nom, n, avisos in grupo.imap_unordered(revisa, [(n, url) for n in TAMANOS if n.startswith(filtro)]):
+            total += n
+            print(f'{nom}: ' + ('bien' if not n else f'{n} por revisar'), *avisos, sep='\n', flush=True)
+    print(f'\n{total} cosas por revisar. Capturas en {SALIDA}')
+    sys.exit(1 if total else 0)
+
+
+if __name__ == '__main__':
+    main()

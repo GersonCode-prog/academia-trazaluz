@@ -44,15 +44,18 @@ Las copas son de cada mago; la suma abre el camino de premios. Hay tres sobres a
 | `src/nucleo` | Las reglas: batalla, modos, mapas, bots, progreso y trazos. Sin nada de dibujo, por eso se prueban con Node |
 | `src/vista` | Lo que se ve en 3D, con [three.js](https://threejs.org) |
 | `src/interfaz` | Menús, controles y marcador |
-| `src/sonido` | Efectos y música, hechos al momento con WebAudio |
-| `public/modelos`, `public/imagenes` | Modelos y dibujos ya listos para el juego |
+| `src/sonido` | Efectos, hechos al momento con WebAudio, y lo que toca la música |
+| `public/modelos`, `public/imagenes`, `public/musica` | Modelos, dibujos y canciones ya listos para el juego |
 | `herramientas/modelos` | Los modelos, hechos con Python y Blender |
+| `herramientas/musica` | Las canciones: la partitura en texto y la mezcla, hechas con Python |
 
 ### Cambiar algo
 
 - **Un número** (vida, daño, alcance): `src/datos/magos.js`, y después `npm run balance`.
 - **Un mapa:** `src/nucleo/mapas.js`. Se dibuja la mitad izquierda con letras y la otra se hace sola.
 - **Una ropa:** agregar sus colores en `src/datos/skins.js`.
+- **Una canción:** la partitura está en `herramientas/musica/canciones.py`. `python3 herramientas/musica/canciones.py vela` la vuelve a grabar (arriba del archivo dice qué instalar).
+- **Una pantalla:** después del cambio, `npm run build` y `python3 herramientas/revisar-pantallas.py`, que la abre en tamaños reales de teléfono y avisa si algo queda encimado.
 - **Un modelo:** `pip install bpy` y luego, en `herramientas/modelos`:
 
 ```bash
@@ -63,3 +66,7 @@ python3 iconos3d.py                                    # iconos; con "retratos" 
 ```
 
 `herramientas/vitrina.html` y `herramientas/prueba.html` sirven para ver magos, objetos y batallas sin pasar por los menús (con `npm run dev` abierto).
+
+## Créditos
+
+La música es original. Los instrumentos son grabaciones de [FluidR3 GM](https://packages.debian.org/fluid-soundfont-gm) (Frank Wen y colaboradores) y [MuseScore General](https://packages.debian.org/musescore-general-soundfont) (S. Christian Collins y colaboradores), con licencia MIT. Las letras son Dela Gothic One y Zen Maru Gothic, con licencia OFL.

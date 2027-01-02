@@ -2,26 +2,31 @@
 
 Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUIPO.md](EQUIPO.md).
 
-## Reglas para cada turno
+## Reglas para cada cambio
 
-1. Atender primero los errores de `PENDIENTES.md`. Después, tomar **el primer turno sin marcar**. Uno solo.
+1. Primero los errores de `PENDIENTES.md`; después, el encargo de la noche. Uno solo.
 2. Todo debe ser original: nombres, magos, dibujos, mapas, modos, música y textos. El género es conocido; lo nuestro no se debe parecer a ningún juego en particular.
 3. Textos en español neutro (tú), cortos y sin emojis.
-4. Debe verse bien en 667 x 375, 844 x 390, 1024 x 768 y con el teléfono parado en 390 x 844.
+4. Debe verse bien en todos los tamaños de `herramientas/revisar-pantallas.py`, acostado y parado.
 5. `npm test` y `npm run build` deben pasar. Si se tocan números de combate, `npm run balance`: nadie debe ganar más de 60% ni menos de 40%.
 6. Nada se compra con dinero real. Los sobres se ganan jugando y sus probabilidades se muestran.
-7. Si no quedan turnos sin marcar, no hacer cambios.
+7. Quien ya jugaba conserva todo su progreso.
+8. Que siga siendo liviano: todo lo que se descarga pesa menos de 8 MB.
 
-## Turnos aprobados
+## De dónde escoge el Analizador
 
-Ninguno por ahora. Si no hay turnos aquí, no se cambia el juego.
+Una cosa por noche. Conviene alternar para que el juego crezca parejo:
 
-## Ideas, por confirmar con Gerson
+- **Para jugar:** mapas, modos, magos, poderes, amuletos, ropa.
+- **Para volver:** misiones del día, racha, metas por mago, sorpresas de fin de semana.
+- **Para que se sienta mejor:** controles, cámara, golpes, bots más vivos, lección para quien empieza, velocidad en el celular.
 
-Ninguna está aprobada: no se programan hasta que él lo diga.
+Ideas anotadas, sin orden:
 
-- Ajustes después de jugarlo en teléfonos de verdad: velocidad, tamaño de los controles y dificultad.
-- Animales que acompañan al mago y varitas distintas, como en el mercado anterior.
+- Animales que acompañan al mago y varitas distintas, cada uno con un plus pequeño.
 - Misiones del día.
-- Más magos y más mapas.
+- Más magos y más mapas. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa.
+
+## Lo que decide Gerson
+
 - Jugar con amigos en línea. Necesita un servidor para batallas en tiempo real.

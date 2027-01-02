@@ -14,7 +14,7 @@ export const tope = (t, extra = '') => `<div class="tope"><button class="volver"
 export const bolsa = (mas = '') => `<div class="bolsa"><span class="saldo" title="Monedas">${ico('moneda')}<span id="s-monedas">${miles(partida.monedas)}</span></span><span class="saldo" title="Fichas comodín">${ico('comodin')}<span id="s-comodin">${miles(partida.comodin)}</span></span>${mas}</div>`;
 // Altura de la foto para que se vea la cara de cada mago en un cuadrito.
 const CARA = { bruno: '-14%', tadeo: '-34%', nima: '-44%', coralia: '-26%', fanal: '-26%', lua: '-24%' };
-export const cara = (id, skin) => `<span class="cara" style="--cm:${MAGOS[id].color};--ct:${CARA[id]}">${img(fotoDe(id, skin === 'maestra' ? 'maestra' : 'base'), '')}</span>`;
+export const cara = (id, skin) => `<span class="cara" style="--cm:${MAGOS[id].color};--ct:${CARA[id]}">${img(fotoDe(id, skin), '')}</span>`;
 export const nombreSkin = (id, k) => (k === 'maestra' ? MAGOS[id].maestra : SKINS[id][k].nombre);
 export function cartaMago(id) {
   const m = partida.magos[id], b = MAGOS[id]; if (!m) return `<button class="carta-mago falta entra" data-mago="${id}" style="--cm:${b.color}">${img(id, 'foto')}${ico('candado', 'candado')}<span class="pie"><h3>${b.nombre}</h3><span class="rol">${b.papel}</span></span></button>`;

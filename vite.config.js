@@ -3,9 +3,10 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 
-// Huella de los modelos: va en su dirección para que el código nunca use los de otra versión.
-const MODELOS = createHash('sha1'); for (const f of readdirSync('public/modelos').sort()) MODELOS.update(f).update(readFileSync(`public/modelos/${f}`));
-const VERSION = MODELOS.digest('hex').slice(0, 8);
+// Huella de los modelos y la música: va en su dirección para que el código nunca use los de otra versión.
+const PESADOS = ['modelos', 'musica'].flatMap((d) => readdirSync(`public/${d}`).sort().map((f) => `${d}/${f}`)), huellas = createHash('sha1');
+for (const f of PESADOS) huellas.update(f).update(readFileSync(`public/${f}`));
+const VERSION = process.env.VITE_MODELOS === 'json' ? '' : `?v=${huellas.digest('hex').slice(0, 8)}`;
 
 // Crea sw.js para que el juego abra sin conexión: lo principal se guarda al instalar
 // y los modelos y dibujos después, de uno en uno, cuando el juego ya abrió (src/main.js avisa).
@@ -17,7 +18,7 @@ function sinConexion() {
       const archivos = ['./', ...Object.keys(bundle).filter((f) => f !== 'index.html').map((f) => `./${f}`), './manifest.webmanifest', './favicon.svg', './icono-192.png'];
       const huella = createHash('sha1').update(archivos.join());
       const imagenes = readdirSync('public/imagenes').sort();
-      const resto = [...readdirSync('public/modelos').sort().map((f) => `./modelos/${f}?v=${VERSION}`), ...imagenes.map((f) => `./imagenes/${f}`)];
+      const resto = [...PESADOS.map((f) => `./${f}${VERSION}`), ...imagenes.map((f) => `./imagenes/${f}`)];
       huella.update(VERSION); for (const f of imagenes) huella.update(f).update(readFileSync(`public/imagenes/${f}`));
       this.emitFile({
         type: 'asset',

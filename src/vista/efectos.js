@@ -58,7 +58,7 @@ void main() {
   a *= vC.a; if (a < .004) discard; gl_FragColor = vec4(vC.rgb, a);
 #include <colorspace_fragment>
 }`;
-// Piezas de magia: 0 sólida con borde de color, 1 con franjas que giran, 2 burbuja, 3 rayo de luz.
+// Piezas de magia: 0 sólida con borde de color, 1 con franjas que giran, 2 burbuja, 3 rayo de ataque, 4 luz tranquila de faro.
 const VG = /* glsl */`varying vec3 vN, vV; varying vec2 vU; varying vec3 vL; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -p.xyz; vU = uv; vL = position; gl_Position = projectionMatrix * p; }`;
 const FG = /* glsl */`
 uniform vec3 uA, uB; uniform float uAlfa, uTiempo, uGiro; uniform int uTipo; varying vec3 vN, vV; varying vec2 vU; varying vec3 vL;
@@ -67,11 +67,12 @@ void main() {
   if (uTipo == 1) { float s = fract(vU.x * 3. + vU.y * 2.2 - uTiempo * uGiro); float w = smoothstep(.0, .12, s) * smoothstep(.62, .46, s); if (w < .5) discard; c = mix(uB, uA, smoothstep(.1, .4, s)); a *= smoothstep(0., .1, vU.y) * smoothstep(1., .86, vU.y); }
   else if (uTipo == 2) { float b = smoothstep(.45, 1., f); float br = smoothstep(.86, .93, dot(n, normalize(vec3(-.45, .62, .64)))); c = mix(uB, uA, b); a *= b * .85 + .10 + br * .8; c += br; }
   else if (uTipo == 3) { float y = vU.y; float o = .75 + .25 * sin(y * 30. - uTiempo * 22.); a *= smoothstep(.0, .04, y) * smoothstep(1., .55, y) * pow(1. - f, .8) * o; c = mix(uB, uA, pow(1. - f, 2.)); }
+  else if (uTipo == 4) { float y = vU.y; a *= smoothstep(0., .02, y) * pow(1. - y, 1.5) * pow(1. - f, 1.3); c = mix(uB, uA, 1. - f); }
   gl_FragColor = vec4(c, a);
 #include <colorspace_fragment>
 }`;
 export function magia(a, b, tipo = 0, alfa = 1) {
-  const t = tipo > 0; return new T.ShaderMaterial({ vertexShader: VG, fragmentShader: FG, transparent: t, depthWrite: !t || tipo === 1, side: t ? T.DoubleSide : T.FrontSide, blending: tipo === 3 ? T.AdditiveBlending : T.NormalBlending, uniforms: { uA: { value: new T.Color(a) }, uB: { value: new T.Color(b) }, uAlfa: { value: alfa }, uTipo: { value: tipo }, uGiro: { value: 1.6 }, uTiempo: comun.uTiempo } });
+  const t = tipo > 0; return new T.ShaderMaterial({ vertexShader: VG, fragmentShader: FG, transparent: t, depthWrite: !t || tipo === 1, side: t ? T.DoubleSide : T.FrontSide, blending: tipo >= 3 ? T.AdditiveBlending : T.NormalBlending, uniforms: { uA: { value: new T.Color(a) }, uB: { value: new T.Color(b) }, uAlfa: { value: alfa }, uTipo: { value: tipo }, uGiro: { value: 1.6 }, uTiempo: comun.uTiempo } });
 }
 
 // ---------- Formas ----------

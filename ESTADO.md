@@ -1,5 +1,15 @@
 # Estado
 
+## Sonido y pantallas en iPhone (1 de enero de 2027, noche)
+
+Gerson lo probó en su iPhone: no se oía nada y los sobres tapaban el nombre del mago.
+
+- El sonido ya se oye con el iPhone en silencio y al volver de otra app. Todo está nivelado para el parlante de un celular, que no reproduce los graves.
+- Canciones nuevas: «Mañana en el faro» en el inicio y «A toda vela» en la batalla. La batalla arranca al ritmo del 3, 2, 1 y se acelera al final.
+- Chrome en iPhone ya aparta la página de la muesca y el juego la apartaba otra vez. `src/interfaz/marco.js` lo detecta.
+- En pantallas angostas `#marco` lleva la clase `angosto`, que esconde o achica lo que es un extra.
+- `herramientas/revisar-pantallas.py` abre todas las pantallas en diez tamaños reales y avisa si algo queda encimado.
+
 ## Versión 1.0: la arena de magos (1 de enero de 2027)
 
 Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por mago que se suman, varios modos, tres sobres al día y niveles del 1 al 10 con una skin especial en el 10. Es un juego nuevo; el anterior queda en el historial de git.
@@ -10,7 +20,7 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 - 18 poderes que se lanzan dibujando una figura. En Ajustes se puede apagar el dibujo.
 - Tres modos y seis mapas con cuatro ambientes. Los rivales y compañeros son bots que se ajustan a las copas.
 - Copas por mago, camino de premios, sobres diarios, niveles, amuletos, mercado y ofertas del día.
-- Música y efectos hechos por código. Funciona sin conexión después de abrirlo una vez.
+- Dos canciones y dos finales con instrumentos grabados, y 56 efectos hechos al momento. Funciona sin conexión después de abrirlo una vez.
 - Quien ya jugaba conserva nombre, mago y monedas.
 
 **Cómo se probó**
@@ -27,3 +37,4 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 - Si el celular va lento, `src/vista/motor.js` baja la nitidez y actualiza menos las sombras.
 - En Ajustes, tocar cinco veces la versión abre un taller para probar rápido: da magos, sobres y copas.
 - La partida se guarda en `trazaluz.arena.v1`.
+- El volumen se mide en LUFS. Filtrando desde 400 Hz se sabe qué se oye en un celular: la música anda por -19 y los golpes entre -23 y -15. Un efecto nuevo necesita sonido entre 400 y 4000 Hz.

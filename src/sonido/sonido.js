@@ -1,5 +1,6 @@
-// Todo el sonido se fabrica al momento con WebAudio: no hay archivos que descargar.
-let ctx = null, maestro, busE, busM, ruido, eco, mudo = null, trabado = 0, ajustes = { musica: true, efectos: true, vibracion: true };
+// Los efectos se fabrican al momento con WebAudio; las canciones vienen de public/musica (herramientas/musica).
+import { CANCIONES } from './canciones.js';
+let ctx = null, busE, busM, cede, ruido, eco, mudo = null, trabado = 0, ajustes = { musica: true, efectos: true, vibracion: true };
 const nota = (m) => 440 * 2 ** ((m - 69) / 12);
 
 // Un iPhone en silencio calla el sonido de las páginas. Así el juego suena igual que un video;
@@ -18,21 +19,20 @@ const poner = (n, o) => { for (const k in o) n[k].value = o[k]; return n; };
 function crear() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; canal(); try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = null; return; }
   // Salida pensada para el parlante de un celular: fuerte y pareja, sin que los golpes revienten.
-  const suma = ctx.createGain(), tope = poner(ctx.createDynamicsCompressor(), { threshold: -5, knee: 2, ratio: 18, attack: 0.001, release: 0.09 }), fin = ctx.createGain(); fin.gain.value = 0.8;
-  maestro = poner(ctx.createDynamicsCompressor(), { threshold: -24, knee: 14, ratio: 3.5, attack: 0.006, release: 0.2 }); suma.connect(maestro).connect(tope).connect(fin).connect(ctx.destination);
-  busE = ctx.createGain(); busE.connect(suma); busM = ctx.createGain(); const grave = ctx.createBiquadFilter(), voz = ctx.createBiquadFilter(); grave.type = 'lowshelf'; poner(grave, { frequency: 190, gain: -7 }); voz.type = 'peaking'; poner(voz, { frequency: 1300, Q: 0.6, gain: 3 }); busM.connect(grave).connect(voz).connect(suma);
-  eco = ctx.createDelay(0.6); eco.delayTime.value = 0.21; const v = ctx.createGain(), f = ctx.createBiquadFilter(); v.gain.value = 0.3; f.type = 'lowpass'; f.frequency.value = 2600; eco.connect(f).connect(v).connect(eco); v.connect(suma);
-  ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; aplicarAjustes(ajustes); if (pendiente) { const p = pendiente; pendiente = null; musica(p); }
+  const tope = poner(ctx.createDynamicsCompressor(), { threshold: -4, knee: 2, ratio: 18, attack: 0.001, release: 0.09 }), fin = ctx.createGain(), junta = poner(ctx.createDynamicsCompressor(), { threshold: -22, knee: 12, ratio: 3, attack: 0.004, release: 0.18 }); fin.gain.value = 0.86; tope.connect(fin).connect(ctx.destination);
+  busE = ctx.createGain(); const grave = ctx.createBiquadFilter(); grave.type = 'lowshelf'; poner(grave, { frequency: 170, gain: -4 }); busE.connect(grave).connect(junta).connect(tope); busM = ctx.createGain(); cede = ctx.createGain(); busM.connect(cede).connect(tope);
+  eco = ctx.createDelay(0.6); eco.delayTime.value = 0.21; const v = ctx.createGain(), f = ctx.createBiquadFilter(); v.gain.value = 0.3; f.type = 'lowpass'; f.frequency.value = 2600; eco.connect(f).connect(v).connect(eco); v.connect(junta);
+  ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; aplicarAjustes(ajustes); arrancar();
 }
 // Los navegadores solo dejan sonar después de un toque: main.js llama aquí en cada uno.
 export function despertar() {
   if (document.hidden) return; if (!ctx) crear(); if (!ctx) return; if (ctx.state === 'running') { trabado = 0; return; }
   canal(); ctx.resume().catch(() => {}); // también el estado «interrupted» del iPhone, al volver de otra app o de una llamada
   const ya = performance.now(); if (!trabado) trabado = ya; else if (ya - trabado > 3000) { // si los toques no lo despiertan, se arma de nuevo
-    trabado = 0; const m = actual || pendiente; try { ctx.close().catch(() => {}); } catch { /* ya estaba cerrado */ } ctx = null; voz = null; actual = null; clearInterval(reloj); pendiente = m; crear(); ctx?.resume().catch(() => {});
+    trabado = 0; try { ctx.close().catch(() => {}); } catch { /* ya estaba cerrado */ } ctx = null; voz = null; son = null; crear(); ctx?.resume().catch(() => {});
   }
 }
-export function aplicarAjustes(a) { ajustes = a; if (!ctx) return; canal(); busE.gain.setTargetAtTime(a.efectos ? 1.5 : 0, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(a.musica ? 1.15 : 0, ctx.currentTime, 0.08); }
+export function aplicarAjustes(a) { ajustes = a; if (!ctx) return; canal(); busE.gain.setTargetAtTime(a.efectos ? 1.5 : 0, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(a.musica ? 1 : 0, ctx.currentTime, 0.08); }
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; trabado = 0; if (document.hidden) { mudo?.pause(); ctx.suspend().catch(() => {}); } else ctx.resume().catch(() => {}); });
 export const vibrar = (p) => { if (ajustes.vibracion) try { navigator.vibrate?.(p); } catch { /* no hay */ } };
 
@@ -46,7 +46,8 @@ function soplo({ t = 0, dura = 0.2, vol = 0.2, de = 1200, a = 400, tipo = 'bandp
   const t0 = ctx.currentTime + t, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = ruido; s.loop = true; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(de, t0); f.frequency.exponentialRampToValueAtTime(Math.max(30, a), t0 + dura); g.gain.setValueAtTime(vol * (bus === busE ? V : 1), t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dura); s.connect(f).connect(g); const l = L; if (bus === busM) L = null; salida(g, bus, sala); L = l; s.start(t0, Math.random() * 0.5); s.stop(t0 + dura + 0.05);
 }
 const arpegio = (ns, paso, o = {}) => ns.forEach((n, i) => tono(nota(n), { t: i * paso + (o.desde || 0), dura: 0.3, tipo: 'triangle', vol: 0.11, sala: 0.5, ...o, t0: undefined }));
-const golpe = (f, v, d = 0.18) => tono(f, { dura: d, vol: v, hasta: f * 0.3 });
+// Un golpe lleva su grave para audífonos y un «toc» de medios para que también se sienta en el parlante del celular.
+const golpe = (f, v, d = 0.18) => { tono(f, { dura: d, vol: v * 0.8, hasta: f * 0.3 }); tono(f * 4.6, { dura: Math.max(0.07, d * 0.6), tipo: 'triangle', vol: v * 0.75, hasta: f * 1.7, ataque: 0.002 }); soplo({ dura: 0.05, vol: v * 0.7, de: 2200, a: 700, q: 0.8 }); };
 
 const S = {
   boton() { tono(nota(74), { dura: 0.07, tipo: 'triangle', vol: 0.2 }); tono(nota(81), { t: 0.04, dura: 0.12, tipo: 'triangle', vol: 0.16 }); golpe(190, 0.14, 0.07); }, pasa() { tono(nota(69), { dura: 0.06, tipo: 'triangle', vol: 0.13 }); }, no() { tono(nota(52), { dura: 0.14, tipo: 'square', vol: 0.06, filtro: 800 }); tono(nota(49), { t: 0.1, dura: 0.16, tipo: 'square', vol: 0.06, filtro: 800 }); },
@@ -59,14 +60,16 @@ const S = {
   estalla() { golpe(110, 0.55, 0.4); soplo({ dura: 0.42, vol: 0.38, de: 3200, a: 120, q: 0.5 }); arpegio([69, 76, 81], 0.03, { dura: 0.4, vol: 0.07 }); }, caja() { golpe(220, 0.3, 0.1); [0, 0.04, 0.09].forEach((t) => soplo({ t, dura: 0.07, vol: 0.2, de: 1800, a: 700, q: 2.6 })); }, listo() { arpegio([74, 81, 86, 93], 0.06, { dura: 0.4, vol: 0.13 }); tono(nota(62), { dura: 0.6, tipo: 'sawtooth', vol: 0.05, filtro: 1400 }); },
   poder(id) { golpe(90, 0.5, 0.45); soplo({ dura: 0.5, vol: 0.28, de: 300, a: 5800, q: 0.7 }); const b = { bruno: 50, tadeo: 62, nima: 64, coralia: 57, fanal: 52, lua: 61 }[id] || 57; [0, 7, 12, 16, 19].forEach((n, i) => tono(nota(b + n), { t: i * 0.035, dura: 0.7, tipo: i < 2 ? 'sawtooth' : 'triangle', vol: i < 2 ? 0.05 : 0.1, filtro: i < 2 ? 1800 : 0, sala: 0.6 })); }, brote() { golpe(95, 0.5, 0.35); [0, 0.05, 0.1, 0.16].forEach((t, i) => soplo({ t, dura: 0.12, vol: 0.2, de: 700 + i * 300, a: 2400, q: 2 })); }, geiser() { soplo({ dura: 0.8, vol: 0.4, de: 400, a: 5200, q: 0.5 }); golpe(80, 0.5, 0.5); tono(nota(45), { dura: 0.6, vol: 0.16, hasta: nota(69) }); }, rayito() { tono(nota(100), { dura: 0.14, tipo: 'sawtooth', vol: 0.05, hasta: nota(64), filtro: 5200 }); golpe(170, 0.24, 0.12); soplo({ dura: 0.14, vol: 0.18, de: 6200, a: 900 }); },
   marea() { soplo({ dura: 0.9, vol: 0.34, de: 260, a: 3000, q: 0.5 }); arpegio([57, 64, 69, 73, 76], 0.07, { dura: 0.6, tipo: 'sine', vol: 0.1 }); }, burbuja() { [0, 0.06, 0.13].forEach((t, i) => tono(300 + i * 130, { t, dura: 0.12, vol: 0.13, hasta: 800 + i * 220 })); }, escudo() { tono(nota(81), { dura: 0.1, tipo: 'triangle', vol: 0.08, sala: 0.3 }); soplo({ dura: 0.06, vol: 0.1, de: 5200, a: 3000 }); }, rompe() { [96, 91, 99, 88].forEach((m, i) => tono(nota(m), { t: i * 0.028, dura: 0.2, tipo: 'square', vol: 0.04, filtro: 6000, sala: 0.5 })); soplo({ dura: 0.26, vol: 0.22, de: 7000, a: 2200, tipo: 'highpass' }); }, fogonazo() { soplo({ dura: 0.5, vol: 0.4, de: 9000, a: 400, q: 0.5 }); tono(nota(93), { dura: 0.7, tipo: 'triangle', vol: 0.12, sala: 0.8 }); golpe(130, 0.45, 0.3); }, mareo() { [84, 79, 76, 71].forEach((m, i) => tono(nota(m), { t: i * 0.06, dura: 0.14, tipo: 'square', vol: 0.04, filtro: 2600 })); }, iman() { tono(90, { dura: 0.5, tipo: 'sawtooth', vol: 0.14, hasta: 420, filtro: 900 }); soplo({ dura: 0.45, vol: 0.22, de: 5000, a: 300, q: 1 }); golpe(70, 0.4, 0.3); }, prisma() { tono(nota(91), { dura: 0.1, tipo: 'square', vol: 0.03, hasta: nota(84), filtro: 5000 }); },
-  faroMio() { arpegio([62, 69, 74, 78], 0.07, { dura: 0.5, vol: 0.14 }); }, faroRival() { arpegio([62, 58, 55, 50], 0.07, { dura: 0.5, vol: 0.13 }); }, estrella() { arpegio([86, 93], 0.06, { dura: 0.25, vol: 0.06 }); }, agarra() { arpegio([81, 86, 90], 0.045, { dura: 0.22, vol: 0.11 }); }, punto() { arpegio([74, 78, 81, 86], 0.05, { dura: 0.4, vol: 0.14 }); }, puntoRival() { arpegio([65, 62, 58], 0.07, { dura: 0.35, vol: 0.12 }); }, farol() { soplo({ dura: 0.3, vol: 0.18, de: 500, a: 2600, q: 0.8 }); arpegio([69, 74, 81], 0.05, { dura: 0.4, vol: 0.12 }); }, tic() { tono(nota(86), { dura: 0.06, tipo: 'square', vol: 0.05, filtro: 4000 }); }, cuentaFin() { tono(nota(74), { dura: 0.12, tipo: 'square', vol: 0.08, filtro: 2400 }); }, empieza() { tono(nota(81), { dura: 0.5, tipo: 'sawtooth', vol: 0.1, filtro: 3000, sala: 0.5 }); tono(nota(69), { dura: 0.5, tipo: 'sawtooth', vol: 0.1, filtro: 2000 }); golpe(110, 0.4, 0.3); },
+  faroMio() { arpegio([62, 69, 74, 78], 0.07, { dura: 0.5, vol: 0.14 }); }, faroRival() { arpegio([74, 70, 67, 62], 0.07, { dura: 0.5, vol: 0.13 }); }, estrella() { arpegio([86, 93], 0.06, { dura: 0.25, vol: 0.06 }); }, agarra() { arpegio([81, 86, 90], 0.045, { dura: 0.22, vol: 0.11 }); }, punto() { arpegio([74, 78, 81, 86], 0.05, { dura: 0.4, vol: 0.14 }); }, puntoRival() { arpegio([77, 74, 70], 0.07, { dura: 0.35, vol: 0.12 }); }, farol() { soplo({ dura: 0.3, vol: 0.18, de: 500, a: 2600, q: 0.8 }); arpegio([69, 74, 81], 0.05, { dura: 0.4, vol: 0.12 }); }, tic() { tono(nota(86), { dura: 0.06, tipo: 'square', vol: 0.05, filtro: 4000 }); }, cuentaFin() { tono(nota(74), { dura: 0.12, tipo: 'square', vol: 0.08, filtro: 2400 }); }, empieza() { tono(nota(81), { dura: 0.5, tipo: 'sawtooth', vol: 0.1, filtro: 3000, sala: 0.5 }); tono(nota(69), { dura: 0.5, tipo: 'sawtooth', vol: 0.1, filtro: 2000 }); golpe(110, 0.4, 0.3); },
   versus() { golpe(70, 0.5, 0.6); soplo({ dura: 0.6, vol: 0.24, de: 260, a: 5200, q: 0.7 }); [50, 57, 62, 66].forEach((m) => tono(nota(m), { t: 0.34, dura: 0.9, tipo: 'sawtooth', vol: 0.05, filtro: 2200, sala: 0.5 })); }, destacado() { arpegio([86, 90, 93, 98], 0.05, { dura: 0.5, vol: 0.1 }); },
   sobre() { golpe(170, 0.2, 0.08); soplo({ dura: 0.09, vol: 0.12, de: 1600, a: 2600, q: 1.4 }); }, sobreAbre() { golpe(80, 0.5, 0.5); soplo({ dura: 0.9, vol: 0.34, de: 300, a: 8000, q: 0.5 }); arpegio([57, 62, 66, 69, 74, 78, 81, 86], 0.05, { dura: 0.9, vol: 0.12, sala: 0.8 }); }, carta() { soplo({ dura: 0.14, vol: 0.16, de: 1200, a: 4200, q: 1 }); arpegio([74, 81], 0.06, { dura: 0.3, vol: 0.12 }); }, cartaRara() { soplo({ dura: 0.3, vol: 0.2, de: 800, a: 7000 }); arpegio([69, 74, 78, 81, 86, 90], 0.055, { dura: 0.6, vol: 0.13, sala: 0.8 }); golpe(100, 0.4, 0.3); }, mago() { golpe(60, 0.6, 0.9); [50, 57, 62, 66, 69, 74].forEach((m, i) => tono(nota(m), { t: i * 0.02, dura: 1.6, tipo: 'sawtooth', vol: 0.045, filtro: 2600, sala: 0.8 })); arpegio([74, 78, 81, 86, 90, 93, 98], 0.08, { desde: 0.2, dura: 0.8, vol: 0.12, sala: 0.9 }); }, sube() { arpegio([62, 69, 74, 81, 86], 0.07, { dura: 0.5, vol: 0.14, sala: 0.7 }); golpe(120, 0.4, 0.25); soplo({ t: 0.1, dura: 0.5, vol: 0.14, de: 600, a: 7000 }); },
-  gana() { [[62, 0], [66, 0.13], [69, 0.26], [74, 0.39], [73, 0.65], [74, 0.78], [78, 0.91], [81, 1.1]].forEach(([m, t]) => { tono(nota(m), { t, dura: 0.6, tipo: 'sawtooth', vol: 0.07, filtro: 3000, sala: 0.5 }); tono(nota(m + 12), { t, dura: 0.5, tipo: 'triangle', vol: 0.1, sala: 0.6 }); tono(nota(m - 12), { t, dura: 0.5, vol: 0.12 }); }); }, pierde() { [[65, 0], [64, 0.24], [60, 0.48], [57, 0.8]].forEach(([m, t]) => { tono(nota(m), { t, dura: 0.9, tipo: 'triangle', vol: 0.14, sala: 0.6 }); tono(nota(m - 12), { t, dura: 0.9, vol: 0.1 }); }); }, lento() { tono(nota(69), { dura: 0.7, vol: 0.14, hasta: nota(45), sala: 0.6 }); soplo({ dura: 0.6, vol: 0.16, de: 4200, a: 260, q: 0.7 }); }, falla() { tono(nota(52), { dura: 0.16, tipo: 'triangle', vol: 0.16, hasta: nota(47) }); },
+  gana() { [[62, 0], [66, 0.13], [69, 0.26], [74, 0.39], [73, 0.65], [74, 0.78], [78, 0.91], [81, 1.1]].forEach(([m, t]) => { tono(nota(m), { t, dura: 0.6, tipo: 'sawtooth', vol: 0.07, filtro: 3000, sala: 0.5 }); tono(nota(m + 12), { t, dura: 0.5, tipo: 'triangle', vol: 0.1, sala: 0.6 }); tono(nota(m - 12), { t, dura: 0.5, vol: 0.12 }); }); }, pierde() { [[65, 0], [64, 0.24], [60, 0.48], [57, 0.8]].forEach(([m, t]) => { tono(nota(m), { t, dura: 0.9, tipo: 'triangle', vol: 0.14, sala: 0.6 }); tono(nota(m - 12), { t, dura: 0.9, vol: 0.1 }); }); }, lento() { tono(nota(69), { dura: 0.7, vol: 0.14, hasta: nota(45), sala: 0.6 }); soplo({ dura: 0.6, vol: 0.16, de: 4200, a: 260, q: 0.7 }); }, falla() { tono(nota(67), { dura: 0.09, tipo: 'triangle', vol: 0.12 }); tono(nota(63), { t: 0.08, dura: 0.12, tipo: 'triangle', vol: 0.12 }); },
 };
-const ultimo = {};
+// Medido con un filtro que imita el parlante de un celular, para que cada efecto salga con la fuerza que le toca.
+const NIVEL = { boton: 1.23, pasa: 3.26, no: 5.58, moneda: 1.82, tic: 3.85, cuentaFin: 3.46, falla: 0.90, sobre: 3.26, carta: 1.09, abanico: 3.20, rafaga: 1.45, chispas: 2.77, ola: 1.47, haz: 1.75, medialuna: 2.06, pega: 5.53, pega2: 7.09, duele: 8.00, rebote: 1.33, hojas: 1.71, caja: 6.14, escudo: 3.26, rompe: 0.89, poder: 3.36, brote: 4.72, geiser: 4.18, rayito: 5.63, marea: 1.34, burbuja: 1.73, fogonazo: 1.16, iman: 4.68, prisma: 2.88, mareo: 1.38, estalla: 2.91, cura: 0.87, cae: 1.64, nace: 1.12, listo: 0.70, faroMio: 0.91, faroRival: 0.96, estrella: 1.25, agarra: 1.02, punto: 0.94, puntoRival: 1.20, farol: 0.95, empieza: 1.99, versus: 3.85, destacado: 0.82, sobreAbre: 1.06, cartaRara: 0.95, mago: 0.91, sube: 1.00, compra: 0.74, lento: 1.18 };
+const ultimo = {}, GRANDES = new Set(['poder', 'estalla', 'geiser', 'marea', 'fogonazo', 'iman', 'versus', 'sobreAbre', 'cartaRara', 'mago', 'sube', 'punto', 'puntoRival']); // la música les deja espacio
 export function suena(n, { vol = 1, pan = 0 } = {}, ...a) {
-  if (!ctx || ctx.state !== 'running' || !ajustes.efectos || !S[n]) return; const t = ctx.currentTime; if (t - (ultimo[n] ?? -1) < 0.045) return; ultimo[n] = t; V = vol; L = null; if (pan && ctx.createStereoPanner) { L = ctx.createStereoPanner(); L.pan.value = pan; } S[n](...a); V = 1; L = null;
+  if (!ctx || ctx.state !== 'running' || !ajustes.efectos || !S[n]) return; const t = ctx.currentTime; if (t - (ultimo[n] ?? -1) < 0.045) return; ultimo[n] = t; V = vol * (NIVEL[n] ?? 1); L = null; if (GRANDES.has(n)) { const g = cede.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.02); g.setTargetAtTime(1, t + 0.45, 0.25); } if (pan && ctx.createStereoPanner) { L = ctx.createStereoPanner(); L.pan.value = pan; } S[n](...a); V = 1; L = null;
 }
 // El sonido continuo mientras se dibuja un trazo.
 let voz = null;
@@ -76,29 +79,27 @@ export const trazo = {
   termina() { if (!voz) return; const v = voz; voz = null; const t = ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.05); v.a.stop(t + 0.4); v.b.stop(t + 0.4); },
 };
 
-// ---------- Música: el mismo motivo marinero, en vals para el inicio y a galope para la batalla ----------
-const AC = { Dm: [50, 57, 62, 65], C: [48, 55, 60, 64], F: [53, 57, 60, 65], G: [55, 59, 62, 67], Am: [45, 57, 60, 64], A: [45, 57, 61, 64], Bb: [46, 53, 58, 62], Gm: [43, 55, 58, 62] };
-const TEMAS = {
-  inicio: { pulso: 60 / 148 / 2, pasos: 6, acordes: 'Dm C Dm F G Dm C Dm F G Am F Dm G A Dm'.split(' '), voz: '74...81.|79...76.|77.79.81.|84.....|83...79.|81.77.76.|74.76.72.|74.....|77...84.|83.81.79.|81...76.|77.....|74.77.81.|84.83.79.|76.77.73.|74.....' },
-  batalla: { pulso: 60 / 142 / 4, pasos: 16, acordes: 'Dm Dm Bb C Dm F G A Dm C Bb A Gm Dm A Dm'.split(' '), voz: '74...81...79.77.76.|77...74...72...74...|70...77...76.74.72.|76...72...74.76.79.|81...86...84.81.79.|81.79.77...72...77.|79...83...81.79.77.|76...73...76...81...|86.....84.81...77..|76...79...84...79..|77.....74.70...74..|73...76...79...81..|79.77.74...70...74.|77...74...69...74..|76.77.76.73...69...|74.......74.77.81..' },
-};
-for (const t of Object.values(TEMAS)) { t.m = []; t.voz.split('|').forEach((c, i) => { let p = 0; for (let j = 0; j < c.length;) if (c[j] === '.') { p++; j++; } else { t.m.push([i * t.pasos + p, +c.slice(j, j + 2)]); j += 2; } }); }
-let pendiente = null, actual = null, reloj = null, paso = 0, cuando = 0, tension = 0;
-export const tensar = (v) => { tension = v; };
-const acordeon = (n, t, d, v) => { for (const q of [-9, 9]) tono(nota(n), { bus: busM, t, dura: d, tipo: 'sawtooth', vol: v, ataque: 0.03, filtro: 1500 + tension * 700, desafina: q }); };
-function programar() {
-  const T = TEMAS[actual]; if (!ctx || !T || ctx.state !== 'running' || !ajustes.musica) { if (ctx) cuando = 0; return; } const pulso = T.pulso * (tension ? 0.93 : 1); if (cuando < ctx.currentTime) cuando = ctx.currentTime + 0.06; const B = { bus: busM };
-  while (cuando < ctx.currentTime + 0.24) {
-    const t = cuando - ctx.currentTime, total = T.acordes.length * T.pasos, p = paso % total, c = Math.floor(p / T.pasos), q = p % T.pasos, ac = AC[T.acordes[c]], vuelta = Math.floor(paso / total), mel = T.m.find(([s]) => s === p);
-    if (actual === 'inicio') {
-      if (q === 0) { tono(nota(ac[0] - 12), { ...B, t, dura: pulso * 5, vol: 0.3, ataque: 0.01 }); tono(nota(ac[0]), { ...B, t, dura: pulso * 2.4, tipo: 'sawtooth', vol: 0.11, filtro: 1100 }); } if (q === 2 || q === 4) { ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.5, 0.03)); soplo({ ...B, t, dura: 0.05, vol: 0.03, de: 8000, a: 9000, tipo: 'highpass' }); }
-      if (mel) { tono(nota(mel[1]), { ...B, t, dura: 0.7, tipo: 'triangle', vol: 0.15, sala: 0.5 }); if (vuelta % 2) { acordeon(mel[1] - 12, t, pulso * 2.6, 0.022); tono(nota(mel[1] + 12), { ...B, t, dura: 0.5, vol: 0.05, sala: 0.6 }); } } if (q % 2 === 0 && vuelta % 2 === 0) tono(nota(ac[(q / 2 + 1) % 4] + 12), { ...B, t, dura: 0.4, vol: 0.035, sala: 0.5 });
-    } else {
-      if (q === 0 || q === 6 || q === 10) tono(146, { ...B, t, dura: 0.18, vol: 0.5, hasta: 46 }); if (q === 4 || q === 12) { soplo({ ...B, t, dura: 0.13, vol: 0.2, de: 2600, a: 1400, q: 0.7 }); tono(210, { ...B, t, dura: 0.08, tipo: 'triangle', vol: 0.14, hasta: 120 }); } if (q % 2 === 0) soplo({ ...B, t, dura: 0.035, vol: q % 4 === 2 ? 0.07 : 0.035, de: 9000, a: 8000, tipo: 'highpass' }); if (c % 4 === 3 && q >= 12) tono(180 - (q - 12) * 22, { ...B, t, dura: 0.14, vol: 0.2, hasta: 70 });
-      if (q % 4 !== 1) tono(nota(ac[0] - 12 + (q % 8 === 6 ? 12 : 0)), { ...B, t, dura: pulso * 1.5, tipo: 'sawtooth', vol: 0.17, filtro: 1000 + tension * 500 }); if (q === 2 || q === 5 || q === 10 || q === 13) ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.3, 0.034)); if (q % 2 === 1 && (vuelta % 2 || tension)) tono(nota(ac[1 + (q % 3)] + 12), { ...B, t, dura: 0.09, tipo: 'square', vol: 0.02, filtro: 2400 });
-      if (mel && (paso >= 32)) { tono(nota(mel[1]), { ...B, t, dura: 0.3, tipo: 'sawtooth', vol: 0.05, filtro: 2600, sala: 0.35 }); tono(nota(mel[1] + (tension ? 12 : 0)), { ...B, t, dura: 0.34, tipo: 'triangle', vol: 0.11, sala: 0.35 }); }
-    }
-    cuando += pulso; paso++;
-  }
+// ---------- Música ----------
+const DE = { inicio: 'faro', batalla: 'vela' }, FUERZA = { inicio: 0.85, batalla: 0.64 }, V2 = typeof __MODELOS__ === 'string' ? __MODELOS__ : '';
+const bajadas = new Map(), abiertas = new Map(), listas = new Map();
+const unaVez = (caja, n, f) => { if (!caja.has(n)) { const p = f(); p.catch(() => caja.delete(n)); caja.set(n, p); } return caja.get(n); };
+const bajar = (n) => unaVez(bajadas, n, async () => { const r = await fetch(`./musica/${n}.mp3${V2}`); if (!r.ok) throw new Error(`No se pudo cargar ${n}`); return r.arrayBuffer(); });
+// Se puede abrir antes del primer toque con un contexto aparte; así la música entra de inmediato.
+const abrir = (n) => unaVez(abiertas, n, async () => { const b = await bajar(n), O = window.OfflineAudioContext || window.webkitOfflineAudioContext; const x = await (ctx || new O(2, 1, 48000)).decodeAudioData(b.slice(0)); listas.set(n, x); return x; });
+let actual = null, son = null, turno = 0, entradas = 0;
+const apagar = (d = 0.4) => { if (!son || !ctx) return; const { s, g } = son, t = ctx.currentTime; son = null; g.gain.setTargetAtTime(0.0001, t, d / 3); s.stop(t + d * 2); };
+async function arrancar() {
+  const n = actual, yo = ++turno, pedida = performance.now(); if (!n) { apagar(); return; } let b; try { b = await abrir(DE[n]); } catch { return; } if (yo !== turno || !ctx) return; apagar();
+  for (const k of Object.values(DE)) if (k !== DE[n]) { abiertas.delete(k); listas.delete(k); } // una canción abierta ocupa bastante memoria: solo se guarda la que suena
+  const s = ctx.createBufferSource(), g = ctx.createGain(), c = CANCIONES[DE[n]]; s.buffer = b; s.loop = true; s.loopStart = c.desde; s.loopEnd = c.hasta; s.connect(g).connect(busM);
+  // La batalla va al ritmo de la cuenta regresiva: si la canción tardó en bajar, entra por donde ya debería ir.
+  const tarde = n === 'batalla' ? Math.min((performance.now() - pedida) / 1000, 30) : entradas++ ? 4.8 : 0; if (tarde > 0.06) { g.gain.value = 0.0001; g.gain.setTargetAtTime(FUERZA[n], ctx.currentTime, 0.15); } else g.gain.value = FUERZA[n];
+  s.start(0, tarde > 0.06 ? tarde : 0); son = { s, g };
 }
-export function musica(n) { tension = 0; if (!ctx) { pendiente = n; return; } if (actual === n) return; actual = n; paso = 0; cuando = ctx.currentTime + 0.1; clearInterval(reloj); if (n) reloj = setInterval(programar, 70); }
+export function musica(n) { if (actual === n) return; actual = n; cede?.gain.setTargetAtTime(1, ctx.currentTime, 0.05); arrancar(); }
+// Deja lista una canción que va a sonar pronto; con la batalla, también sus dos finales.
+export const prepararMusica = (n) => Promise.allSettled([DE[n], ...(n === 'batalla' ? ['gana', 'pierde'] : [])].map(abrir));
+// Últimos segundos: la misma canción, un poco más rápida y aguda.
+export const tensar = (v) => { son?.s.playbackRate.setTargetAtTime(v ? 1.06 : 1, ctx.currentTime, 0.5); };
+// Los finales grabados. Si uno no alcanzó a bajar, suena la versión hecha al momento.
+for (const n of ['gana', 'pierde']) { const hecha = S[n]; S[n] = () => { const b = listas.get(n); if (!b) { hecha(); return; } const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 0.62; s.buffer = b; s.connect(g).connect(busE); s.start(); }; }

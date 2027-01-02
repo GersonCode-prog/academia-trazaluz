@@ -6,7 +6,7 @@ import { crearPaleta } from './pintura.js';
 const guardado = new Map();
 const unaVez = (k, f) => { if (!guardado.has(k)) { const p = f(); p.catch(() => guardado.delete(k)); guardado.set(k, p); } return guardado.get(k); };
 export const RUTA = './modelos/';
-const TEXTO = import.meta.env?.VITE_MODELOS === 'json', V = typeof __MODELOS__ === 'string' && !TEXTO ? `?v=${__MODELOS__}` : '';
+const TEXTO = import.meta.env?.VITE_MODELOS === 'json', V = typeof __MODELOS__ === 'string' ? __MODELOS__ : '';
 
 export const cargarMalla = (nombre) => unaVez(nombre, async () => {
   const r = await fetch(TEXTO ? `./mallas/${nombre}.json` : `${RUTA}${nombre}.bin.gz${V}`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`);
