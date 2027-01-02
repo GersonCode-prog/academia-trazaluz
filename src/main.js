@@ -22,7 +22,7 @@ const app = {
 };
 async function arranca() {
   cargar(); conectar(app); const mide = () => medir((w, h) => app.motor?.tamano(w, h)); mide(); app.motor = new Motor($('#lienzo'), partida.ajustes.calidad); mide(); let t; window.addEventListener('resize', () => { mide(); clearTimeout(t); t = setTimeout(mide, 250); }); window.addEventListener('orientationchange', () => setTimeout(mide, 300));
-  for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(e, despertar, { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); aplicarAjustes(partida.ajustes);
+  for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, despertar, { passive: true, capture: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); aplicarAjustes(partida.ajustes);
   const letras = Promise.all(["20px 'Dela Gothic One'", "700 16px 'Zen Maru Gothic'"].map((f) => document.fonts.load(f))).catch(() => {}); app.inicio3d = new Inicio3D(app.motor); await Promise.all([app.inicio3d.prepara(), letras, partida.mago ? app.inicio3d.poner(partida.mago, partida.magos[partida.mago].skin, true) : null]);
   if (partida.mago && partida.nombre && ganarSobre(partida, 'entrar')) guardar(); musica('inicio'); if (partida.mago && partida.nombre) inicio(); else nuevo(); const e = $('#espera'); e.style.opacity = 0; setTimeout(() => e.remove(), 420);
   document.addEventListener('visibilitychange', () => { if (document.hidden) app.juego?.h && app.juego.pausar(); });

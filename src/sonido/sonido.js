@@ -1,18 +1,39 @@
 // Todo el sonido se fabrica al momento con WebAudio: no hay archivos que descargar.
-let ctx = null, maestro, busE, busM, ruido, eco, ajustes = { musica: true, efectos: true, vibracion: true };
+let ctx = null, maestro, busE, busM, ruido, eco, mudo = null, trabado = 0, ajustes = { musica: true, efectos: true, vibracion: true };
 const nota = (m) => 440 * 2 ** ((m - 69) / 12);
 
-export function despertar() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; try { ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
-    maestro = ctx.createDynamicsCompressor(); maestro.threshold.value = -15; maestro.ratio.value = 5; maestro.connect(ctx.destination); busE = ctx.createGain(); busM = ctx.createGain(); busE.connect(maestro); busM.connect(maestro);
-    eco = ctx.createDelay(0.6); eco.delayTime.value = 0.21; const v = ctx.createGain(), f = ctx.createBiquadFilter(); v.gain.value = 0.3; f.type = 'lowpass'; f.frequency.value = 2600; eco.connect(f).connect(v).connect(eco); v.connect(maestro);
-    ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; aplicarAjustes(ajustes); if (pendiente) { const p = pendiente; pendiente = null; musica(p); }
+// Un iPhone en silencio calla el sonido de las páginas. Así el juego suena igual que un video;
+// con la música apagada vuelve a respetar el botón de silencio y deja oír la música de otra app.
+function canal() {
+  const s = navigator.audioSession; if (s) { try { s.type = ajustes.musica ? 'playback' : 'ambient'; } catch { /* no se puede */ } return; }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent) && !(/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) return;
+  if (!mudo) { // iPhone anteriores a iOS 16.4: un audio mudo de fondo logra lo mismo
+    const n = 44100, v = new DataView(new ArrayBuffer(44 + n * 2)), t = (o, x) => { for (let i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
+    t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, n, true); v.setUint32(28, n * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
+    mudo = new Audio(URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' }))); mudo.loop = true; mudo.setAttribute('playsinline', ''); mudo.setAttribute('x-webkit-airplay', 'deny');
   }
-  if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {});
+  if (ajustes.musica && !document.hidden) mudo.play().catch(() => {}); else mudo.pause();
 }
-export function aplicarAjustes(a) { ajustes = a; if (!ctx) return; busE.gain.setTargetAtTime(a.efectos ? 0.85 : 0, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(a.musica ? 0.42 : 0, ctx.currentTime, 0.08); }
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); });
+const poner = (n, o) => { for (const k in o) n[k].value = o[k]; return n; };
+function crear() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; canal(); try { ctx = new AC({ latencyHint: 'interactive' }); } catch { ctx = null; return; }
+  // Salida pensada para el parlante de un celular: fuerte y pareja, sin que los golpes revienten.
+  const suma = ctx.createGain(), tope = poner(ctx.createDynamicsCompressor(), { threshold: -5, knee: 2, ratio: 18, attack: 0.001, release: 0.09 }), fin = ctx.createGain(); fin.gain.value = 0.8;
+  maestro = poner(ctx.createDynamicsCompressor(), { threshold: -24, knee: 14, ratio: 3.5, attack: 0.006, release: 0.2 }); suma.connect(maestro).connect(tope).connect(fin).connect(ctx.destination);
+  busE = ctx.createGain(); busE.connect(suma); busM = ctx.createGain(); const grave = ctx.createBiquadFilter(), voz = ctx.createBiquadFilter(); grave.type = 'lowshelf'; poner(grave, { frequency: 190, gain: -7 }); voz.type = 'peaking'; poner(voz, { frequency: 1300, Q: 0.6, gain: 3 }); busM.connect(grave).connect(voz).connect(suma);
+  eco = ctx.createDelay(0.6); eco.delayTime.value = 0.21; const v = ctx.createGain(), f = ctx.createBiquadFilter(); v.gain.value = 0.3; f.type = 'lowpass'; f.frequency.value = 2600; eco.connect(f).connect(v).connect(eco); v.connect(suma);
+  ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; aplicarAjustes(ajustes); if (pendiente) { const p = pendiente; pendiente = null; musica(p); }
+}
+// Los navegadores solo dejan sonar después de un toque: main.js llama aquí en cada uno.
+export function despertar() {
+  if (document.hidden) return; if (!ctx) crear(); if (!ctx) return; if (ctx.state === 'running') { trabado = 0; return; }
+  canal(); ctx.resume().catch(() => {}); // también el estado «interrupted» del iPhone, al volver de otra app o de una llamada
+  const ya = performance.now(); if (!trabado) trabado = ya; else if (ya - trabado > 3000) { // si los toques no lo despiertan, se arma de nuevo
+    trabado = 0; const m = actual || pendiente; try { ctx.close().catch(() => {}); } catch { /* ya estaba cerrado */ } ctx = null; voz = null; actual = null; clearInterval(reloj); pendiente = m; crear(); ctx?.resume().catch(() => {});
+  }
+}
+export function aplicarAjustes(a) { ajustes = a; if (!ctx) return; canal(); busE.gain.setTargetAtTime(a.efectos ? 1.5 : 0, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(a.musica ? 1.15 : 0, ctx.currentTime, 0.08); }
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!ctx) return; trabado = 0; if (document.hidden) { mudo?.pause(); ctx.suspend().catch(() => {}); } else ctx.resume().catch(() => {}); });
 export const vibrar = (p) => { if (ajustes.vibracion) try { navigator.vibrate?.(p); } catch { /* no hay */ } };
 
 let V = 1, L = null; // volumen y lado del sonido que se está armando
@@ -70,11 +91,11 @@ function programar() {
   while (cuando < ctx.currentTime + 0.24) {
     const t = cuando - ctx.currentTime, total = T.acordes.length * T.pasos, p = paso % total, c = Math.floor(p / T.pasos), q = p % T.pasos, ac = AC[T.acordes[c]], vuelta = Math.floor(paso / total), mel = T.m.find(([s]) => s === p);
     if (actual === 'inicio') {
-      if (q === 0) { tono(nota(ac[0] - 12), { ...B, t, dura: pulso * 5, vol: 0.3, ataque: 0.01 }); tono(nota(ac[0]), { ...B, t, dura: pulso * 2, tipo: 'triangle', vol: 0.12 }); } if (q === 2 || q === 4) { ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.5, 0.018)); soplo({ ...B, t, dura: 0.05, vol: 0.03, de: 8000, a: 9000, tipo: 'highpass' }); }
+      if (q === 0) { tono(nota(ac[0] - 12), { ...B, t, dura: pulso * 5, vol: 0.3, ataque: 0.01 }); tono(nota(ac[0]), { ...B, t, dura: pulso * 2.4, tipo: 'sawtooth', vol: 0.11, filtro: 1100 }); } if (q === 2 || q === 4) { ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.5, 0.03)); soplo({ ...B, t, dura: 0.05, vol: 0.03, de: 8000, a: 9000, tipo: 'highpass' }); }
       if (mel) { tono(nota(mel[1]), { ...B, t, dura: 0.7, tipo: 'triangle', vol: 0.15, sala: 0.5 }); if (vuelta % 2) { acordeon(mel[1] - 12, t, pulso * 2.6, 0.022); tono(nota(mel[1] + 12), { ...B, t, dura: 0.5, vol: 0.05, sala: 0.6 }); } } if (q % 2 === 0 && vuelta % 2 === 0) tono(nota(ac[(q / 2 + 1) % 4] + 12), { ...B, t, dura: 0.4, vol: 0.035, sala: 0.5 });
     } else {
       if (q === 0 || q === 6 || q === 10) tono(146, { ...B, t, dura: 0.18, vol: 0.5, hasta: 46 }); if (q === 4 || q === 12) { soplo({ ...B, t, dura: 0.13, vol: 0.2, de: 2600, a: 1400, q: 0.7 }); tono(210, { ...B, t, dura: 0.08, tipo: 'triangle', vol: 0.14, hasta: 120 }); } if (q % 2 === 0) soplo({ ...B, t, dura: 0.035, vol: q % 4 === 2 ? 0.07 : 0.035, de: 9000, a: 8000, tipo: 'highpass' }); if (c % 4 === 3 && q >= 12) tono(180 - (q - 12) * 22, { ...B, t, dura: 0.14, vol: 0.2, hasta: 70 });
-      if (q % 4 !== 1) tono(nota(ac[0] - 12 + (q % 8 === 6 ? 12 : 0)), { ...B, t, dura: pulso * 1.5, tipo: 'sawtooth', vol: 0.17, filtro: 420 + tension * 500 }); if (q === 2 || q === 5 || q === 10 || q === 13) ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.3, 0.02)); if (q % 2 === 1 && (vuelta % 2 || tension)) tono(nota(ac[1 + (q % 3)] + 12), { ...B, t, dura: 0.09, tipo: 'square', vol: 0.02, filtro: 2400 });
+      if (q % 4 !== 1) tono(nota(ac[0] - 12 + (q % 8 === 6 ? 12 : 0)), { ...B, t, dura: pulso * 1.5, tipo: 'sawtooth', vol: 0.17, filtro: 1000 + tension * 500 }); if (q === 2 || q === 5 || q === 10 || q === 13) ac.slice(1).forEach((n) => acordeon(n, t, pulso * 1.3, 0.034)); if (q % 2 === 1 && (vuelta % 2 || tension)) tono(nota(ac[1 + (q % 3)] + 12), { ...B, t, dura: 0.09, tipo: 'square', vol: 0.02, filtro: 2400 });
       if (mel && (paso >= 32)) { tono(nota(mel[1]), { ...B, t, dura: 0.3, tipo: 'sawtooth', vol: 0.05, filtro: 2600, sala: 0.35 }); tono(nota(mel[1] + (tension ? 12 : 0)), { ...B, t, dura: 0.34, tipo: 'triangle', vol: 0.11, sala: 0.35 }); }
     }
     cuando += pulso; paso++;
