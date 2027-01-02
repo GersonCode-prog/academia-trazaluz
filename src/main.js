@@ -24,11 +24,12 @@ async function arranca() {
   cargar(); conectar(app); const mide = () => medir((w, h) => app.motor?.tamano(w, h)); mide(); app.motor = new Motor($('#lienzo'), partida.ajustes.calidad); mide(); let t; window.addEventListener('resize', () => { mide(); clearTimeout(t); t = setTimeout(mide, 250); }); window.addEventListener('orientationchange', () => setTimeout(mide, 300));
   for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) window.addEventListener(e, despertar, { passive: true, capture: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); aplicarAjustes(partida.ajustes);
   const letras = Promise.all(["20px 'Dela Gothic One'", "700 16px 'Zen Maru Gothic'"].map((f) => document.fonts.load(f))).catch(() => {}); app.inicio3d = new Inicio3D(app.motor); await Promise.all([app.inicio3d.prepara(), letras, partida.mago ? app.inicio3d.poner(partida.mago, partida.magos[partida.mago].skin, true) : null]);
+  const aviso = document.createElement('div'); aviso.id = 'aviso'; aviso.setAttribute('role', 'status'); $('#marco').append(aviso); // antes del inicio, que puede avisar al abrir
   if (partida.mago && partida.nombre && ganarSobre(partida, 'entrar')) guardar(); musica('inicio'); if (partida.mago && partida.nombre) inicio(); else nuevo(); const e = $('#espera'); e.style.opacity = 0; setTimeout(() => e.remove(), 420);
   document.addEventListener('visibilitychange', () => { if (document.hidden) app.juego?.h && app.juego.pausar(); });
   // Si cambió el día con el juego abierto, aparece el sobre nuevo al volver.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.juego && partida.mago && ganarSobre(partida, 'entrar')) { guardar(); inicio(); } }); window.addEventListener('partida', () => { if (!app.juego && partida.mago) inicio(); });
-  const aviso = document.createElement('div'); aviso.id = 'aviso'; aviso.setAttribute('role', 'status'); $('#marco').append(aviso); if (import.meta.env.DEV || location.hash === '#prueba') window.__app = app; window.__listo = true;
+  if (import.meta.env.DEV || location.hash === '#prueba') window.__app = app; window.__listo = true;
   if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window) {
     // Con el juego ya abierto, los modelos y dibujos se guardan de fondo para poder jugar sin internet.
     const sw = navigator.serviceWorker; let g; const guarda = () => { clearTimeout(g); g = setTimeout(() => { if (!navigator.connection?.saveData) sw.controller?.postMessage('guardar'); }, 4000); };

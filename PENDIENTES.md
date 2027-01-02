@@ -70,23 +70,23 @@ Cuidado: `#aviso` se crea después del primer `inicio()` en `main.js`. El aviso 
 
 ### Está listo cuando
 
-- [ ] Una partida nueva muestra la señal «Misiones» y tres misiones, una de cada grupo.
-- [ ] Una partida guardada de antes abre con todos sus magos, copas, monedas y sobres, y con misiones.
-- [ ] Al terminar una batalla suben las que tocan, también si se pierde; al salir desde la pausa no sube ninguna.
-- [ ] Cobrar suma 40 monedas exactas y no se puede cobrar dos veces, ni tocando rápido ni recargando la página.
-- [ ] La tercera da 15 comodines una sola vez y el faro queda dorado, también después de recargar.
-- [ ] «Cambiar» funciona una vez al día y «Ir» deja puesto el modo o el mago.
-- [ ] Al cambiar la fecha salen tres nuevas, distintas a las de ayer, y se paga lo que quedó sin cobrar.
-- [ ] Los sobres siguen siendo tres al día.
-- [ ] El aviso en la batalla sale una vez por misión y no tapa nada.
-- [ ] `npm test`, `npm run build` y `revisar-pantallas.py` pasan, y todo junto sigue debajo de 8 MB.
+- [x] Una partida nueva muestra la señal «Misiones» y tres misiones, una de cada grupo.
+- [x] Una partida guardada de antes abre con todos sus magos, copas, monedas y sobres, y con misiones.
+- [x] Al terminar una batalla suben las que tocan, también si se pierde; al salir desde la pausa no sube ninguna.
+- [x] Cobrar suma 40 monedas exactas y no se puede cobrar dos veces, ni tocando rápido ni recargando la página.
+- [x] La tercera da 15 comodines una sola vez y el faro queda dorado, también después de recargar.
+- [x] «Cambiar» funciona una vez al día y «Ir» deja puesto el modo o el mago.
+- [x] Al cambiar la fecha salen tres nuevas, distintas a las de ayer, y se paga lo que quedó sin cobrar.
+- [x] Los sobres siguen siendo tres al día.
+- [x] El aviso en la batalla sale una vez por misión y no tapa nada.
+- [x] `npm test`, `npm run build` y `revisar-pantallas.py` pasan, y todo junto sigue debajo de 8 MB.
 
 **Si el tiempo no alcanza,** se deja para después en este orden: el faro dorado y luego el botón «Cambiar» (se quitan también sus textos). El resto va completo.
 
 **No incluye:** racha de días, misiones de la semana, sobres como premio ni avisos fuera del juego. No cambia ningún número de combate.
 
 1. Analizador: listo. Revisé una partida nueva y una avanzada a 725x331 y los tres modos; encargo Misiones de hoy y dejé un error normal y dos leves.
-2. Programador: pendiente
+2. Programador: listo. Hice el encargo completo, con el faro dorado y el botón «Cambiar», y corregí los tres errores de la lista. Además, en el resultado quité la niebla que tapaba al mago, un rayo ajeno que se quedaba congelado y el choque de un nombre muy ancho con su daño. 83 pruebas automáticas pasan (23 nuevas) y `revisar-pantallas.py` sale bien en los diez tamaños; ahora también abre Misiones, el aviso de la batalla y la tira del resultado. No toqué números de combate. Conviene revisar: jugar de corrido un día entero de misiones sin trucos (las probé terminando las batallas más rápido); que el aviso «¡Misión lista!» no estorbe en una pelea con muchos avisos; el volumen del sonido `mision` en un teléfono; y el resultado parado junto a bloques, plantas o el faro del centro, que ahora se hunden para dejar ver al mago.
 3. QA: pendiente
 4. Probador: pendiente
 5. Programador final: pendiente
@@ -97,9 +97,10 @@ Cada agente cambia su línea por "listo" y un resumen. QA y el Probador agregan 
 
 Formato: `- [ ] (grave, normal o leve) Qué pasa. Cómo repetirlo. Qué debería pasar. Quién lo encontró y cuándo.`
 
-- [ ] (normal) Al caminar por la orilla de arriba del mapa, tu nombre y tu barra de vida quedan escondidos detrás del marcador, en los tres modos. Cómo repetirlo: a 725x331, en cualquier batalla, camina hasta la baranda de arriba, al centro. Debería verse siempre tu barra completa. Causa: en `src/vista/batalla.js` la cámara no sube de la casilla 4.2 (`z = tope(z, 4.2, H - 3.6)`). Con 2.6 la barra queda libre en «Encender el faro» y en «Último mago en pie» a 725x331; falta verlo en «Robo de estrellas» y en los demás tamaños. Analizador, 2 de enero de 2027.
-- [ ] (leve) En el resultado, los bloques o las cajas pueden tapar a tu mago. Cómo repetirlo: termina «Último mago en pie» parado justo detrás de un bloque. El mago debería verse completo, por ejemplo escondiendo lo que queda entre él y la cámara. Analizador, 2 de enero de 2027.
-- [ ] (leve) En «¿Qué jugamos?» el botón de volver casi no se nota: es del mismo color que el fondo y solo se ve la flecha. Debería distinguirse como en las otras pantallas. Analizador, 2 de enero de 2027.
+- [x] (normal) Al caminar por la orilla de arriba del mapa, tu nombre y tu barra de vida quedan escondidos detrás del marcador, en los tres modos. Cómo repetirlo: a 725x331, en cualquier batalla, camina hasta la baranda de arriba, al centro. Debería verse siempre tu barra completa. Causa: en `src/vista/batalla.js` la cámara no sube de la casilla 4.2 (`z = tope(z, 4.2, H - 3.6)`). Con 2.6 la barra queda libre en «Encender el faro» y en «Último mago en pie» a 725x331; falta verlo en «Robo de estrellas» y en los demás tamaños. Analizador, 2 de enero de 2027.
+- [x] (leve) En el resultado, los bloques o las cajas pueden tapar a tu mago. Cómo repetirlo: termina «Último mago en pie» parado justo detrás de un bloque. El mago debería verse completo, por ejemplo escondiendo lo que queda entre él y la cámara. Analizador, 2 de enero de 2027.
+- [x] (leve) En «¿Qué jugamos?» el botón de volver casi no se nota: es del mismo color que el fondo y solo se ve la flecha. Debería distinguirse como en las otras pantallas. Analizador, 2 de enero de 2027.
+- [x] (leve) En el resultado, si tu nombre es muy ancho (por ejemplo `WWWWWWMMMMMM`) y quedas destacado, la palabra «Destacado» choca con la cifra de daño. Cómo repetirlo: con ese nombre, termina una batalla como destacado a 725x331. Debería cortarse el nombre o bajar la palabra. Programador, 2 de enero de 2027.
 
 ## Por confirmar en un teléfono de verdad
 

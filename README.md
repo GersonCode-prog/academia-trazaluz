@@ -36,12 +36,14 @@ Para probarlo en tu celular, conéctalo a la misma red wifi y usa la dirección 
 
 Las copas son de cada mago; la suma abre el camino de premios. Hay tres sobres al día: por entrar, por jugar y por ganar. Las probabilidades se ven dentro del juego, hay un mago nuevo seguro cada 30 sobres como máximo y nada se compra con dinero real.
 
+Cada día hay además tres misiones cortas: una de cualquier modo, una de un modo y una de uno de tus magos. Cada una da 40 monedas; al cobrar las tres se encienden «las tres luces», que dan 15 comodines y ponen dorado el faro del inicio hasta el día siguiente.
+
 ## Dónde está cada cosa
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/datos` | Magos, poderes, ropa y colores. Aquí se ajustan los números |
-| `src/nucleo` | Las reglas: batalla, modos, mapas, bots, progreso y trazos. Sin nada de dibujo, por eso se prueban con Node |
+| `src/datos` | Magos, poderes, ropa, misiones y colores. Aquí se ajustan los números |
+| `src/nucleo` | Las reglas: batalla, modos, mapas, bots, progreso, misiones y trazos. Sin nada de dibujo, por eso se prueban con Node |
 | `src/vista` | Lo que se ve en 3D, con [three.js](https://threejs.org) |
 | `src/interfaz` | Menús, controles y marcador |
 | `src/sonido` | Efectos, hechos al momento con WebAudio, y lo que toca la música |
@@ -52,6 +54,7 @@ Las copas son de cada mago; la suma abre el camino de premios. Hay tres sobres a
 ### Cambiar algo
 
 - **Un número** (vida, daño, alcance): `src/datos/magos.js`, y después `npm run balance`.
+- **Una misión:** `src/datos/misiones.js` tiene la meta, el texto y los premios; cómo suma está en `src/nucleo/misiones.js`.
 - **Un mapa:** `src/nucleo/mapas.js`. Se dibuja la mitad izquierda con letras y la otra se hace sola.
 - **Una ropa:** agregar sus colores en `src/datos/skins.js`.
 - **Una canción:** la partitura está en `herramientas/musica/canciones.py`. `python3 herramientas/musica/canciones.py vela` la vuelve a grabar (arriba del archivo dice qué instalar).

@@ -13,16 +13,16 @@ export async function copias(nombre, n, cambios, tipo = 'objeto', sombra = true)
 
 export class Arena3D {
   async arma(mapa, escena, { estantes = false } = {}) {
-    const t = (this.tema = TEMAS[mapa.tema]), { W, H, celdas } = mapa, r = crearAzar(mapa.id.length * 77 + W); this.grupo = new T.Group(); escena.add(this.grupo); this.mapa = mapa;
+    const t = (this.tema = TEMAS[mapa.tema]), { W, H, celdas } = mapa, r = crearAzar(mapa.id.length * 77 + W); this.grupo = new T.Group(); escena.add(this.grupo); this.mapa = mapa; this.altos = [];
     const c = (x, z) => (x < 0 || z < 0 || x >= W || z >= H ? NUBE : celdas[z * W + x]), hay = (x, z) => c(x, z) !== NUBE, alto = (x, z) => { const q = c(x, z); return q === MURO || q === CAJA || q === TORRE; };
     comun.uRim.value.set(t.rim); this.piso(mapa, t, r, c, hay, alto);
     const L = { muro: [], caja: [], mata: [], baranda: [] };
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const q = c(x, z); if (q === MURO) L.muro.push([x, z]); else if (q === CAJA) L.caja.push([x, z]); else if (q === ARBUSTO) L.mata.push([x, z]); if (hay(x, z)) for (const [dx, dz, g] of [[1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0], [0, -1, 0]]) if (x + dx <= 0 || z + dz <= 0 || x + dx >= W - 1 || z + dz >= H - 1) { if (!hay(x + dx, z + dz)) L.baranda.push([x + 0.5 + dx * 0.62, z + 0.5 + dz * 0.62, g]); } }
     const tipos = (estantes ? ['estante', 'piedra'] : t.muros).map((n) => (n === 'cajon2' ? 'cajon' : n)), grupos = tipos.map(() => []); L.muro.forEach(([x, z]) => grupos[tipos.length > 1 ? ((x * 7 + z * 13) % 5 < 3 ? 0 : 1) : 0].push([x, z]));
-    const carga = []; const suma = (p) => carga.push(p.then((o) => { this.grupo.add(o); return o; }));
-    grupos.forEach((g, i) => g.length && suma(copias(tipos[i], g.length, tipos[i] === 'cajon' ? { ...t.paleta, madera: ['#5c6f8a', '#8aa0b4', '#bcd0d8', '#33405a'], madera2: ['#46556e', '#6a8098', '#9ab0bc', '#28324a'] } : t.paleta).then((o) => { g.forEach(([x, z], k) => pone(o, k, x + 0.5, 0, z + 0.5, tipos[i] === 'estante' ? 0 : Math.floor(r() * 4) * Math.PI / 2, tipos[i] === 'barril' ? 1.04 : 1, tipos[i] === 'barril' ? 0.96 + r() * 0.16 : 1)); return o; })));
-    suma(copias('cajon', L.caja.length, {}).then((o) => { this.cajas = new Map(); L.caja.forEach(([x, z], k) => { pone(o, k, x + 0.5, 0, z + 0.5, Math.floor(r() * 4) * Math.PI / 2 + 0.06, 0.98); this.cajas.set(z * W + x, k); }); this.mCajas = o; return o; }));
-    suma(copias(t.mata, L.mata.length, t.paleta, 'planta').then((o) => { L.mata.forEach(([x, z], k) => pone(o, k, x + 0.5 + r.entre(-0.06, 0.06), 0, z + 0.5 + r.entre(-0.06, 0.06), r() * 6.28, r.entre(1.12, 1.3), r.entre(0.78, 0.96))); return o; }));
+    const carga = []; const suma = (p, tapa) => carga.push(p.then((o) => { this.grupo.add(o); if (tapa) this.altos.push(o); return o; }));
+    grupos.forEach((g, i) => g.length && suma(copias(tipos[i], g.length, tipos[i] === 'cajon' ? { ...t.paleta, madera: ['#5c6f8a', '#8aa0b4', '#bcd0d8', '#33405a'], madera2: ['#46556e', '#6a8098', '#9ab0bc', '#28324a'] } : t.paleta).then((o) => { g.forEach(([x, z], k) => pone(o, k, x + 0.5, 0, z + 0.5, tipos[i] === 'estante' ? 0 : Math.floor(r() * 4) * Math.PI / 2, tipos[i] === 'barril' ? 1.04 : 1, tipos[i] === 'barril' ? 0.96 + r() * 0.16 : 1)); return o; }), true));
+    suma(copias('cajon', L.caja.length, {}).then((o) => { this.cajas = new Map(); L.caja.forEach(([x, z], k) => { pone(o, k, x + 0.5, 0, z + 0.5, Math.floor(r() * 4) * Math.PI / 2 + 0.06, 0.98); this.cajas.set(z * W + x, k); }); this.mCajas = o; return o; }), true);
+    suma(copias(t.mata, L.mata.length, t.paleta, 'planta').then((o) => { L.mata.forEach(([x, z], k) => pone(o, k, x + 0.5 + r.entre(-0.06, 0.06), 0, z + 0.5 + r.entre(-0.06, 0.06), r() * 6.28, r.entre(1.12, 1.3), r.entre(0.78, 0.96))); return o; }), true);
     suma(copias('baranda', L.baranda.length, t.paleta).then((o) => { L.baranda.forEach(([x, z, g], k) => pone(o, k, x, 0, z, g)); return o; }));
     suma(this.cielo(mapa, t, r)); await Promise.all(carga); return this;
   }
@@ -58,5 +58,8 @@ export class Arena3D {
     const is = await copias('islote', 4, t.paleta, 'objeto', false); [[-6, -4.5, -5, 0.3, 1.1], [W + 6, -5, -4, 2, 1.25], [cx + 7, -6, -10, 1, 1], [-7, -5.5, H + 1, 4, 1]].forEach(([x, y, z, q, e], i) => pone(is, i, x, y, z, q, e)); g.add(is); const gf = await copias('granfaro', 1, {}, 'objeto', false); pone(gf, 0, cx - 5, -4.4, -7.5, 0.5, 1.25); g.add(gf); return g;
   }
   rompeCaja(x, z) { const i = this.cajas.get(Math.floor(z) * this.mapa.W + Math.floor(x)); if (i === undefined) return; pone(this.mCajas, i, x, -5, z, 0, 0.001); this.mCajas.instanceMatrix.needsUpdate = true; }
+  // En el resultado se hunden los bloques y las plantas que taparían al mago. tapa(x, z) dice cuáles.
+  despeja(tapa) { const l = []; for (const o of this.altos) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); const [x, y, z] = M.elements.slice(12); if (y > -1 && tapa(x, z)) l.push({ o, i, m: M.clone() }); } this.hunde = { l, t: 0 }; }
+  paso(dt) { const h = this.hunde; if (!h) return; h.t = Math.min(1, h.t + dt / 0.4); const k = Math.max(0.001, 1 - h.t * h.t); for (const { o, i, m } of h.l) { o.setMatrixAt(i, M.copy(m).scale(E.set(k, k, k))); o.instanceMatrix.needsUpdate = true; } if (h.t >= 1) this.hunde = null; }
   tirar() { soltar(this.grupo); this.grupo.removeFromParent(); }
 }

@@ -9,11 +9,13 @@ import { aplicarAjustes, suena, vibrar } from '../sonido/sonido.js';
 import { $, $$, limpio, miles, pantallaCompleta } from './marco.js';
 import { bolsa, cara, cartaMago, figura, fotoDe, ico, img, nombreSkin, svg, tope } from './piezas.js';
 import { pantallaSobres } from './sobres.js';
+import { alDia, pantallaMisiones } from './misiones.js';
+import { porCobrar } from '../nucleo/misiones.js';
 
 export const VERSION = '1.0';
 const capa = () => $('#capa');
 let app; export const conectar = (a) => { app = a; };
-let avisoT; export function avisa(t) { const a = $('#aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('ver'), 2200); }
+let avisoT; export function avisa(t, ms = 2200) { const a = $('#aviso'); a.textContent = t; a.classList.add('ver'); clearTimeout(avisoT); avisoT = setTimeout(() => a.classList.remove('ver'), ms); }
 const pinta = (html) => { capa().innerHTML = html; };
 const mapaDe = (modo) => { const l = partida.mapas.filter((m) => MAPAS[m].modo === modo); const d = Math.floor(Date.now() / 36e5); return l[d % l.length]; };
 export const mapaActual = () => mapaDe(partida.modo);
@@ -26,17 +28,17 @@ function arrastrable(z) {
 }
 
 export function inicio() {
-  app.mostrarInicio(); const p = partida, m = p.magos[p.mago], b = MAGOS[p.mago], total = P.totalCopas(p), sig = P.CAMINO[p.camino], ant = P.CAMINO[p.camino - 1]?.en ?? 0, listo = P.caminoListo(p); app.inicio3d.metaLado = 0; app.inicio3d.metaCerca = 1; app.inicio3d.poner(p.mago, m.skin);
+  alDia(); app.mostrarInicio(); app.inicio3d.dora(partida.misiones.luces); const p = partida, m = p.magos[p.mago], b = MAGOS[p.mago], total = P.totalCopas(p), sig = P.CAMINO[p.camino], ant = P.CAMINO[p.camino - 1]?.en ?? 0, listo = P.caminoListo(p); app.inicio3d.metaLado = 0; app.inicio3d.metaCerca = 1; app.inicio3d.poner(p.mago, m.skin);
   const hechos = p.sobres.dia === P.diaDe() ? p.sobres.hechos : [], n = p.sobres.guardados, mo = MODOS[p.modo], faltan = P.SOBRES_DIA.find((s) => !hechos.includes(s.id)), suben = ORDEN.some((id) => P.puedeSubir(p, id).puede);
   pinta(`<section class="pantalla inicio"><h1 hidden>Academia Trazaluz</h1>
     <button class="perfil" data-ir="camino" aria-label="Camino de copas">${cara(p.mago, m.skin)}<div><strong>${limpio(p.nombre)}</strong><span class="total">${ico('copa')}${total}<span class="barra"><i style="width:${sig ? Math.min(100, ((P.maxCopas(p) - ant) / (sig.en - ant)) * 100) : 100}%"></i></span></span></div></button>
     ${bolsa(`<button class="redondo" data-ir="ajustes" aria-label="Ajustes">${svg.ajustes}</button>`)}
-    <nav class="cuerda"><button class="senal s-magos entra" data-ir="magos">${ico('ficha')}<span>Magos</span>${suben ? '<b class="globo">!</b>' : ''}</button><button class="senal s-mercado entra" data-ir="mercado">${ico('ropa')}<span>Mercado</span></button><button class="senal s-camino entra" data-ir="camino">${ico('copa')}<span>Premios</span>${listo ? '<b class="globo">!</b>' : ''}</button></nav>
+    <nav class="cuerda"><button class="senal s-magos entra" data-ir="magos">${ico('ficha')}<span>Magos</span>${suben ? '<b class="globo">!</b>' : ''}</button><button class="senal s-mercado entra" data-ir="mercado">${ico('ropa')}<span>Mercado</span></button><button class="senal s-camino entra" data-ir="camino">${ico('copa')}<span>Premios</span>${listo ? '<b class="globo">!</b>' : ''}</button><button class="senal s-misiones entra" data-ir="misiones">${ico('mision')}<span>Misiones</span>${porCobrar(p) ? '<b class="globo">!</b>' : ''}</button></nav>
     <div class="toca" aria-hidden="true"></div>${ORDEN.filter((i) => p.magos[i]).length > 1 ? `<button class="otro izq" data-paso="-1" aria-label="Mago anterior">${svg.izq}</button><button class="otro der" data-paso="1" aria-label="Mago siguiente">${svg.der}</button>` : ''}
     <button class="quien" data-ir="ficha" data-id="${p.mago}" aria-label="Ver a ${b.nombre}"><h2 class="contorno">${b.nombre}</h2><span class="dat">Nivel ${m.n}<i></i>${ico('copa')}${m.c}<span class="sk"><i></i>${nombreSkin(p.mago, m.skin)}</span></span></button>
     <button class="hoy${n ? ' hay' : ''}" data-ir="sobres"><span class="hoy-sobres">${P.SOBRES_DIA.map((s) => img('i-sobre', hechos.includes(s.id) ? '' : 'no')).join('')}</span><span><b>${n ? `${n} ${n === 1 ? 'sobre listo' : n > 9 ? 'sobres' : 'sobres listos'}` : 'Sobres de hoy'}</b><small>${n ? 'Toca para abrir' : faltan ? faltan.texto : 'Mañana hay más'}</small></span></button>
     <div class="jugar"><button class="modo m-${p.modo}" data-ir="modos">${ico({ faro: 'faro', estrellas: 'estrellas', ultimo: 'niebla' }[p.modo], '')}<span><b>${mo.nombre}</b><small>${MAPAS[mapaActual()].nombre}</small><em>Cambiar modo</em></span></button><button class="banderin" id="b-jugar"><span>Jugar</span></button></div></section>`);
-  arrastrable($('.toca')); $$('.otro').forEach((b2) => b2.addEventListener('click', () => { const l = ORDEN.filter((i) => p.magos[i]); p.mago = l[(l.indexOf(p.mago) + +b2.dataset.paso + l.length) % l.length]; guardar(); inicio(); })); $('#b-jugar').addEventListener('click', () => { if (/Android/i.test(navigator.userAgent)) pantallaCompleta(); app.jugar(); });
+  arrastrable($('.toca')); $$('.otro').forEach((b2) => b2.addEventListener('click', () => { const l = ORDEN.filter((i) => p.magos[i]); p.mago = l[(l.indexOf(p.mago) + +b2.dataset.paso + l.length) % l.length]; guardar(); inicio(); })); $('#b-jugar').addEventListener('click', () => { if (/Android/i.test(navigator.userAgent)) pantallaCompleta(); alDia(); app.jugar(); });
   if (!p.vistos.hola) { p.vistos.hola = 1; guardar(); }
 }
 
@@ -93,4 +95,4 @@ export function nuevo() {
   const marca = () => $$('[data-m]').forEach((b) => { b.classList.toggle('puesto', b.dataset.m === id); b.setAttribute('aria-pressed', b.dataset.m === id); }); marca(); $$('[data-m]').forEach((b) => b.addEventListener('click', () => { id = b.dataset.m; marca(); suena(MAGOS[id].ataque.tipo); })); $('#nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
   $('#b-empezar').addEventListener('click', () => { const n = $('#nombre').value.trim(); if (!n) { suena('no'); avisa('Escribe tu nombre para empezar.'); return $('#nombre').focus(); } partida.nombre = n.slice(0, 12); partida.magos[id] ??= P.magoNuevo(id); partida.mago = id; P.ganarSobre(partida, 'entrar'); guardar(); inicio(); app.inicio3d.festeja(); });
 }
-export const PANTALLAS = { inicio, magos, ficha, mercado, camino, modos, ajustes: () => ajustes(), sobres: () => pantallaSobres(app), nuevo };
+export const PANTALLAS = { inicio, magos, ficha, mercado, camino, modos, ajustes: () => ajustes(), sobres: () => pantallaSobres(app), misiones: () => pantallaMisiones(app), nuevo };

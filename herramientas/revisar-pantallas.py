@@ -28,10 +28,11 @@ TAMANOS = {
     'tableta': (1024, 704, 768, 1024, 0, 0, 0, 0), 'compu': (1366, 650, 768, 1366, 0, 0, 0, 0),
 }
 PARTIDA = """(peor) => { const k = 'trazaluz.arena.v1', p = JSON.parse(localStorage[k]), c = p.magos.coralia; p.sobres.hechos = ['entrar', 'jugar']; p.sobres.guardados = peor ? 12 : 0; c.skins.push('noche'); c.skin = 'noche'; c.n = peor ? 10 : 4; c.c = c.max = peor ? 1204 : 3;
-  if (peor) { p.nombre = 'WWWWWWMMMMMM'; p.modo = 'ultimo'; p.monedas = 123450; p.comodin = 1220; for (const i of ['bruno', 'lua', 'nima']) p.magos[i] = { ...structuredClone(c), skin: 'base', skins: ['base'], p: [] }; p.mago = 'lua'; p.magos.lua.skins = ['base', 'menta']; p.magos.lua.skin = 'menta'; } localStorage[k] = JSON.stringify(p); }"""
+  if (peor) { p.nombre = 'WWWWWWMMMMMM'; p.modo = 'ultimo'; p.monedas = 123450; p.comodin = 1220; for (const i of ['bruno', 'lua', 'nima']) p.magos[i] = { ...structuredClone(c), skin: 'base', skins: ['base'], p: [] }; p.mago = 'lua'; p.magos.lua.skins = ['base', 'menta']; p.magos.lua.skin = 'menta'; } const m = (k, va, mago = null) => ({ k, mago, va, cobrada: false });
+  p.misiones.lista = peor ? [m('dano', 24500), m('llamas', 5), m('conmago', 1, 'lua')] : [m('vence', 6), m('faro', 30), m('conmago', 1, 'coralia')]; localStorage[k] = JSON.stringify(p); }"""
 CHOQUES = """() => {
   const se_ve = (e) => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 2 && q.height > 2 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, velo = document.querySelector('.velo');
-  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno') && (!velo || velo.contains(e)));
+  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas, #marco .luces, #marco .mision > *, #marco .tira .caja > *, #marco .lograda')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno') && (!velo || velo.contains(e)));
   const nombre = (e) => (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ').slice(0, 2).join('.') : e.tagName) + ' «' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 20) + '»', fallas = [];
   piezas.forEach((e, i) => {
     const a = e.getBoundingClientRect(); if ((a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) && !e.closest('.estantes, .via, .hoja-c, .cuadro, .tabla')) fallas.push('se sale: ' + nombre(e));
@@ -77,7 +78,7 @@ def revisa(tarea):
             pg.evaluate(PARTIDA, peor)
             abre()
             mira('inicio')
-            for x in ('magos', 'ficha', 'mercado', 'camino', 'modos', 'sobres', 'ajustes'):
+            for x in ('magos', 'ficha', 'mercado', 'camino', 'modos', 'sobres', 'misiones', 'ajustes'):
                 pg.evaluate('(x) => document.querySelector(`[data-ir="${x}"]`).click()', x)
                 pg.wait_for_timeout(450)
                 mira(x)
@@ -95,6 +96,13 @@ def revisa(tarea):
             mira('versus')
             pg.wait_for_selector('.hud', timeout=60000)
             pg.wait_for_timeout(4500)
+            pg.evaluate("() => { const c = __app.juego.yo.cuenta; c.derrotas += 2; c.dano += 5600; }")  # cumple una misión: sale su aviso
+            try:
+                pg.wait_for_selector('.lograda', timeout=8000)
+            except Exception:
+                fallas += 1
+                avisos.append(f'  {caso}: no salió el aviso de la misión')
+            pg.wait_for_timeout(400)
             mira('batalla')
             for _ in range(90):  # termina la batalla y espera los resultados; sin tarjeta gráfica puede tardar
                 pg.evaluate("() => { const w = __app.juego?.w; if (!w || w.fin) return; if (w.modo.puntos) { w.modo.puntos[0] = 44.9; w.modo.duenio = 0; w.modo.quedan = 0.3; } else { for (const m of w.magos) if (!m.jugador) { m.vida = 0; m.vivo = false; m.lugar ??= 8; } w.magos[0].lugar = 1; w.modo.termina(w.magos[0].eq); } }")
@@ -102,6 +110,9 @@ def revisa(tarea):
                 if pg.query_selector('.cuentas'):
                     pg.wait_for_timeout(1500)
                     mira('final')
+                    if len(pg.query_selector_all('.tira .lista')) != 2:
+                        fallas += 1
+                        avisos.append(f'  {caso}: la tira de misiones no mostró las dos cumplidas')
                     break
             else:
                 fallas += 1

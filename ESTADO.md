@@ -1,5 +1,13 @@
 # Estado
 
+## Misiones de hoy (2 de enero de 2027)
+
+- Tres misiones que cambian cada día, con pantalla propia, señal en el inicio, aviso en la batalla y una tira en el resultado. Dan monedas; las tres juntas dan 15 comodines y el faro del inicio gira con luz dorada.
+- Lo cumplido nunca se pierde: si no se cobró, se paga solo al día siguiente. Una misión al día se puede cambiar gratis.
+- Las reglas están en `src/nucleo/misiones.js` y los números en `src/datos/misiones.js`. Se guardan en `partida.misiones`; una partida de antes abre igual y recibe las suyas.
+- Para probar otro día basta cambiar la fecha del teléfono, o `misiones.dia` en la partida guardada.
+- Corregido: la cámara ya deja ver tu barra de vida en la orilla de arriba, el mago sale completo en el resultado y el botón de volver se nota en «¿Qué jugamos?».
+
 ## Sonido y pantallas en iPhone (1 de enero de 2027, noche)
 
 Gerson lo probó en su iPhone: no se oía nada y los sobres tapaban el nombre del mago.

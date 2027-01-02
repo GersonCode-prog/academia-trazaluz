@@ -2,6 +2,9 @@
 // Son reglas puras: reciben la partida, la cambian y devuelven lo que pasó.
 import { MAGOS, ORDEN, PODERES, MAXIMO } from '../datos/magos.js';
 import { SKINS } from '../datos/skins.js';
+import { diaDe } from './dias.js';
+import { revisarMisiones, sinMisiones } from './misiones.js';
+export { diaDe };
 
 // Lo que cuesta pasar del nivel n al siguiente: [fichas, monedas].
 export const COSTO = [[10, 20], [20, 35], [30, 60], [50, 100], [80, 160], [120, 240], [170, 340], [230, 460], [300, 600]];
@@ -19,7 +22,7 @@ export const CAMINO = [
 ];
 
 export const magoNuevo = (id) => ({ n: 1, f: 0, c: 0, max: 0, p: [MAGOS[id].poderes[0]], usa: MAGOS[id].poderes[0], am: 'ninguno', skins: ['base'], skin: 'base' });
-export const partidaNueva = () => ({ version: 2, nombre: '', mago: null, monedas: 100, comodin: 0, magos: {}, modo: 'faro', mapas: ['terraza', 'muelle', 'niebla'], sobres: { dia: '', hechos: [], guardados: 0, sinMago: 0, abiertos: 0 }, camino: 0, cuenta: { batallas: 0, ganadas: 0, destacado: 0 }, vistos: {}, ajustes: { musica: true, efectos: true, vibracion: true, trazo: true, calidad: 'auto', temblor: 1, reducido: false } });
+export const partidaNueva = () => ({ version: 2, nombre: '', mago: null, monedas: 100, comodin: 0, magos: {}, modo: 'faro', mapas: ['terraza', 'muelle', 'niebla'], sobres: { dia: '', hechos: [], guardados: 0, sinMago: 0, abiertos: 0 }, misiones: sinMisiones(), camino: 0, cuenta: { batallas: 0, ganadas: 0, destacado: 0 }, vistos: {}, ajustes: { musica: true, efectos: true, vibracion: true, trazo: true, calidad: 'auto', temblor: 1, reducido: false } });
 
 const num = (v, a, b, d = 0) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.floor(v))) : d);
 // Revisa una partida guardada: lo que falte o esté roto vuelve a un valor sano.
@@ -31,7 +34,7 @@ export function revisar(g) {
     n.skins = Object.keys(SKINS[id]).filter((s) => s === 'base' || (s === 'maestra' ? n.n >= MAXIMO : m.skins?.includes(s))); n.skin = n.skins.includes(m.skin) ? m.skin : 'base'; p.magos[id] = n;
   }
   p.mapas = [...new Set([...b.mapas, ...(Array.isArray(g.mapas) ? g.mapas : [])])].filter((x) => ['terraza', 'muelle', 'niebla', 'invernadero', 'biblioteca', 'faroles'].includes(x)); if (!p.magos[p.mago]) p.mago = ORDEN.find((i) => p.magos[i]) || null; if (!['faro', 'estrellas', 'ultimo'].includes(p.modo)) p.modo = 'faro';
-  p.sobres.guardados = num(p.sobres.guardados, 0, 999); p.sobres.sinMago = num(p.sobres.sinMago, 0, SEGURO - 1); p.sobres.hechos = Array.isArray(p.sobres.hechos) ? p.sobres.hechos.filter((x) => SOBRES_DIA.some((s) => s.id === x)) : []; return p;
+  p.sobres.guardados = num(p.sobres.guardados, 0, 999); p.sobres.sinMago = num(p.sobres.sinMago, 0, SEGURO - 1); p.sobres.hechos = Array.isArray(p.sobres.hechos) ? p.sobres.hechos.filter((x) => SOBRES_DIA.some((s) => s.id === x)) : []; p.misiones = revisarMisiones(g.misiones, p.magos); return p;
 }
 // Quien ya jugaba la versión anterior conserva su nombre, su mago y sus monedas.
 export function desdeLaAnterior(v) { const p = partidaNueva(); if (!v || typeof v !== 'object' || !v.nombre) return p; p.nombre = String(v.nombre).slice(0, 12); p.monedas += num(v.monedas, 0, 5000); if (MAGOS[v.personaje]) { p.magos[v.personaje] = magoNuevo(v.personaje); p.mago = v.personaje; } if (v.ajustes) for (const k of ['musica', 'efectos', 'vibracion']) if (typeof v.ajustes[k] === 'boolean') p.ajustes[k] = v.ajustes[k]; return p; }
@@ -41,7 +44,6 @@ export const maxCopas = (p) => Object.values(p.magos).reduce((s, m) => s + m.max
 export const faltan = (p) => ORDEN.filter((id) => !p.magos[id]);
 
 // ---------- Sobres del día ----------
-export const diaDe = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export function ganarSobre(p, cual, hoy = diaDe()) { const s = p.sobres; if (s.dia !== hoy) { s.dia = hoy; s.hechos = []; } if (s.hechos.includes(cual)) return false; s.hechos.push(cual); s.guardados++; return true; }
 const uno = (l, r) => l[Math.floor(r() * l.length)], entre = (a, b, r) => Math.round(a + (b - a) * r());
 export function abrirSobre(p, r = Math.random) {
