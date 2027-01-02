@@ -5,6 +5,9 @@ import { PODERES } from '../datos/magos.js';
 import { entre, difAngulo } from './mundo.js';
 const hip = Math.hypot;
 const mezcla = (a, b, t) => a + (b - a) * t;
+const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+// Todos piensan una vez por paso; cada vez empieza una punta distinta de la lista.
+export function piensan(l, dt, par) { for (let i = 0, n = l.length; i < n; i++) l[par ? i : n - 1 - i].paso(dt); }
 
 // Distancia en pasos desde un punto a todo el mapa, rodeando paredes.
 function camino(w, tx, tz) {
@@ -22,6 +25,7 @@ export class Cerebro {
   constructor(w, m) {
     this.w = w; this.m = m; const r = w.azar;
     this.s = m.destreza; this.espera = r.entre(0, 0.3); this.lado = r() < 0.5 ? 1 : -1; this.cambia = r.entre(0.4, 1.2);
+    this.sg = m.x > w.mapa.W / 2 ? -1 : 1; // los de la derecha eligen camino como en un espejo, para que los dos lados sean iguales
     this.brio = r.entre(0.25, 1); this.obra = r.entre(0.2, 1); this.sitio = { a: r() * 6.283, r: r.entre(1.15, 2.2) }; this.meta = null; this.huye = false; this.foco = null; this.guarda = 0;
   }
   paso(dt) {
@@ -51,14 +55,14 @@ export class Cerebro {
     this.foco = foco;
     if (foco && w.puedeAtacar(m)) {
       const d = hip(foco.x - m.x, foco.z - m.z), remata = foco.vida < a.dano * m.f * (a.tiros || 1) * 0.9;
-      const ganas = remata || m.cargas >= 2.9 ? 1 : d < alcance * 0.75 ? 0.85 : 0.5;
+      const ganas = (remata || m.cargas >= 2.9 ? 1 : d < alcance * 0.75 ? 0.85 : 0.5) * mezcla(0.22, 1, Math.min(1, this.s / 0.42));
       if (d < alcance * (0.99 - 0.06 * this.s) + foco.r && foco.invul <= 0.1 && r() < ganas) {
         const p = w.adelanta(m, foco, a.velocidad); const k = mezcla(0.25, 1, this.s);
         const tx = foco.x + (p.x - foco.x) * k, tz = foco.z + (p.z - foco.z) * k, err = mezcla(0.30, 0.055, this.s) * (r() + r() - 1);
-        const ang = Math.atan2(tx - m.x, tz - m.z) + err; m.apunta = { x: Math.sin(ang), z: Math.cos(ang) }; w.atacar(m, Math.sin(ang), Math.cos(ang));
+        const ang = Math.atan2(tx - m.x, tz - m.z) + err * (1 + 0.8 * Math.max(0, 1 - this.s / 0.25)); m.apunta = { x: Math.sin(ang), z: Math.cos(ang) }; w.atacar(m, Math.sin(ang), Math.cos(ang));
       }
     }
-    if (m.especial >= 1 && this.guarda <= 0) this.poder(rivales, foco);
+    if (m.especial >= 1 && this.guarda <= 0 && r() < mezcla(0.06, 1, Math.min(1, this.s / 0.4))) this.poder(rivales, foco);
     // ---- caminar ----
     let tx = meta.x, tz = meta.z, pelea = foco && !meta.urge && conviene; if (solo && !conviene && cerca && cerca.d < 6.5 && !meta.urge) { const l = this.refugio(cerca.q); tx = l.x; tz = l.z; }
     if (this.huye && cerca) { const lejos = this.refugio(cerca.q); tx = lejos.x; tz = lejos.z; pelea = false; }
@@ -90,7 +94,7 @@ export class Cerebro {
     let x = Math.floor(m.x), z = Math.floor(m.z), va = null; const c = this.campo;
     for (let n = 0; n < 7; n++) {
       let mejor = null, v = c[z * W + x]; if (v < 0) v = 999;
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx = x + dx, nz = z + dz, q = c[nz * W + nx]; if (q === undefined || q < 0 || q >= v) continue; if (dx && dz && (!w.pisable(x + dx + 0.5, z + 0.5) || !w.pisable(x + 0.5, z + dz + 0.5))) continue; const p = q + (dx && dz ? 0.4 : 0); if (!mejor || p < mejor.p) mejor = { p, nx, nz }; }
+      for (const [ex, ez] of VECINOS) { const dx = ex * this.sg, dz = ez * this.sg, nx = x + dx, nz = z + dz, q = c[nz * W + nx]; if (q === undefined || q < 0 || q >= v) continue; if (dx && dz && (!w.pisable(x + dx + 0.5, z + 0.5) || !w.pisable(x + 0.5, z + dz + 0.5))) continue; const p = q + (dx && dz ? 0.4 : 0); if (!mejor || p < mejor.p) mejor = { p, nx, nz }; }
       if (!mejor) break; x = mejor.nx; z = mejor.nz; if (n && !pasaAncho(w, m.x, m.z, x + 0.5, z + 0.5, m.r * 0.85)) break; va = { x: x + 0.5, z: z + 0.5 };
     }
     if (!va) return [(tx - m.x) / d, (tz - m.z) / d];

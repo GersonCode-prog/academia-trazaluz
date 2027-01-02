@@ -79,7 +79,7 @@ test('unas misiones rotas se vacían o se arreglan, sin regalar nada', () => {
   const a = con((m) => { m.lista[0].va = 999; m.lista[1].va = 'x'; m.lista[1].cobrada = true; m.lista[2].va = -4; m.luces = true; m.cambio = 1; }); assert.deepEqual(a.lista.map((m) => m.va), [8, 0, 0]); assert.ok(!a.lista[1].cobrada && !a.luces && !a.cambio);
 });
 test('los textos salen completos', () => {
-  const p = nueva('coralia'); assert.deepEqual(p.misiones.lista.map((m) => M.textoMision(m)), ['Vence a 8 rivales', 'Enciende el faro 30 segundos', 'Juega 2 batallas con Coralia']); const t = { k: 'trazos', va: 2 }; assert.equal(M.textoMision(t, true), 'Dibuja bien 5 poderes'); assert.equal(M.textoMision(t, false), 'Lanza 5 poderes'); assert.equal(M.avanceMision(t), '2/5'); assert.equal(M.avanceMision({ k: 'dano', va: 24999 }), '24/30 mil'); assert.equal(M.avanceMision({ k: 'dano', va: 29999 }), '29/30 mil'); assert.equal(PAGO_LUCES, 15);
+  const p = nueva('coralia'); assert.deepEqual(p.misiones.lista.map((m) => M.textoMision(m)), ['Vence a 8 rivales', 'Enciende el faro 30 segundos', 'Juega 2 batallas con Coralia']); const t = { k: 'trazos', va: 2 }; assert.equal(M.textoMision(t), 'Lanza 5 poderes'); assert.equal(M.avanceMision(t), '2/5'); assert.equal(M.avanceMision({ k: 'dano', va: 24999 }), '24/30 mil'); assert.equal(M.avanceMision({ k: 'dano', va: 29999 }), '29/30 mil'); assert.equal(PAGO_LUCES, 15);
 });
 test('las batallas de verdad hacen avanzar: el mundo cuenta lo que piden las misiones', () => {
   const cuenta = { faro: 0, estrellas: 0, ultimo: 0 }; for (const [mapa, modo] of [['terraza', 'faro'], ['muelle', 'estrellas'], ['niebla', 'ultimo']]) for (let s = 1; s <= 3; s++) {

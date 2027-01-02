@@ -1,10 +1,13 @@
 // Dibuja la batalla: toma lo que pasa en nucleo/mundo.js y lo vuelve imagen, golpes y luz.
 import * as T from 'three';
 import { PASO } from '../nucleo/mundo.js';
+import { piensan } from '../nucleo/bots.js';
 import { PODERES } from '../datos/magos.js';
 import { magiaDe, BANDO } from '../datos/colores.js';
 import { Arena3D, copias } from './arena3d.js';
 import { ANGULO, lejosPara, miraArriba } from './camara.js';
+import { PAISAJES } from './fondo.js';
+import { AIRES, sopla } from './aires.js';
 import { Efectos, FORMAS, magia, CELDA } from './efectos.js';
 import { crearMago, ESCALA } from './mago3d.js';
 import { cargarMalla, paletaObjetos, soltar } from './modelos.js';
@@ -24,9 +27,9 @@ export class Batalla {
   }
   alPasar(f) { this.oyentes.push(f); }
 
-  async prepara(mundo, yo, { estantes, avance = () => {} } = {}) {
+  async prepara(mundo, yo, { avance = () => {} } = {}) {
     this.w = mundo; this.yo = yo; this.fx = new Efectos(this.escena, this.reducido); this.num = new Numeros(this.escena); this.arena = new Arena3D(); let listas = 0; const n = mundo.magos.length + 3, pasa = (p) => p.then((v) => { avance(++listas / n); return v; });
-    const t = (await pasa(this.arena.arma(mundo.mapa, this.escena, { estantes }))).tema; this.sol.color.set(t.sol); this.sol.intensity = t.fsol; this.dir = new T.Vector3(...t.dir).normalize().multiplyScalar(22); this.cieloLuz.color.set(t.arriba); this.cieloLuz.groundColor.set(t.abajo); this.cieloLuz.intensity = t.fcielo; this.escena.background = new T.Color(t.cielo[1]); this.fx.suma.value = t.suma; this.tema = t;
+    const t = (await pasa(this.arena.arma(mundo.mapa, this.escena))).tema; this.sol.color.set(t.sol); this.sol.intensity = t.fsol; this.dir = new T.Vector3(...t.dir).normalize().multiplyScalar(22); this.cieloLuz.color.set(t.arriba); this.cieloLuz.groundColor.set(t.abajo); this.cieloLuz.intensity = t.fcielo; this.escena.background = new T.Color(PAISAJES[mundo.mapa.tema].neblina); this.fx.suma.value = t.suma; this.tema = t;
     await Promise.all(mundo.magos.map((m) => pasa(crearMago(m.id, m.skin, 'bajo').then((v) => { const bando = m === yo ? 'yo' : m.eq === yo.eq ? 'amigo' : 'rival', placa = new Placa(m, bando); this.escena.add(v.raiz, placa.s); this.magos.set(m, { m, v, placa, bando, c: magiaDe(m.id, m.skin), x: m.x, z: m.z, px: m.x, pz: m.z, mira: m.mira, paso: 0, alto: { tadeo: 2.5, lua: 2.25, nima: 1.95, fanal: 2.3 }[m.id] || 2.15 }); }))));
     await pasa(this.preparaPiezas()); await pasa(this.preparaModo()); this.mira = { x: yo.x, z: yo.z }; this.paso(0.001); this.motor.r.compile(this.escena, this.camara); return this;
   }
@@ -54,7 +57,7 @@ export class Batalla {
     const w = this.w; if (!w) return; this.ritmo += (this.meta - this.ritmo) * (1 - Math.exp(-14 * real)); if (this.pausa > 0) this.pausa -= real; const dt = this.pausa > 0 ? real * 0.06 : real * this.ritmo; this.acum += dt; let n = 0;
     while (this.acum >= PASO && n < 5) {
       for (const e of this.magos.values()) { e.px = e.m.x; e.pz = e.m.z; } for (const p of w.tiros) { p.px = p.x; p.pz = p.z; } for (const z of w.zonas) { z.px = z.x; z.pz = z.z; }
-      if (w.quieto <= 0) for (const b of this.bots) b.paso(PASO); w.paso(PASO); this.acum -= PASO; n++; for (const e of w.eventos) this.evento(e); w.eventos.length = 0;
+      if (w.quieto <= 0) piensan(this.bots, PASO, w.turno & 2); w.paso(PASO); this.acum -= PASO; n++; for (const e of w.eventos) this.evento(e); w.eventos.length = 0;
     }
     if (n >= 5) this.acum = 0; const k = this.acum / PASO; this.dibujaMagos(dt, k); this.dibujaTiros(dt, k); this.dibujaZonas(dt, k); this.dibujaModo(dt, real); this.dibujaPunteria(); this.ambiente(dt); this.arena.paso(real); this.num.paso(real); this.fx.paso(dt); this.mueveCamara(real);
   }
@@ -154,7 +157,7 @@ export class Batalla {
     if (a.poder) { if (d.apunta === 'punto') { const l = d.alcance * tope(a.lejos, 0, 1); fx.pinta(e.x, e.z, d.alcance * 2, d.alcance * 2, c, { tipo: 0, a: 0.016, b: 0.05, alfa: 0.6 }); fx.pinta(e.x + a.x * l, e.z + a.z * l, (d.radio || 0.7) * 2, (d.radio || 0.7) * 2, c, { tipo: 7, a: 0.25, b: 0.15, alfa: 0.95 }); } else if (d.apunta === 'propio') fx.pinta(e.x, e.z, (d.radio || 1.2) * 2, (d.radio || 1.2) * 2, c, { tipo: 7, a: 0.16, b: 0.15, alfa: 0.9 }); else if (d.arco) fx.pinta(e.x, e.z, d.alcance * 2, d.alcance * 2, c, { tipo: 1, rot: ang, a: d.arco, alfa: 0.8 }); else if (m.poder === 'zarzas') fx.pinta(e.x + a.x * 1.7, e.z + a.z * 1.7, 0.8, d.ancho, c, { tipo: 2, rot: ang + Math.PI / 2, a: 0.2, alfa: 0.95 }); else carril((d.radio || d.ancho / (m.poder === 'corriente' ? 2 : 1) || 0.5), d.alcance, ang); return; }
     if (d.tipo === 'abanico') fx.pinta(e.x, e.z, d.alcance * 2 + 0.5, d.alcance * 2 + 0.5, c, { tipo: 1, rot: ang, a: d.arco, alfa: 0.8 }); else if (d.tipo === 'chispas') for (let i = -1; i <= 1; i++) carril(0.24, d.alcance, ang + i * d.abre); else carril(d.tipo === 'ola' ? d.ancho + 0.25 : d.ancho, d.alcance, ang);
   }
-  ambiente(dt) { if (Math.random() < dt * 5) { const n = this.tema === undefined, x = this.mira.x + rnd(-11, 11), z = this.mira.z + rnd(-7, 6); this.fx.chispa({ x, y: rnd(0.5, 4), z, vx: rnd(0.3, 1.1), vy: rnd(-0.3, 0.2), vz: rnd(-0.2, 0.4), tam: rnd(0.1, 0.2), dura: 4, color: n ? '#fff' : this.w.mapa.tema === 'noche' ? '#cfe0ff' : this.w.mapa.tema === 'verde' ? '#e8ffb0' : '#fff0c8', alfa: 0.7, cel: this.w.mapa.tema === 'noche' ? CELDA.suave : CELDA.petalo, suma: this.w.mapa.tema === 'noche' ? 1 : 0, freno: 0, entra: 0.2, vr: 1.5 }); } }
+  ambiente(dt) { const { x, z } = this.mira; sopla(this.fx, AIRES[this.tema.aire], dt * (this.reducido ? 0.35 : 1), { x: [x - 12, x + 12], z: [z - 8, z + 6] }); }
 
   // ---------- Lo que va pasando ----------
   evento(ev) {

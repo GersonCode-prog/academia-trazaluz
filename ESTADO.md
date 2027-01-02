@@ -1,5 +1,17 @@
 # Estado
 
+## Mapas que rotan, poder al instante y rivales a tu medida (2 de enero de 2027)
+
+Lo pidió Gerson después de probar el juego en su teléfono.
+
+- **Mapas:** doce, cuatro por modo. Los seis nuevos son Cumbre nevada, Caldera de brasas, Arrecife de luz, Ruinas del oasis, Lago helado y Jardín hundido. Cambian cada dos horas, igual para todos, y en cada vuelta salen todos una vez. El inicio dice cuánto falta y «¿Qué jugamos?» enseña la foto del que toca y el nombre del que sigue. Ya no se ganan en el camino de premios; quien los tenía recibe una vez los premios que quedaron en su lugar.
+- **Poder:** cuando se llena se lanza con un toque, o arrastrando para apuntar. Ya no se dibuja nada ni se frena la batalla. El botón de pausa se queda solo para salir o ver los ajustes.
+- **Rivales:** dependen de las copas y del nivel del mago que llevas. Los primeros casi no aciertan, pegan menos y aguantan menos. Perder varias seguidas los afloja un poco. La presentación de la batalla dice de qué grado son.
+- **Fondos:** mar, nieve, lava, arrecife, dunas, bosque y nubes, con islas, barcos, montañas, aves o peces que se mueven. El inicio muestra el mismo lugar que el mapa de la hora. Pesa lo mismo para el teléfono: los mismos triángulos y el mismo tiempo por cuadro que antes.
+- **Corregido:** el lado izquierdo, que es el del jugador, ganaba solo 4 de cada 10 batallas parejas en algunos mapas; ahora los dos lados son iguales. Al bajar la nitidez en un celular lento ya no parpadea en negro.
+
+Cuánto gana alguien que nunca ha jugado, medido con `npm run reto`: todas al empezar, 8 de 10 con 200 copas y la mitad con 350.
+
 ## Publicado: misiones de hoy y 22 correcciones (2 de enero de 2027, madrugada)
 
 - Se publicaron las misiones de hoy (abajo está cómo funcionan).
@@ -34,8 +46,8 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 **Listo**
 
 - Seis magos en 3D: Bruno, Tadeo, Nima y Coralia, más Fanal y Lúa. Cada uno con ataque, tres poderes, dos ropas que se compran y una skin maestra.
-- 18 poderes que se lanzan dibujando una figura. En Ajustes se puede apagar el dibujo.
-- Tres modos y seis mapas con cuatro ambientes. Los rivales y compañeros son bots que se ajustan a las copas.
+- 18 poderes.
+- Tres modos. Los rivales y compañeros son bots.
 - Copas por mago, camino de premios, sobres diarios, niveles, amuletos, mercado y ofertas del día.
 - Dos canciones y dos finales con instrumentos grabados, y 56 efectos hechos al momento. Funciona sin conexión después de abrirlo una vez.
 - Quien ya jugaba conserva nombre, mago y monedas.
@@ -52,6 +64,8 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 - La batalla (`src/nucleo/mundo.js`) avanza en pasos de 1/60 y avisa lo que pasa en `eventos`; la vista solo dibuja.
 - Cada vértice guarda su material y su sombra, y los colores salen de una paleta: la ropa nueva no necesita otro modelo.
 - Si el celular va lento, `src/vista/motor.js` baja la nitidez y actualiza menos las sombras.
+- Lo que se ve alrededor de la batalla (`src/vista/fondo.js`) se pinta después de lo sólido, para no gastar en lo que queda tapado. Nada se pone delante del mapa: taparía a los magos.
+- Con `#prueba`, `__app.jugar('caldera')` abre ese mapa aunque no le toque.
 - En Ajustes, tocar cinco veces la versión abre un taller para probar rápido: da magos, sobres y copas.
 - La partida se guarda en `trazaluz.arena.v1`.
 - El volumen se mide en LUFS. Filtrando desde 400 Hz se sabe qué se oye en un celular: la música anda por -19 y los golpes entre -23 y -15. Un efecto nuevo necesita sonido entre 400 y 4000 Hz.

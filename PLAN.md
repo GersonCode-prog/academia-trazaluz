@@ -8,10 +8,11 @@ Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUI
 2. Todo debe ser original: nombres, magos, dibujos, mapas, modos, música y textos. El género es conocido; lo nuestro no se debe parecer a ningún juego en particular.
 3. Textos en español neutro (tú), cortos y sin emojis.
 4. Debe verse bien en todos los tamaños de `herramientas/revisar-pantallas.py`, acostado y parado.
-5. `npm test` y `npm run build` deben pasar. Si se tocan números de combate, `npm run balance`: nadie debe ganar más de 60% ni menos de 40%.
+5. `npm test` y `npm run build` deben pasar. Si se tocan números de combate, `npm run balance`: nadie debe ganar más de 60% ni menos de 40%. Si se toca a los bots o la dificultad, `npm run reto`: quien nunca ha jugado debe ganar casi todas al principio y bajar poco a poco.
 6. Nada se compra con dinero real. Los sobres se ganan jugando y sus probabilidades se muestran.
 7. Quien ya jugaba conserva todo su progreso.
-8. Que siga siendo liviano: todo lo que se descarga pesa menos de 8 MB.
+8. Que siga siendo liviano: todo lo que se descarga pesa menos de 10 MB, y la mayor parte baja de fondo, con el juego ya abierto.
+9. El poder se lanza al instante: nada de dibujar ni de frenar la batalla para usarlo. Así lo pidió Gerson.
 
 ## De dónde escoge el Analizador
 
@@ -24,7 +25,7 @@ Una cosa por noche. Conviene alternar para que el juego crezca parejo:
 Ideas anotadas, sin orden:
 
 - Animales que acompañan al mago y varitas distintas, cada uno con un plus pequeño. Se puede partir: primero tres animales que te siguen en la batalla y se compran con monedas; después las varitas.
-- Más magos y más mapas. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa.
+- Más magos. Un mago nuevo se puede hacer en dos noches: primero el modelo y el ataque, después los poderes y la ropa.
 - Racha de luces: se cuentan los días con las tres misiones hechas y hay premio al llegar a 3, 7 y 14. Si faltas un día la cuenta se queda donde iba, no vuelve a cero. Las misiones ya están.
 - Gestos en la batalla: un toque muestra un dibujo sobre la cabeza de tu mago (risa, ayuda, enojo, gracias) y los bots contestan. Hace que se sientan vivos y da algo más para coleccionar.
 

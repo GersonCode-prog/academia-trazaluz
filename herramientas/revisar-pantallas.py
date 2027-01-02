@@ -8,12 +8,13 @@
 
 Un teléfono de verdad le quita alto a la página con las barras del navegador y avisa los márgenes de la
 muesca; probar solo en 390x844 no basta. Cada tamaño se revisa con una partida nueva y con el peor caso:
-nombre larguísimo, nivel 10, muchas monedas y varios magos. Necesita Playwright y Google Chrome.
+nombre larguísimo, nivel 10, muchas monedas, varios magos y la hora en que tocan los mapas de nombre más largo. Necesita Playwright y Google Chrome.
 """
 import functools
 import http.server
 import multiprocessing
 import os
+import subprocess
 import sys
 import threading
 
@@ -32,7 +33,7 @@ PARTIDA = """(peor) => { const k = 'trazaluz.arena.v1', p = JSON.parse(localStor
   p.misiones.lista = peor ? [m('dano', 24500), m('llamas', 5), m('conmago', 1, 'lua')] : [m('vence', 6), m('faro', 30), m('conmago', 1, 'coralia')]; localStorage[k] = JSON.stringify(p); }"""
 CHOQUES = """() => {
   const se_ve = (e) => { const q = e.getBoundingClientRect(), c = getComputedStyle(e); return q.width > 2 && q.height > 2 && c.visibility !== 'hidden' && +c.opacity > 0.05; }, velo = document.querySelector('.velo');
-  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas, #marco .luces, #marco .mision > *, #marco .tira .caja > *, #marco .lograda, #marco .desde')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno:not(.veredicto)') && (!velo || velo.contains(e)));
+  const piezas = [...document.querySelectorAll('#marco button, #marco h1, #marco h2, #marco .bolsa > *, #marco .donde, #marco .ficha-v > div, #marco .vs, #marco .marcador, #marco .palanca, #marco .ensena, #marco .veredicto, #marco .cuentas, #marco .luces, #marco .mision > *, #marco .tira .caja > *, #marco .lograda, #marco .desde, #marco .reloj, #marco .cambian, #marco .modo-g .lugar b, #marco .modo-g .cual > span, #marco .modo-g p, #marco .modo-g .sitios')].filter((e) => se_ve(e) && !e.matches('.toca, .contorno:not(.veredicto)') && (!velo || velo.contains(e)));
   const nombre = (e) => (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ').slice(0, 2).join('.') : e.tagName) + ' «' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 20) + '»', fallas = [];
   piezas.forEach((e, i) => {
     const a = e.getBoundingClientRect(); if ((a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) && !e.closest('.estantes, .via, .hoja-c, .cuadro, .tabla')) fallas.push('se sale: ' + nombre(e));
@@ -44,6 +45,12 @@ CHOQUES = """() => {
   return fallas; }"""
 
 
+def hora_larga():
+    """Una hora en la que los mapas de los tres modos tienen nombres largos y falta mucho para el cambio."""
+    js = "const T = await import('./src/nucleo/turnos.js'), { MAPAS } = await import('./src/nucleo/mapas.js'), t0 = Date.UTC(2027, 0, 2); let m = [0]; for (let i = 0; i < 2000; i++) { const t = t0 + i * T.HORAS * 36e5 + 31e3, n = ['faro', 'estrellas', 'ultimo'].reduce((a, k) => a + MAPAS[T.mapaDe(k, t)].nombre.length + MAPAS[T.mapaQueSigue(k, t)].nombre.length, 0); if (n > m[0]) m = [n, t]; } console.log(m[1]);"
+    return int(subprocess.run(['node', '--input-type=module', '-e', js], cwd=RAIZ, capture_output=True, text=True, check=True).stdout)
+
+
 class Servidor(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.gz': 'application/gzip', '.js': 'application/javascript'}
 
@@ -53,7 +60,7 @@ class Servidor(http.server.SimpleHTTPRequestHandler):
 
 def revisa(tarea):
     """Un tamaño completo, en su propio navegador."""
-    nom, url = tarea
+    nom, url, hora = tarea
     (w, h, corto, largo, izq, der, arr, aba), fallas, avisos = TAMANOS[nom], 0, []
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
@@ -63,6 +70,9 @@ def revisa(tarea):
             pg.on('pageerror', lambda e: errores.append(str(e)[:200]))
             cx.new_cdp_session(pg).send('Emulation.setSafeAreaInsetsOverride', {'insets': {'left': izq, 'right': der, 'top': arr, 'bottom': aba}})
             pg.add_init_script("localStorage['trazaluz.v1'] ??= JSON.stringify({ version: 1, nombre: 'Nova', personaje: 'coralia', monedas: 61, ajustes: { musica: false, efectos: false, vibracion: false } })")
+
+            if peor:
+                pg.add_init_script('(() => { const R = Date; window.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(%d); } static now() { return %d; } }; })()' % (hora, hora))
 
             def abre():
                 pg.goto(url) if pg.url == 'about:blank' else pg.reload()
@@ -145,9 +155,9 @@ def main():
     os.makedirs(SALIDA, exist_ok=True)
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Servidor, directory=os.path.join(RAIZ, 'dist')))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    url = f'http://127.0.0.1:{srv.server_port}/#prueba'
+    url, hora = f'http://127.0.0.1:{srv.server_port}/#prueba', hora_larga()
     with multiprocessing.get_context('spawn').Pool(max(1, min(4, (os.cpu_count() or 2) // 2))) as grupo:
-        for nom, n, avisos in grupo.imap_unordered(revisa, [(n, url) for n in TAMANOS if n.startswith(filtro)]):
+        for nom, n, avisos in grupo.imap_unordered(revisa, [(n, url, hora) for n in TAMANOS if n.startswith(filtro)]):
             total += n
             print(f'{nom}: ' + ('bien' if not n else f'{n} por revisar'), *avisos, sep='\n', flush=True)
     print(f'\n{total} cosas por revisar. Capturas en {SALIDA}')

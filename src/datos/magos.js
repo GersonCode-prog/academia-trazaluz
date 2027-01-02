@@ -46,7 +46,7 @@ export const MAGOS = {
 };
 export const ORDEN = Object.keys(MAGOS);
 
-// Los poderes especiales. 'figura' es el trazo que se dibuja para lanzarlo.
+// Los poderes especiales. 'figura' es su sello, el dibujo del botón.
 // apunta: 'linea' sale hacia donde apuntas, 'punto' cae en un lugar, 'propio' nace en ti.
 export const PODERES = {
   zarzas: { mago: 'bruno', nombre: 'Muro de zarzas', figura: 'cuadro', apunta: 'linea', alcance: 2, ancho: 4.8, dura: 4.6, dano: 300, texto: 'Un muro de plantas frena a los rivales y sus ataques. Tu equipo lo cruza.' },

@@ -4,6 +4,8 @@ Aquí se pasan el trabajo los cinco agentes de [EQUIPO.md](EQUIPO.md).
 
 ## Ronda de hoy
 
+**Después de esta ronda,** en la mañana del 2 de enero, Gerson probó el juego y pidió cambios que ya están publicados: mapas que rotan, poder al instante, rivales según copas y nivel, y fondos nuevos. Están en [ESTADO.md](ESTADO.md). Lo que aquí dice de dibujar poderes ya no aplica: la misión es «Lanza 5 poderes».
+
 Fecha: 2 de enero de 2027
 
 **Encargo:** Misiones de hoy
@@ -129,7 +131,8 @@ Formato: `- [ ] (grave, normal o leve) Qué pasa. Cómo repetirlo. Qué debería
 - Velocidad en 3D en celulares de gama media.
 - Que los dos pulgares lleguen cómodos a los controles.
 - Volumen de la música contra los efectos, y el sonido nuevo de «¡Misión lista!».
-- Si la dificultad se siente justa: aquí el 3D va tan lento que no se puede saber jugando.
+- Si la dificultad se siente justa. Gerson la sintió muy alta al empezar y ya se bajó (`npm run reto`); falta que diga cómo quedó.
+- Que los fondos nuevos no lo hagan más lento. Aquí cuestan lo mismo que los de antes.
 
 ## Para decidir con Gerson
 

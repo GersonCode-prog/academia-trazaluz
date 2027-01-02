@@ -2,7 +2,7 @@
 import { MAGOS, PODERES } from '../datos/magos.js';
 import { MISIONES } from '../datos/misiones.js';
 import { SKINS } from '../datos/skins.js';
-import { figuraSvg } from '../nucleo/trazos.js';
+import { figuraSvg } from '../datos/figuras.js';
 import { partida } from '../nucleo/guardado.js';
 import { puedeSubir } from '../nucleo/progreso.js';
 import { limpio, miles } from './marco.js';

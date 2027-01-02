@@ -33,16 +33,16 @@ export class Mundo {
     this.sigue = 1;
     this.magos = magos.map((m, i) => this.nuevoMago(m, i));
     this.modo = crearModo(modo || this.mapa.modo, this);
-    this.magos.forEach((m) => this.nace(m, true));
+    this.magos.forEach((m) => this.nace(m, true)); this.alReves = [...this.magos].reverse(); this.turno = 0;
   }
 
   nuevoMago(o, i) {
     const b = MAGOS[o.id];
-    const nivel = o.nivel || 1, f = porNivel(nivel);
-    const vida = Math.round(b.vida * f * (o.amuleto === 'roble' ? 1.08 : 1) * (this.mapa.modo === 'ultimo' ? 1.35 : 1));
+    const nivel = o.nivel || 1, f = porNivel(nivel) * (o.fuerza ?? 1); // fuerza y vigor: cuánto pega y cuánto aguanta un rival fácil
+    const vida = Math.round(b.vida * porNivel(nivel) * (o.vigor ?? 1) * (o.amuleto === 'roble' ? 1.08 : 1) * (this.mapa.modo === 'ultimo' ? 1.35 : 1));
     return {
       i, id: o.id, b, nombre: o.nombre || b.nombre, eq: o.equipo, nivel, f, poder: o.poder || b.poderes[0], amuleto: o.amuleto || 'ninguno', skin: o.skin || 'base',
-      jugador: !!o.jugador, destreza: o.destreza ?? 0.5, copas: o.copas || 0,
+      jugador: !!o.jugador, destreza: o.destreza ?? 0.5,
       x: 0, z: 0, mx: 0, mz: 0, kx: 0, kz: 0, mira: 0, r: b.radio, vida, max: vida, vivo: true, cargas: 3, especial: 0,
       espera: 0, bloqueo: 0, atrapado: 0, aturdido: 0, lento: 0, lentoK: 0, rapido: 0, rapidoK: 0, sigilo: 0, filo: 0, delatado: 0, escudo: 0, escudoT: 0, invul: 0,
       sinPelear: 0, latido: 0, haz: null, salto: null, aire: 0, renace: 0, enArbusto: false, llamas: 0, estrellas: 0, andando: 0,
@@ -50,6 +50,8 @@ export class Mundo {
     };
   }
 
+  // Un paso empieza un equipo y el siguiente el otro: así moverse primero no le ayuda a nadie.
+  enTurno(l = this.magos, r = this.alReves) { return this.turno++ & 1 ? r : l; }
   avisa(t, datos) { this.eventos.push({ t, ...datos }); }
   rival(a, b) { return a.eq !== b.eq; }
 
@@ -234,7 +236,7 @@ export class Mundo {
   }
 
   // ---------- Poderes especiales ----------
-  // precision: 0 a 1, según qué tan bien se dibujó el trazo.
+  // precision: 0 a 1. La tuya es siempre la misma; los bots torpes lanzan poderes más flojos.
   lanzar(m, dx, dz, lejos = 1, precision = 0.8) {
     if (!m.vivo || this.fin || m.especial < 1 || m.aturdido > 0 || m.salto) return false;
     const p = PODERES[m.poder], l = hip(dx, dz) || 1; dx /= l; dz /= l;
@@ -291,7 +293,7 @@ export class Mundo {
     this.t += dt;
     if (this.quieto > 0) { this.quieto -= dt; if (this.quieto <= 0) this.avisa('empieza', {}); return; }
     for (let i = 0; i < this.luego.length; i++) if (this.luego[i].en <= this.t) { const f = this.luego[i].f; this.luego.splice(i--, 1); if (!this.fin) f(); }
-    for (const m of this.magos) this.pasoMago(m, dt);
+    for (const m of this.enTurno()) this.pasoMago(m, dt);
     this.separa();
     for (const m of this.magos) if (m.vivo) { this.acomoda(m); m.enArbusto = this.celda(m.x, m.z) === ARBUSTO; }
     for (let i = this.tiros.length - 1; i >= 0; i--) if (this.pasoTiro(this.tiros[i], dt)) this.tiros.splice(i, 1);

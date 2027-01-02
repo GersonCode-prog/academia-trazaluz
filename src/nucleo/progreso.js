@@ -16,13 +16,13 @@ export const SEGURO = 30; // en el sobre número 30 sin mago nuevo, sale uno seg
 
 // Premios al juntar copas entre todos los magos.
 export const CAMINO = [
-  { en: 10, t: 'monedas', n: 60 }, { en: 20, t: 'mapa', id: 'invernadero' }, { en: 30, t: 'mago' }, { en: 45, t: 'sobre', n: 1 }, { en: 60, t: 'mapa', id: 'biblioteca' }, { en: 80, t: 'monedas', n: 120 }, { en: 100, t: 'comodin', n: 30 }, { en: 120, t: 'mago' }, { en: 150, t: 'mapa', id: 'faroles' }, { en: 180, t: 'sobre', n: 2 },
+  { en: 10, t: 'monedas', n: 60 }, { en: 20, t: 'monedas', n: 80 }, { en: 30, t: 'mago' }, { en: 45, t: 'sobre', n: 1 }, { en: 60, t: 'comodin', n: 20 }, { en: 80, t: 'monedas', n: 120 }, { en: 100, t: 'comodin', n: 30 }, { en: 120, t: 'mago' }, { en: 150, t: 'sobre', n: 1 }, { en: 180, t: 'sobre', n: 2 },
   { en: 220, t: 'monedas', n: 200 }, { en: 260, t: 'comodin', n: 50 }, { en: 300, t: 'mago' }, { en: 350, t: 'sobre', n: 2 }, { en: 400, t: 'monedas', n: 300 }, { en: 450, t: 'comodin', n: 60 }, { en: 500, t: 'mago' }, { en: 600, t: 'sobre', n: 3 }, { en: 700, t: 'mago' }, { en: 850, t: 'monedas', n: 500 }, { en: 1000, t: 'sobre', n: 5 },
   ...Array.from({ length: 20 }, (_, i) => ({ en: 1150 + i * 150, t: i % 3 === 2 ? 'comodin' : i % 3 ? 'monedas' : 'sobre', n: i % 3 === 2 ? 80 : i % 3 ? 250 : 2 })),
 ];
 
 export const magoNuevo = (id) => ({ n: 1, f: 0, c: 0, max: 0, p: [MAGOS[id].poderes[0]], usa: MAGOS[id].poderes[0], am: 'ninguno', skins: ['base'], skin: 'base' });
-export const partidaNueva = () => ({ version: 2, nombre: '', mago: null, monedas: 100, comodin: 0, magos: {}, modo: 'faro', mapas: ['terraza', 'muelle', 'niebla'], sobres: { dia: '', hechos: [], guardados: 0, sinMago: 0, abiertos: 0 }, misiones: sinMisiones(), camino: 0, cuenta: { batallas: 0, ganadas: 0, destacado: 0 }, vistos: {}, ajustes: { musica: true, efectos: true, vibracion: true, trazo: true, calidad: 'auto', temblor: 1, reducido: false } });
+export const partidaNueva = () => ({ version: 2, nombre: '', mago: null, monedas: 100, comodin: 0, magos: {}, modo: 'faro', sobres: { dia: '', hechos: [], guardados: 0, sinMago: 0, abiertos: 0 }, misiones: sinMisiones(), camino: 0, cuenta: { batallas: 0, ganadas: 0, destacado: 0, perdidas: 0 }, vistos: {}, ajustes: { musica: true, efectos: true, vibracion: true, calidad: 'auto', temblor: 1, reducido: false } });
 
 const num = (v, a, b, d = 0) => (Number.isFinite(v) ? Math.min(b, Math.max(a, Math.floor(v))) : d);
 // Revisa una partida guardada: lo que falte o esté roto vuelve a un valor sano.
@@ -33,7 +33,9 @@ export function revisar(g) {
     const m = g.magos?.[id]; if (!m) continue; const n = magoNuevo(id); n.n = num(m.n, 1, MAXIMO, 1); n.f = num(m.f, 0, 1e6); n.c = num(m.c, 0, 1e5); n.max = Math.max(n.c, num(m.max, 0, 1e5)); n.p = MAGOS[id].poderes.filter((x, i) => i === 0 || m.p?.includes(x)); n.usa = n.p.includes(m.usa) ? m.usa : n.p[0]; n.am = n.n >= NIVEL_AMULETO && ['prisa', 'roble', 'foco', 'aliento'].includes(m.am) ? m.am : 'ninguno';
     n.skins = Object.keys(SKINS[id]).filter((s) => s === 'base' || (s === 'maestra' ? n.n >= MAXIMO : m.skins?.includes(s))); n.skin = n.skins.includes(m.skin) ? m.skin : 'base'; p.magos[id] = n;
   }
-  p.mapas = [...new Set([...b.mapas, ...(Array.isArray(g.mapas) ? g.mapas : [])])].filter((x) => ['terraza', 'muelle', 'niebla', 'invernadero', 'biblioteca', 'faroles'].includes(x)); if (!p.magos[p.mago]) p.mago = ORDEN.find((i) => p.magos[i]) || null; if (!['faro', 'estrellas', 'ultimo'].includes(p.modo)) p.modo = 'faro';
+  // Antes algunos mapas se ganaban; ahora rotan todos. A quien ya los tenía se le dan, una sola vez, los premios que quedaron en su lugar.
+  const ganados = Array.isArray(g.mapas) ? g.mapas : []; if (ganados.includes('invernadero')) p.monedas += 80; if (ganados.includes('biblioteca')) p.comodin += 20; if (ganados.includes('faroles')) p.sobres.guardados = num(p.sobres.guardados, 0, 999) + 1;
+  delete p.mapas; delete p.ajustes.trazo; p.cuenta.perdidas = num(p.cuenta.perdidas, 0, 99); if (!p.magos[p.mago]) p.mago = ORDEN.find((i) => p.magos[i]) || null; if (!['faro', 'estrellas', 'ultimo'].includes(p.modo)) p.modo = 'faro';
   p.sobres.guardados = num(p.sobres.guardados, 0, 999); p.sobres.sinMago = num(p.sobres.sinMago, 0, SEGURO - 1); p.sobres.hechos = Array.isArray(p.sobres.hechos) ? p.sobres.hechos.filter((x) => SOBRES_DIA.some((s) => s.id === x)) : []; p.misiones = revisarMisiones(g.misiones, p.magos); return p;
 }
 // Quien ya jugaba la versión anterior conserva su nombre, su mago y sus monedas.
@@ -68,13 +70,11 @@ export function copasPor(modo, c, { gana, empate, lugar }) {
   if (empate) return 0; return gana ? (c < 60 ? 9 : c < 450 ? 8 : 6) : Math.max(-c, c < 60 ? 0 : c < 120 ? -2 : c < 200 ? -4 : c < 450 ? -6 : -8);
 }
 export function cobrarBatalla(p, id, modo, r, hoy = diaDe()) {
-  const m = p.magos[id], copas = copasPor(modo, m.c, r), buena = modo === 'ultimo' ? r.lugar <= 3 : r.gana; const monedas = (buena ? 22 : 9) + (r.destacado ? 6 : 0), fichas = (buena ? 5 : 2) + (r.destacado ? 1 : 0); m.c += copas; m.max = Math.max(m.max, m.c); m.f += fichas; p.monedas += monedas; p.cuenta.batallas++; if (buena) p.cuenta.ganadas++; if (r.destacado) p.cuenta.destacado++;
+  const m = p.magos[id], copas = copasPor(modo, m.c, r), buena = modo === 'ultimo' ? r.lugar <= 3 : r.gana; const monedas = (buena ? 22 : 9) + (r.destacado ? 6 : 0), fichas = (buena ? 5 : 2) + (r.destacado ? 1 : 0); m.c += copas; m.max = Math.max(m.max, m.c); m.f += fichas; p.monedas += monedas; p.cuenta.batallas++; if (buena) { p.cuenta.ganadas++; p.cuenta.perdidas = 0; } else if (!r.empate) p.cuenta.perdidas++; if (r.destacado) p.cuenta.destacado++;
   const sobres = []; if (ganarSobre(p, 'jugar', hoy)) sobres.push('jugar'); if (buena && ganarSobre(p, 'ganar', hoy)) sobres.push('ganar'); return { copas, monedas, fichas, buena, sobres };
 }
 export const caminoListo = (p) => p.camino < CAMINO.length && maxCopas(p) >= CAMINO[p.camino].en;
-export function cobrarCamino(p, elige) { if (!caminoListo(p)) return null; const c = { ...CAMINO[p.camino] }; if (c.t === 'mago') { const f = faltan(p); if (f.length && !f.includes(elige)) return { ...c, elige: f }; if (f.length) { p.magos[elige] = magoNuevo(elige); c.mago = elige; } else { p.comodin += 60; c.t = 'comodin'; c.n = 60; } } else if (c.t === 'monedas') p.monedas += c.n; else if (c.t === 'sobre') p.sobres.guardados += c.n; else if (c.t === 'comodin') p.comodin += c.n; else if (c.t === 'mapa' && !p.mapas.includes(c.id)) p.mapas.push(c.id); p.camino++; return c; }
+export function cobrarCamino(p, elige) { if (!caminoListo(p)) return null; const c = { ...CAMINO[p.camino] }; if (c.t === 'mago') { const f = faltan(p); if (f.length && !f.includes(elige)) return { ...c, elige: f }; if (f.length) { p.magos[elige] = magoNuevo(elige); c.mago = elige; } else { p.comodin += 60; c.t = 'comodin'; c.n = 60; } } else if (c.t === 'monedas') p.monedas += c.n; else if (c.t === 'sobre') p.sobres.guardados += c.n; else if (c.t === 'comodin') p.comodin += c.n; p.camino++; return c; }
 // Dos ofertas de fichas que cambian cada día.
 export function ofertas(p, hoy = diaDe()) { let s = [...hoy].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const mios = ORDEN.filter((i) => p.magos[i]); return [0, 1].map((i) => { s = (s * 1103515245 + 12345) >>> 0; const id = mios[(s >>> 8) % mios.length]; return { k: `${hoy}-${i}`, mago: id, n: i ? 50 : 20, precio: i ? 130 : 55 }; }); }
 export function comprarOferta(p, k, hoy = diaDe()) { const o = ofertas(p, hoy).find((x) => x.k === k); if (!o || p.vistos[k] || p.monedas < o.precio) return null; p.monedas -= o.precio; p.magos[o.mago].f += o.n; for (const v of Object.keys(p.vistos)) if (/^\d{4}-/.test(v) && !v.startsWith(hoy)) delete p.vistos[v]; p.vistos[k] = 1; return o; }
-// Qué tan listos salen los bots según las copas del mago que llevas.
-export const destrezaPor = (c) => Math.min(0.92, 0.16 + (0.76 * c) / (c + 190));

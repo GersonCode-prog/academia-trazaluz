@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test \"pruebas/*.test.js\"",
-    "balance": "node herramientas/balance.mjs"
+    "balance": "node herramientas/balance.mjs",
+    "reto": "node herramientas/reto.mjs"
   },
   "engines": {
     "node": ">=22.12"

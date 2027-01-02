@@ -56,5 +56,5 @@ export function cambiar(p, i) {
 }
 
 // ---------- Textos ----------
-export const textoMision = (m, conTrazo = true) => { const d = MISIONES[m.k]; return (!conTrazo && d.sinTrazo ? d.sinTrazo : d.texto).replace('(nombre)', MAGOS[m.mago]?.nombre || ''); };
+export const textoMision = (m) => MISIONES[m.k].texto.replace('(nombre)', MAGOS[m.mago]?.nombre || '');
 export const avanceMision = (m) => { const d = MISIONES[m.k]; return d.miles ? `${Math.floor(m.va / 1000)}/${d.meta / 1000} mil` : `${m.va}/${d.meta}`; };

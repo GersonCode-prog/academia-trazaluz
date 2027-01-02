@@ -18,7 +18,7 @@ const falta = () => { const m = Math.max(1, Math.ceil(faltaParaManana() / 6e4)),
 export const barraMision = (x, va = x.va) => `<span class="barra"><i style="width:${(va / MISIONES[x.k].meta) * 100}%"></i><b>${avanceMision({ ...x, va })}</b></span>`;
 
 function tarjeta(m, i, clase = '') {
-  const lista = cumplida(m); return `<div class="mision ${m.cobrada ? 'hecha' : lista ? 'lista' : ''} ${clase}" data-i="${i}">${dibujoMision(m)}<h2>${textoMision(m, partida.ajustes.trazo)}</h2>${barraMision(m)}<span class="paga">${ico('moneda')}${PAGO_MISION}</span>${m.cobrada ? '<strong>¡Hecha!</strong>' : lista ? '<button class="banderin chico" data-cobra data-mudo="1"><span>Cobrar</span></button>' : '<button class="banderin chico mar" data-va><span>Ir</span></button>'}${puedeCambiar(partida, i) ? `<button class="cambia" aria-label="Cambiar esta misión">${svg.cambia}</button>` : ''}</div>`;
+  const lista = cumplida(m); return `<div class="mision ${m.cobrada ? 'hecha' : lista ? 'lista' : ''} ${clase}" data-i="${i}">${dibujoMision(m)}<h2>${textoMision(m)}</h2>${barraMision(m)}<span class="paga">${ico('moneda')}${PAGO_MISION}</span>${m.cobrada ? '<strong>¡Hecha!</strong>' : lista ? '<button class="banderin chico" data-cobra data-mudo="1"><span>Cobrar</span></button>' : '<button class="banderin chico mar" data-va><span>Ir</span></button>'}${puedeCambiar(partida, i) ? `<button class="cambia" aria-label="Cambiar esta misión">${svg.cambia}</button>` : ''}</div>`;
 }
 let reloj;
 export function pantallaMisiones(app, nueva = -1) {

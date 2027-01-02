@@ -29,7 +29,7 @@ export function despertar() {
   if (document.hidden) return; if (!ctx) crear(); if (!ctx) return; if (ctx.state === 'running') { trabado = 0; return; }
   canal(); ctx.resume().catch(() => {}); // también el estado «interrupted» del iPhone, al volver de otra app o de una llamada
   const ya = performance.now(); if (!trabado) trabado = ya; else if (ya - trabado > 3000) { // si los toques no lo despiertan, se arma de nuevo
-    trabado = 0; try { ctx.close().catch(() => {}); } catch { /* ya estaba cerrado */ } ctx = null; voz = null; son = null; crear(); ctx?.resume().catch(() => {});
+    trabado = 0; try { ctx.close().catch(() => {}); } catch { /* ya estaba cerrado */ } ctx = null; son = null; crear(); ctx?.resume().catch(() => {});
   }
 }
 export function aplicarAjustes(a) { ajustes = a; if (!ctx) return; canal(); busE.gain.setTargetAtTime(a.efectos ? 1.5 : 0, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(a.musica ? 1 : 0, ctx.currentTime, 0.08); }
@@ -71,14 +71,6 @@ const ultimo = {}, GRANDES = new Set(['poder', 'estalla', 'geiser', 'marea', 'fo
 export function suena(n, { vol = 1, pan = 0 } = {}, ...a) {
   if (!ctx || ctx.state !== 'running' || !ajustes.efectos || !S[n]) return; const t = ctx.currentTime; if (t - (ultimo[n] ?? -1) < 0.045) return; ultimo[n] = t; V = vol * (NIVEL[n] ?? 1); L = null; if (GRANDES.has(n)) { const g = cede.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.02); g.setTargetAtTime(1, t + 0.45, 0.25); } if (pan && ctx.createStereoPanner) { L = ctx.createStereoPanner(); L.pan.value = pan; } S[n](...a); V = 1; L = null;
 }
-// El sonido continuo mientras se dibuja un trazo.
-let voz = null;
-export const trazo = {
-  inicia() { if (!ctx || voz || !ajustes.efectos) return; const g = ctx.createGain(), f = ctx.createBiquadFilter(), a = ctx.createOscillator(), b = ctx.createOscillator(), s = ctx.createGain(); g.gain.value = 0.0001; f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 2.2; a.type = 'triangle'; a.frequency.value = nota(69); b.frequency.value = nota(81.06); a.connect(f); b.connect(f); f.connect(g).connect(busE); s.gain.value = 0.5; g.connect(s).connect(eco); a.start(); b.start(); voz = { a, b, f, g }; },
-  mueve(alto, rapidez) { if (!voz) return; const e = [57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81], m = e[Math.max(0, Math.min(10, Math.round(alto * 10)))], t = ctx.currentTime; voz.a.frequency.setTargetAtTime(nota(m), t, 0.03); voz.b.frequency.setTargetAtTime(nota(m + 12.06), t, 0.03); voz.f.frequency.setTargetAtTime(700 + rapidez * 2200, t, 0.05); voz.g.gain.setTargetAtTime(0.06 + rapidez * 0.18, t, 0.04); },
-  termina() { if (!voz) return; const v = voz; voz = null; const t = ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.05); v.a.stop(t + 0.4); v.b.stop(t + 0.4); },
-};
-
 // ---------- Música ----------
 const DE = { inicio: 'faro', batalla: 'vela' }, FUERZA = { inicio: 0.85, batalla: 0.64 }, V2 = typeof __MODELOS__ === 'string' ? __MODELOS__ : '';
 const bajadas = new Map(), abiertas = new Map(), listas = new Map();

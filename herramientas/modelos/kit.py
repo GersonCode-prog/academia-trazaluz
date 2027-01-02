@@ -86,7 +86,8 @@ class Modelo:
         b = o.modifiers.new('b', 'BEVEL'); b.width = bis; b.segments = seg; o.modifiers.new('w', 'WEIGHTED_NORMAL'); return junto(o, s.H(h))
     def lamina(s, fn, nu, nv, mat, h, grosor=.03, cerrar=False, imp=1):
         "superficie fn(u,v) con grosor: telas, hojas, capas"
-        cu = nu if cerrar else nu+1; V = [fn(i/nu, j/nv) for j in range(nv+1) for i in range(cu)]; F = [(j*cu+i, j*cu+(i+1) % cu, (j+1)*cu+(i+1) % cu, (j+1)*cu+i) for j in range(nv) for i in range(nu)]
+        cu = nu if cerrar else nu+1; V = [fn(i/nu, j/nv) for j in range(nv+1) for i in range(cu)]; V = [(x+2e-5*S(k*12.9), y+2e-5*S(k*7.3), z+2e-5*S(k*4.1)) for k, (x, y, z) in enumerate(V)];  # sin esto, las puntas que se cierran en un solo punto rompen el grosor
+        F = [(j*cu+i, j*cu+(i+1) % cu, (j+1)*cu+(i+1) % cu, (j+1)*cu+i) for j in range(nv) for i in range(nu)]
         me = bpy.data.meshes.new('lamina'); me.from_pydata(V, [], F); lisa(me); o = enlazar(bpy.data.objects.new('lamina', me)); me.materials.append(s.M[mat]); o['imp'] = imp
         if grosor: q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = grosor; q.offset = 0; b = o.modifiers.new('b', 'BEVEL'); b.width = grosor*.38; b.segments = 2; b.limit_method = 'ANGLE'
         return junto(o, s.H(h))

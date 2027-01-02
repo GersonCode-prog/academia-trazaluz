@@ -25,7 +25,7 @@ Lo decide Gerson, y se anota en "Para decidir con Gerson" de `PENDIENTES.md`:
 
 - Jugar en línea, cuentas, servidores, pagos, anuncios o cualquier servicio de afuera.
 - Quitar o cambiar de nombre magos, modos o mapas que ya existen.
-- Cambiar lo que él definió: copas por mago que se suman, tres sobres al día que pueden salir sin mago, niveles del 1 al 10 y una skin distinta en el 10.
+- Cambiar lo que él definió: copas por mago que se suman, tres sobres al día que pueden salir sin mago, niveles del 1 al 10 y una skin distinta en el 10; mapas de estilos distintos que cambian cada pocas horas, poder que se lanza al instante y rivales que se ponen más difíciles según las copas y el nivel.
 - Cambiar el estilo del juego o la forma de controlarlo.
 - Cualquier cosa que le quite a un jugador algo que ya ganó.
 
