@@ -60,9 +60,9 @@ export class Batalla {
 
   mueveCamara(dt) {
     const e = this.magos.get(this.yo), y = this.yo; let x = e.x, z = e.z; if (this.sigue) { x = this.sigue.x; z = this.sigue.z; } if (this.apunta) { x += this.apunta.x * 1.5; z += this.apunta.z * 1.1; } else if (y.vivo) { x += y.mx * 0.5; z += y.mz * 0.4; }
-    const { W, H } = this.w.mapa; x = tope(x, 5.4, W - 5.4); z = tope(z, 4.2, H - 3.6); const k = 1 - Math.exp(-(this.corta ? 30 : 5.5) * dt); this.mira.x += (x - this.mira.x) * k; this.mira.z += (z - this.mira.z) * k; this.corta = false;
-    this.entra = Math.min(1, this.entra + dt / 1.5); const i = 1 - (1 - this.entra) ** 3; this.zoom = (this.zoom ?? 1) + ((this.metaZoom ?? 1) - (this.zoom ?? 1)) * (1 - Math.exp(-7 * dt)); const d = this.lejos * (1.5 - 0.5 * i) * this.zoom, ang = ((68 - 17 * i) * Math.PI) / 180;
-    this.tt += dt * 31; this.temblor = Math.max(0, this.temblor - dt * 1.5); const s = this.temblor ** 2 * 0.55, tx = s * Math.sin(this.tt * 1.7) * 0.8, tz = s * Math.sin(this.tt * 2.3); this.camara.position.set(this.mira.x + tx, Math.sin(ang) * d, this.mira.z + Math.cos(ang) * d + tz); this.camara.up.set(s * 0.05 * Math.sin(this.tt), 1, 0); this.camara.lookAt(this.mira.x + tx, 0.5, this.mira.z + tz);
+    const { W, H } = this.w.mapa; if (!this.solo) { x = tope(x, 5.4, W - 5.4); z = tope(z, 4.2, H - 3.6); } const k = 1 - Math.exp(-(this.corta ? 30 : 5.5) * dt); this.mira.x += (x - this.mira.x) * k; this.mira.z += (z - this.mira.z) * k; this.corta = false;
+    this.entra = Math.min(1, this.entra + dt / 1.5); const i = 1 - (1 - this.entra) ** 3; this.zoom = (this.zoom ?? 1) + ((this.metaZoom ?? 1) - (this.zoom ?? 1)) * (1 - Math.exp(-7 * dt)); const d = this.lejos * (1.5 - 0.5 * i) * this.zoom, ang = (((this.baja = (this.baja ?? 51) + ((this.solo ? 30 : 51) - (this.baja ?? 51)) * (1 - Math.exp(-5 * dt))) + 17 * (1 - i)) * Math.PI) / 180;
+    this.tt += dt * 31; this.temblor = Math.max(0, this.temblor - dt * 1.5); const s = this.temblor ** 2 * 0.55, tx = s * Math.sin(this.tt * 1.7) * 0.8, tz = s * Math.sin(this.tt * 2.3); this.camara.position.set(this.mira.x + tx, Math.sin(ang) * d, this.mira.z + Math.cos(ang) * d + tz); this.camara.up.set(s * 0.05 * Math.sin(this.tt), 1, 0); this.camara.lookAt(this.mira.x + tx, 0.5 + (51 - this.baja) * 0.018, this.mira.z + tz);
     this.sol.target.position.set(this.mira.x, 0, this.mira.z); this.sol.position.copy(this.sol.target.position).add(this.dir);
   }
 
