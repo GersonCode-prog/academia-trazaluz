@@ -96,7 +96,7 @@ def revisa(tarea):
             pg.wait_for_selector('.hud', timeout=60000)
             pg.wait_for_timeout(4500)
             mira('batalla')
-            for _ in range(40):  # termina la batalla y espera los resultados
+            for _ in range(90):  # termina la batalla y espera los resultados; sin tarjeta gráfica puede tardar
                 pg.evaluate("() => { const w = __app.juego?.w; if (!w || w.fin) return; if (w.modo.puntos) { w.modo.puntos[0] = 44.9; w.modo.duenio = 0; w.modo.quedan = 0.3; } else { for (const m of w.magos) if (!m.jugador) { m.vida = 0; m.vivo = false; m.lugar ??= 8; } w.magos[0].lugar = 1; w.modo.termina(w.magos[0].eq); } }")
                 pg.wait_for_timeout(1000)
                 if pg.query_selector('.cuentas'):
