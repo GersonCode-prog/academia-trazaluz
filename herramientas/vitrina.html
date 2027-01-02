@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#f0c38a;overflow:hidden}canvas{display:block}</style></head><body><script type="module">
+import * as T from 'three'; import { crearMago } from '../src/vista/mago3d.js'; import { cargarMalla, paletaObjetos } from '../src/vista/modelos.js'; import { pintar, TEMAS, comun } from '../src/vista/pintura.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight; const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setSize(W, H); document.body.append(r.domElement); r.shadowMap.enabled = true;
+const tm = TEMAS[q.get('tema') || 'alba'], s = new T.Scene(); const arriba = q.get('camara') === 'arriba';
+const c = new T.PerspectiveCamera(arriba ? 30 : 22, W / H, .1, 100); if (arriba) c.position.set(0, 11.2, 8.2); else c.position.set(0, 2.1, 12.5); c.lookAt(0, arriba ? .3 : 1.0, 0);
+const d = new T.DirectionalLight(tm.sol, tm.fsol); d.position.set(...tm.dir); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 40 }); d.shadow.bias = -.0006; d.shadow.normalBias = .03; s.add(d, new T.HemisphereLight(tm.arriba, tm.abajo, tm.fcielo * 1.0)); comun.uRim.value.set(tm.rim);
+const p = new T.Mesh(new T.PlaneGeometry(40, 40), new T.MeshLambertMaterial({ color: tm.piso[0] })); p.rotation.x = -Math.PI / 2; p.receiveShadow = true; s.add(p);
+const ids = (q.get('m') || 'bruno,tadeo,nima,coralia,fanal,lua').split(','), sk = q.get('skin') || 'base', an = q.get('a'), tt = +(q.get('t') || 0); const L = [];
+for (let i = 0; i < ids.length; i++) { const m = await crearMago(ids[i], sk, q.get('cal') || 'alto'); m.raiz.position.set((i - (ids.length - 1) / 2) * 1.62, 0, 0); m.raiz.rotation.y = +(q.get('gira') ?? -.25); if (q.get('modo')) m.ponModo(q.get('modo')); s.add(m.raiz); L.push(m); for (let k = 0; k < 90; k++) m.animar(1 / 60, { vel: +(q.get('vel') || 0) }); if (an) { m.hacer(an); for (let k = 0; k < tt * 60; k++) m.animar(1 / 60, {}); } }
+const ob = q.get('o') ? q.get('o').split(',') : []; for (let i = 0; i < ob.length; i++) { const g = await cargarMalla('o-' + ob[i]); const mt = pintar(await paletaObjetos(g.mats, tm.paleta), 'objeto'); const o = new T.InstancedMesh(g.geo, mt, 1); o.setMatrixAt(0, new T.Matrix4().makeTranslation((i - (ob.length - 1) / 2) * 1.35, 0, ids[0] ? 2.2 : 0)); o.castShadow = o.receiveShadow = true; s.add(o); }
+r.render(s, c); window.tris = r.info.render.triangles; window.listo = true;
+</script></body></html>

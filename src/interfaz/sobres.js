@@ -1,0 +1,26 @@
+// Los sobres del día y el momento de abrirlos.
+import { MAGOS, PODERES } from '../datos/magos.js';
+import * as P from '../nucleo/progreso.js';
+import { partida, guardar } from '../nucleo/guardado.js';
+import { suena, vibrar } from '../sonido/sonido.js';
+import { $, $$ } from './marco.js';
+import { bolsa, figura, ico, img, nombreSkin, tope } from './piezas.js';
+
+export function pantallaSobres(app) {
+  const p = partida, hechos = p.sobres.dia === P.diaDe() ? p.sobres.hechos : [], n = p.sobres.guardados, quedan = P.SEGURO - p.sobres.sinMago, todos = !P.faltan(p).length;
+  $('#capa').innerHTML = `<section class="pantalla fondo sobres">${tope('Sobres mágicos')}${bolsa()}<div class="hoy-tres">${P.SOBRES_DIA.map((s) => { const ya = hechos.includes(s.id); return `<div class="dia entra ${ya ? 'si' : 'no'}">${img('i-sobre', '')}<b>${s.texto}</b><small>${ya ? '¡Ganado!' : 'Sobre pendiente'}</small></div>`; }).join('')}</div>
+    <div class="lado-s"><div class="prob"><h3>La sorpresa de cada sobre</h3><ul>${P.SORPRESAS.map((s) => `<li><span>${s.nombre}</span><b>${s.p}%</b></li>`).join('')}</ul><p>${todos ? 'Ya tienes a todos los magos: si sale uno, son 60 comodines.' : quedan === 1 ? '¡El próximo sobre trae un mago nuevo seguro!' : `Mago nuevo seguro en ${quedan} sobres o menos.`} Lo repetido se vuelve fichas.</p></div><div class="tengo"><strong>${n ? `Tienes ${n} ${n === 1 ? 'sobre' : 'sobres'}` : 'No tienes sobres listos'}</strong><button class="banderin" id="b-abrir"${n ? '' : ' disabled'}><span>Abrir sobre</span></button></div></div></section>`; app.ocultarInicio(); $('#b-abrir').addEventListener('click', () => abrir(app));
+}
+const arte = (c) => ({
+  fichas: () => [`${ico('ficha')}${img(c.mago, 'mini')}`, `${c.n} fichas`, c.repetido ? 'Repetido: se volvió fichas' : `de ${MAGOS[c.mago].nombre}`, MAGOS[c.mago].color], monedas: () => [ico('moneda'), `${c.n} monedas`, '', '#d98a2c'], comodin: () => [ico('comodin'), `${c.n} comodines`, 'Sirven para cualquier mago', '#d8604a'],
+  poder: () => [`${figura(PODERES[c.poder].figura, '')}${img(c.mago, 'mini')}`, PODERES[c.poder].nombre, `Poder nuevo de ${MAGOS[c.mago].nombre}`, MAGOS[c.mago].hondo], ropa: () => [img(`${c.mago}-${c.skin}`, ''), nombreSkin(c.mago, c.skin), `Ropa de ${MAGOS[c.mago].nombre}`, MAGOS[c.mago].color], mago: () => [img(c.mago, ''), MAGOS[c.mago].nombre, '¡Mago nuevo!', MAGOS[c.mago].color],
+}[c.t]());
+export function abrir(app) {
+  const cartas = P.abrirSobre(partida); if (!cartas) return; guardar(); const rara = cartas[2].nuevo, v = document.createElement('div'); v.className = 'abre'; if (cartas[2].t === 'mago') { v.style.setProperty('--r1', '#ffe27a'); v.style.setProperty('--r2', '#d8572c'); } v.innerHTML = `<div class="rayos"></div><button class="carta-s" data-mudo="1" aria-label="Abrir el sobre">${img('i-sobre', '')}</button><p class="pista">Toca el sobre</p>`; $('#capa').append(v); const s = $('.carta-s', v); let n = 0, libre = true;
+  s.addEventListener('click', () => {
+    if (!libre) return; n++; s.classList.remove('tiembla', 'listo'); void s.offsetWidth; s.classList.add('tiembla'); suena('sobre'); vibrar(15); if (n < 3) { s.style.scale = 1 + n * 0.07; $('.pista', v).textContent = n === 1 ? '¡Otra vez!' : '¡Una más!'; if (n === 2) setTimeout(() => s.classList.add('listo'), 300); return; }
+    libre = false; suena('sobreAbre'); vibrar([20, 40, 60]); $('img', s).src = './imagenes/i-sobreabierto.webp'; v.classList.add('abierto'); const d = document.createElement('div'); d.className = 'destello'; v.append(d); setTimeout(() => d.remove(), 600);
+    setTimeout(() => { s.remove(); $('.pista', v).textContent = 'Toca las cartas'; const c = document.createElement('div'); c.className = 'premios'; c.innerHTML = cartas.map((q, i) => { const [a, t, x, co] = arte(q); return `<button class="naipe entra${i === 2 && rara ? ' raro' : ''}" data-mudo="1" style="--cm:${co};animation-delay:${i * 0.1}s" aria-label="Carta ${i + 1}"><span class="gira"><span class="cara-n"><span class="arte">${a}</span><span class="txt">${t}<small>${x}</small></span></span><span class="dorso"><svg viewBox="0 0 100 100"><path d="M50 14 88 84 12 84Z"/></svg></span></span></button>`; }).join(''); v.append(c); let vistas = 0;
+      $$('.naipe', c).forEach((b, i) => b.addEventListener('click', () => { if (b.classList.contains('ver')) return; b.classList.add('ver'); const q = cartas[i]; suena(q.t === 'mago' ? 'mago' : q.nuevo ? 'cartaRara' : 'carta'); vibrar(q.nuevo ? [20, 30, 80] : 12); if (++vistas === 3) { $('.pista', v).remove(); const f = document.createElement('div'); f.className = 'fin-s'; f.innerHTML = `<button class="banderin claro" data-listo><span>Listo</span></button>${partida.sobres.guardados ? `<button class="banderin" data-otro><span>Abrir otro (${partida.sobres.guardados})</span></button>` : ''}`; setTimeout(() => { v.append(f); $('[data-listo]', f).addEventListener('click', () => { const m = cartas.find((x) => x.t === 'mago'); if (m) { partida.mago = m.mago; guardar(); app.irInicio(); app.inicio3d.festeja(); } else pantallaSobres(app); }); $('[data-otro]', f)?.addEventListener('click', () => { v.remove(); abrir(app); }); }, 420); } })); }, 620);
+  }); s.focus({ preventScroll: true });
+}

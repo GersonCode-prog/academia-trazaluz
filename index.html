@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Academia Trazaluz</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="description" content="Juego de magia para celular: dibuja trazos de luz y defiende el faro.">
-<meta name="theme-color" content="#0b2a2e">
+<meta name="description" content="Batallas de magos sobre un mar de nubes: junta copas, abre sobres y dibuja tus poderes con el dedo.">
+<meta name="theme-color" content="#2a1436">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,12 +15,10 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <style>
   /* Lo mínimo para que se vea algo antes de que cargue el juego. */
-  html,body{margin:0;height:100%;background:#0b2a2e;color:#fff3e1;overflow:hidden;overscroll-behavior:none}
-  #marco{position:relative;height:100vh;height:100svh;width:min(100vw,calc(100vh*720/1180));width:min(100vw,calc(100svh*720/1180));margin:0 auto;overflow:hidden;container-type:size;background:linear-gradient(#c93f3a,#ee6a43 30%,#f9a76c 62%,#ffe0b0)}
-  #lienzo,#capa{position:absolute;inset:0}
-  #espera{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;font:700 17px/1.3 system-ui,sans-serif;color:#3a1220}
-  #espera svg{width:96px;height:96px}
-  #espera path{fill:none;stroke:#fff7c9;stroke-width:7;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:300;animation:traza 1.6s ease-in-out infinite}
+  html,body{margin:0;height:100%;background:#2a1436;color:#fff3dc;overflow:hidden;overscroll-behavior:none}
+  #espera{position:absolute;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:16px;font:700 16px/1.3 system-ui,sans-serif;background:#2a1436;transition:opacity .4s}
+  #espera svg{width:84px;height:84px}
+  #espera path{fill:none;stroke:#ffe14a;stroke-width:7;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:300;animation:traza 1.5s ease-in-out infinite}
   @keyframes traza{0%{stroke-dashoffset:300}60%,100%{stroke-dashoffset:0}}
 </style>
 </head>
@@ -28,7 +26,7 @@
 <main id="marco">
   <div id="lienzo"></div>
   <div id="capa"></div>
-  <div id="espera"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14 88 84 12 84Z"/></svg><span id="avance">Encendiendo el faro</span></div>
+  <div id="espera"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14 88 84 12 84Z"/></svg><span id="avance" role="status">Encendiendo el faro</span></div>
 </main>
 <noscript>Este juego necesita JavaScript.</noscript>
 <script type="module" src="./src/main.js"></script>
