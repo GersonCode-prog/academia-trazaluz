@@ -21,7 +21,7 @@ const app = {
   calidad(c) { app.motor.calidad = c; app.motor.escala = 1; app.motor.ajusta(); },
 };
 async function arranca() {
-  cargar(); conectar(app); app.motor = new Motor($('#lienzo'), partida.ajustes.calidad); const mide = () => medir((w, h) => app.motor.tamano(w, h)); mide(); let t; window.addEventListener('resize', () => { mide(); clearTimeout(t); t = setTimeout(mide, 250); }); window.addEventListener('orientationchange', () => setTimeout(mide, 300));
+  cargar(); conectar(app); const mide = () => medir((w, h) => app.motor?.tamano(w, h)); mide(); app.motor = new Motor($('#lienzo'), partida.ajustes.calidad); mide(); let t; window.addEventListener('resize', () => { mide(); clearTimeout(t); t = setTimeout(mide, 250); }); window.addEventListener('orientationchange', () => setTimeout(mide, 300));
   for (const e of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(e, despertar, { passive: true }); document.addEventListener('gesturestart', (e) => e.preventDefault()); document.addEventListener('dblclick', (e) => e.preventDefault()); aplicarAjustes(partida.ajustes);
   const letras = Promise.all(["20px 'Dela Gothic One'", "700 16px 'Zen Maru Gothic'"].map((f) => document.fonts.load(f))).catch(() => {}); app.inicio3d = new Inicio3D(app.motor); await Promise.all([app.inicio3d.prepara(), letras, partida.mago ? app.inicio3d.poner(partida.mago, partida.magos[partida.mago].skin, true) : null]);
   if (partida.mago && partida.nombre && ganarSobre(partida, 'entrar')) guardar(); musica('inicio'); if (partida.mago && partida.nombre) inicio(); else nuevo(); const e = $('#espera'); e.style.opacity = 0; setTimeout(() => e.remove(), 420);
@@ -29,6 +29,11 @@ async function arranca() {
   // Si cambió el día con el juego abierto, aparece el sobre nuevo al volver.
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !app.juego && partida.mago && ganarSobre(partida, 'entrar')) { guardar(); inicio(); } }); window.addEventListener('partida', () => { if (!app.juego && partida.mago) inicio(); });
   const aviso = document.createElement('div'); aviso.id = 'aviso'; aviso.setAttribute('role', 'status'); $('#marco').append(aviso); if (import.meta.env.DEV || location.hash === '#prueba') window.__app = app; window.__listo = true;
-  if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && import.meta.env.PROD && window.top === window) {
+    // Con el juego ya abierto, los modelos y dibujos se guardan de fondo para poder jugar sin internet.
+    const sw = navigator.serviceWorker; let g; const guarda = () => { clearTimeout(g); g = setTimeout(() => { if (!navigator.connection?.saveData) sw.controller?.postMessage('guardar'); }, 4000); };
+    sw.addEventListener('controllerchange', guarda); sw.register('./sw.js').then((r) => { guarda(); return r.update(); }).catch(() => {});
+  }
 }
-arranca().catch((e) => { console.error(e); const a = $('#avance'); if (a) a.textContent = 'No se pudo abrir el juego. Recarga la página.'; });
+const hay3D = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
+arranca().catch((e) => { console.error(e); const a = $('#avance'); if (!a) return; $('#espera').classList.add('mal'); a.textContent = hay3D() ? 'No se pudo abrir el juego. Revisa tu conexión y recarga la página.' : 'Este navegador no tiene activado el 3D que usa el juego. Actualízalo o prueba con Chrome o Safari.'; });

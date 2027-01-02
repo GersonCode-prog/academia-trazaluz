@@ -6,10 +6,10 @@ import { crearPaleta } from './pintura.js';
 const guardado = new Map();
 const unaVez = (k, f) => { if (!guardado.has(k)) { const p = f(); p.catch(() => guardado.delete(k)); guardado.set(k, p); } return guardado.get(k); };
 export const RUTA = './modelos/';
-const TEXTO = import.meta.env?.VITE_MODELOS === 'json';
+const TEXTO = import.meta.env?.VITE_MODELOS === 'json', V = typeof __MODELOS__ === 'string' && !TEXTO ? `?v=${__MODELOS__}` : '';
 
 export const cargarMalla = (nombre) => unaVez(nombre, async () => {
-  const r = await fetch(TEXTO ? `./mallas/${nombre}.json` : `${RUTA}${nombre}.bin.gz`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`);
+  const r = await fetch(TEXTO ? `./mallas/${nombre}.json` : `${RUTA}${nombre}.bin.gz${V}`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`);
   let b = TEXTO ? Uint8Array.from(atob(await r.json()), (c) => c.charCodeAt(0)) : new Uint8Array(await r.arrayBuffer()); if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b); // hay servidores que ya lo entregan abierto
   const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), largo = new DataView(buf).getUint32(4, true); const c = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, largo)));
   let p = 8 + largo; const n = c.v, q = new Int16Array(buf, p, n * 3), pos = new Float32Array(n * 3); for (let i = 0; i < pos.length; i++) pos[i] = (q[i] / 32767) * c.esc;
@@ -20,7 +20,7 @@ export const cargarMalla = (nombre) => unaVez(nombre, async () => {
   if (c.huesos.length > 1) { g.setAttribute('skinIndex', new T.BufferAttribute(hue, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(pes, 4, true)); }
   g.computeBoundingSphere(); g.userData.guardada = true; return { geo: g, huesos: c.huesos, mats: c.mats };
 });
-export const cargarTonos = (nombre) => unaVez(`t-${nombre}`, async () => { const r = await fetch(`${RUTA}${nombre}.json`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`); return r.json(); });
+export const cargarTonos = (nombre) => unaVez(`t-${nombre}`, async () => { const r = await fetch(`${RUTA}${nombre}.json${V}`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`); return r.json(); });
 
 // La paleta de un objeto con los cambios de color del escenario.
 export async function paletaObjetos(mats, cambios = {}) {
