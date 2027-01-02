@@ -12,12 +12,16 @@ Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUI
 6. Nada se compra con dinero real. Los sobres se ganan jugando y sus probabilidades se muestran.
 7. Si no quedan turnos sin marcar, no hacer cambios.
 
-## Propuestas, por confirmar con Gerson
+## Turnos aprobados
 
-Ninguna está aprobada todavía.
+Ninguno por ahora. Si no hay turnos aquí, no se cambia el juego.
 
-- [ ] Ajustes después de jugarlo en teléfonos de verdad: velocidad, tamaño de los controles y dificultad.
-- [ ] Animales que acompañan al mago y varitas distintas, como en el mercado anterior.
-- [ ] Misiones del día.
-- [ ] Más magos y más mapas.
-- [ ] Jugar con amigos en línea. Necesita un servidor para batallas en tiempo real.
+## Ideas, por confirmar con Gerson
+
+Ninguna está aprobada: no se programan hasta que él lo diga.
+
+- Ajustes después de jugarlo en teléfonos de verdad: velocidad, tamaño de los controles y dificultad.
+- Animales que acompañan al mago y varitas distintas, como en el mercado anterior.
+- Misiones del día.
+- Más magos y más mapas.
+- Jugar con amigos en línea. Necesita un servidor para batallas en tiempo real.

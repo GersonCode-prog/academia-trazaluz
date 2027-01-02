@@ -16,7 +16,7 @@ Cuatro agentes trabajan cada madrugada en **tres rondas**. En cada ronda se prog
 
 ## En qué se enfoca el equipo
 
-Personajes con distintas ropas, monedas, hechizos, varitas y PvP, con el estilo 2D que ya tiene el juego. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿es un diseño que no se ha visto en otro juego?, ¿dan ganas de conseguir lo siguiente?, ¿gana quien dibuja mejor?
+Batallas de magos en 3D con poder propio, copas por mago, sobres y niveles del 1 al 10. Al revisar, probar o proponer, preguntarse siempre: ¿se ve genial?, ¿es un diseño que no se ha visto en otro juego?, ¿dan ganas de jugar otra?
 
 ## Para que las rondas no se encimen
 
