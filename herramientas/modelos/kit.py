@@ -3,6 +3,7 @@ Con el mismo modelo se hacen dos cosas: la malla liviana que usa el juego (expor
 y las imagenes de presentacion (fotografiar). Se corre con Python y el paquete bpy."""
 import bpy, bmesh, math, gzip, json, os, random
 import numpy as np
+from empaque import empaca
 from mathutils import Vector as V3, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 S, C, PI = math.sin, math.cos, math.pi
@@ -148,6 +149,7 @@ def exportar(mod, archivo, presupuesto, rayos=28, solo=None, estatico=False):
             clave = np.concatenate([tri.reshape(-1, 1), np.round(cn*24).astype(np.int32)], 1); u, pri, inv = np.unique(clave, axis=0, return_index=True, return_inverse=True); orig = tri.reshape(-1)[pri]; wc = wc[orig]; alt = alt[orig]; vn = cn[pri]; tri = inv.reshape(-1, 3)
         else:
             vn = np.zeros_like(wc); [np.add.at(vn, tri[:, k], fn) for k in range(3)]; vn /= np.linalg.norm(vn, axis=1, keepdims=True)+1e-12
+        vn[np.linalg.norm(vn, axis=1) < .5] = (0, 0, 1)   # puntas donde todo se junta en un punto
         nv = len(wc); kur = np.zeros(nv); cta = np.zeros(nv)
         for a_, b_ in ((0, 1), (1, 2), (2, 0), (1, 0), (2, 1), (0, 2)):
             e = wc[tri[:, b_]]-wc[tri[:, a_]]; l = np.linalg.norm(e, axis=1)+1e-6; np.add.at(kur, tri[:, a_], -2*np.einsum('ij,ij->i', vn[tri[:, a_]], e)/(l*l)); np.add.at(cta, tri[:, a_], 1)
@@ -167,11 +169,9 @@ def exportar(mod, archivo, presupuesto, rayos=28, solo=None, estatico=False):
     huesos = []
     for n in mod.orden:
         b = mod.huesos[n]; l = b.location; huesos.append(dict(n=n, padre=mod.orden.index(b.parent['hueso']) if b.parent else -1, p=[round(l.x, 4), round(l.z, 4), round(-l.y, 4)], e=[round(x, 3) for x in (b.scale.x, b.scale.z, b.scale.y)]))
-    cab = json.dumps(dict(v=nv, i=int(I.size), esc=esc, huesos=huesos, mats=list(mod.ids)), separators=(',', ':')).encode(); cab += b' '*((4-len(cab) % 4) % 4)
-    largo = nv > 65535; partes = [np.array([0x5A5254, len(cab)], np.uint32).tobytes(), cab, np.round(P/esc*32767).astype(np.int16).tobytes()]
-    partes.append(b'\0'*((4-sum(map(len, partes)) % 4) % 4)); partes += [np.concatenate([np.round(N*127).astype(np.int8), B.reshape(-1, 1).astype(np.int8)], 1).tobytes(), np.round(K).clip(0, 255).astype(np.uint8).tobytes(), I.astype(np.uint32 if largo else np.uint16).tobytes()]
-    os.makedirs(os.path.dirname(archivo), exist_ok=True); datos = b''.join(partes)
-    with open(archivo+'.bin.gz', 'wb') as f: f.write(gzip.compress(datos, 9, mtime=0))
+    cab = json.dumps(dict(v=nv, i=int(I.size), esc=esc, huesos=huesos, mats=list(mod.ids)), separators=(',', ':')).encode()
+    os.makedirs(os.path.dirname(archivo), exist_ok=True); datos = empaca(cab, np.round(P/esc*32767).astype(np.int16), np.concatenate([np.round(N*127).astype(np.int8), B.reshape(-1, 1).astype(np.int8)], 1), np.round(K).clip(0, 255).astype(np.uint8), I)
+    with open(archivo+'.bin.gz', 'wb') as f: f.write(datos)
     print(f'  {os.path.basename(archivo)}: {nv} vertices, {tris_total} triangulos, {os.path.getsize(archivo+".bin.gz")//1024} KB')
 
 # ---------- Fotos ----------

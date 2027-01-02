@@ -11,7 +11,7 @@ Lo terminado se anota en [ESTADO.md](ESTADO.md). Quién hace qué está en [EQUI
 5. `npm test` y `npm run build` deben pasar. Si se tocan números de combate, `npm run balance`: nadie debe ganar más de 60% ni menos de 40%. Si se toca a los bots o la dificultad, `npm run reto`: quien nunca ha jugado debe ganar casi todas al principio y bajar poco a poco.
 6. Nada se compra con dinero real. Los sobres se ganan jugando y sus probabilidades se muestran.
 7. Quien ya jugaba conserva todo su progreso.
-8. Que siga siendo liviano: todo lo que se descarga pesa menos de 10 MB, y la mayor parte baja de fondo, con el juego ya abierto.
+8. Que siga siendo liviano: todo lo que se descarga pesa menos de 8 MB.
 9. El poder se lanza al instante: nada de dibujar ni de frenar la batalla para usarlo. Así lo pidió Gerson.
 
 ## De dónde escoge el Analizador

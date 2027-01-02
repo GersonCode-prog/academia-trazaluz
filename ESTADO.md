@@ -7,7 +7,7 @@ Lo pidió Gerson después de probar el juego en su teléfono.
 - **Mapas:** doce, cuatro por modo. Los seis nuevos son Cumbre nevada, Caldera de brasas, Arrecife de luz, Ruinas del oasis, Lago helado y Jardín hundido. Cambian cada dos horas, igual para todos, y en cada vuelta salen todos una vez. El inicio dice cuánto falta y «¿Qué jugamos?» enseña la foto del que toca y el nombre del que sigue. Ya no se ganan en el camino de premios; quien los tenía recibe una vez los premios que quedaron en su lugar.
 - **Poder:** cuando se llena se lanza con un toque, o arrastrando para apuntar. Ya no se dibuja nada ni se frena la batalla. El botón de pausa se queda solo para salir o ver los ajustes.
 - **Rivales:** dependen de las copas y del nivel del mago que llevas. Los primeros casi no aciertan, pegan menos y aguantan menos. Perder varias seguidas los afloja un poco. La presentación de la batalla dice de qué grado son.
-- **Fondos:** mar, nieve, lava, arrecife, dunas, bosque y nubes, con islas, barcos, montañas, aves o peces que se mueven. El inicio muestra el mismo lugar que el mapa de la hora. Pesa lo mismo para el teléfono: los mismos triángulos y el mismo tiempo por cuadro que antes.
+- **Fondos:** mar, nieve, lava, arrecife, dunas, bosque y nubes, con islas, barcos, montañas, aves o peces que se mueven. El inicio muestra el mismo lugar que el mapa de la hora. Cuesta lo mismo que antes: los mismos triángulos y el mismo tiempo por cuadro. Y los modelos se guardan de otra forma, sin perder nada, así que con todo lo nuevo la descarga completa bajó de 7.1 a 6.4 MB.
 - **Corregido:** el lado izquierdo, que es el del jugador, ganaba solo 4 de cada 10 batallas parejas en algunos mapas; ahora los dos lados son iguales. Al bajar la nitidez en un celular lento ya no parpadea en negro.
 
 Cuánto gana alguien que nunca ha jugado, medido con `npm run reto`: todas al empezar, 8 de 10 con 200 copas y la mitad con 350.
@@ -62,6 +62,7 @@ Gerson pidió cambiar el juego: batallas de magos con poder propio, copas por ma
 ## Datos que conviene saber
 
 - La batalla (`src/nucleo/mundo.js`) avanza en pasos de 1/60 y avisa lo que pasa en `eventos`; la vista solo dibuja.
+- Los modelos se guardan como diferencias entre un número y el siguiente (`herramientas/modelos/empaque.py`) y el juego los abre con `abrirMalla`, en `src/vista/modelos.js`.
 - Cada vértice guarda su material y su sombra, y los colores salen de una paleta: la ropa nueva no necesita otro modelo.
 - Si el celular va lento, `src/vista/motor.js` baja la nitidez y actualiza menos las sombras.
 - Lo que se ve alrededor de la batalla (`src/vista/fondo.js`) se pinta después de lo sólido, para no gastar en lo que queda tapado. Nada se pone delante del mapa: taparía a los magos.

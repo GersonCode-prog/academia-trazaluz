@@ -8,14 +8,19 @@ const unaVez = (k, f) => { if (!guardado.has(k)) { const p = f(); p.catch(() => 
 export const RUTA = './modelos/';
 const TEXTO = import.meta.env?.VITE_MODELOS === 'json', V = typeof __MODELOS__ === 'string' ? __MODELOS__ : '';
 
+// Los números vienen como la diferencia con el anterior y por capas de bytes (herramientas/modelos/empaque.py): así pesan un tercio menos.
+export function abrirMalla(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), largo = v.getUint32(4, true); if (v.getUint32(0, true) !== 0x5a5255) throw new Error('Modelo en un formato que no se conoce');
+  const c = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + largo))), n = c.v, ancho = n > 65535 ? 4 : 2; let p = 8 + largo;
+  const lee = (filas, cols, bytes, pon) => { for (let k = 0; k < cols; k++) { let a = 0; for (let i = 0; i < filas; i++) { let z = 0; for (let q = 0; q < bytes; q++) z |= b[p + (q * cols + k) * filas + i] << (8 * q); a = (a + ((z >>> 1) ^ -(z & 1))) | 0; pon(i, k, a); } } p += filas * cols * bytes; };
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), hue = new Uint8Array(n * 4), pin = new Uint8Array(n * 4), ind = ancho === 4 ? new Uint32Array(c.i) : new Uint16Array(c.i);
+  lee(n, 3, 2, (i, k, a) => { pos[i * 3 + k] = (((a << 16) >> 16) / 32767) * c.esc; }); lee(n, 4, 1, (i, k, a) => { if (k < 3) nor[i * 3 + k] = ((a << 24) >> 24) / 127; else hue[i * 4] = a; }); lee(n, 4, 1, (i, k, a) => { pin[i * 4 + k] = a; }); lee(c.i, 1, ancho, (i, k, a) => { ind[i] = a; });
+  return { c, pos, nor, hue, pin, ind };
+}
 export const cargarMalla = (nombre) => unaVez(nombre, async () => {
   const r = await fetch(TEXTO ? `./mallas/${nombre}.json` : `${RUTA}${nombre}.bin.gz${V}`); if (!r.ok) throw new Error(`No se pudo cargar ${nombre}`);
   let b = TEXTO ? Uint8Array.from(atob(await r.json()), (c) => c.charCodeAt(0)) : new Uint8Array(await r.arrayBuffer()); if (b[0] === 0x1f && b[1] === 0x8b) b = gunzipSync(b); // hay servidores que ya lo entregan abierto
-  const buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), largo = new DataView(buf).getUint32(4, true); const c = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, largo)));
-  let p = 8 + largo; const n = c.v, q = new Int16Array(buf, p, n * 3), pos = new Float32Array(n * 3); for (let i = 0; i < pos.length; i++) pos[i] = (q[i] / 32767) * c.esc;
-  p += n * 6; p += (4 - (p % 4)) % 4; const nb = new Int8Array(buf, p, n * 4); p += n * 4; const pin = new Uint8Array(buf, p, n * 4); p += n * 4;
-  const ind = n > 65535 ? new Uint32Array(buf.slice(p), 0, c.i) : new Uint16Array(buf, p, c.i), nor = new Float32Array(n * 3), hue = new Uint8Array(n * 4), pes = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) { nor[i * 3] = nb[i * 4] / 127; nor[i * 3 + 1] = nb[i * 4 + 1] / 127; nor[i * 3 + 2] = nb[i * 4 + 2] / 127; hue[i * 4] = nb[i * 4 + 3]; pes[i * 4] = 255; }
+  const { c, pos, nor, pin, hue, ind } = abrirMalla(b), pes = new Uint8Array(c.v * 4); for (let i = 0; i < c.v; i++) pes[i * 4] = 255;
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('pinta', new T.BufferAttribute(pin, 4)); g.setIndex(new T.BufferAttribute(ind, 1));
   if (c.huesos.length > 1) { g.setAttribute('skinIndex', new T.BufferAttribute(hue, 4)); g.setAttribute('skinWeight', new T.BufferAttribute(pes, 4, true)); }
   g.computeBoundingSphere(); g.userData.guardada = true; return { geo: g, huesos: c.huesos, mats: c.mats };
